@@ -36,7 +36,7 @@ if ($this instanceof ML_Tabs_Controller_Widget_Tabs_Abstract) {
                         foreach ($this->getTabs() as $aItem) {
                             $this->includeView('widget_tabs_tab', array('aItem' => $aItem,
                                                                                         'sTabIdent' => $sTabIdent,
-                                                                                        'sIfStatement' => ((strpos($aItem['url'], '=configuration') === false) && (strpos($aItem['url'], '=more') === false) && (strpos($aItem['url'], '=guide') === false) && (strpos($aItem['url'], '=statistics') === false) && (strpos($aItem['url'], '=main_tools') === false))
+                                                                                        'sIfStatement' => ((strpos($aItem['url'], '=configuration') === false) && (strpos($aItem['url'], '=aiassistant') === false) && (strpos($aItem['url'], '=more') === false) && (strpos($aItem['url'], '=guide') === false) && (strpos($aItem['url'], '=statistics') === false) && (strpos($aItem['url'], '=main_tools') === false))
                             ));
                         } ?>
                     </div>
@@ -49,12 +49,21 @@ if ($this instanceof ML_Tabs_Controller_Widget_Tabs_Abstract) {
                         </div>
                     <?php } ?>
                 </div>
+                <?php if ($isMarketplace) { ?>
+                    <div class="ml-marketplace-search" role="search">
+                        <button type="button" class="ml-marketplace-search-toggle" aria-label="Search marketplace" title="Search marketplace">
+                            <span class="ml-marketplace-search-icon" aria-hidden="true"></span>
+                        </button>
+                        <input type="text" class="ml-marketplace-search-input" placeholder="Search&hellip;" aria-label="Search marketplace" />
+                        <button type="button" class="ml-marketplace-search-clear" aria-label="Clear search" title="Clear">&times;</button>
+                    </div>
+                <?php } ?>
                 <div id="ml-static-tabs" class="ml-tabs-box" style="display: flex; gap: 3px;">
                     <?php
                     foreach ($this->getTabs() as $aItem) {
                         $this->includeView('widget_tabs_tab', array('aItem' => $aItem,
                                                                                    'sTabIdent' => $sTabIdent,
-                                                                                   'sIfStatement' => ((strpos($aItem['url'], '=more') !== false) || (strpos($aItem['url'], '=configuration') !== false) || (strpos($aItem['url'], '=statistic') !== false) || (strpos($aItem['url'], '=guide') !== false) || (strpos($aItem['url'], '=main_tools') !== false))
+                                                                                   'sIfStatement' => ((strpos($aItem['url'], '=more') !== false) || (strpos($aItem['url'], '=aiassistant') !== false) || (strpos($aItem['url'], '=configuration') !== false) || (strpos($aItem['url'], '=statistic') !== false) || (strpos($aItem['url'], '=guide') !== false) || (strpos($aItem['url'], '=main_tools') !== false))
                         ));
                     } ?>
                 </div>

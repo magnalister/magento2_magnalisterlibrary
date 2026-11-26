@@ -102,7 +102,7 @@ if (MLI18n::gi()->isTranslationActive()) {
         MLSetting::gi()->get('blFormWysiwigLoaded');
     } catch (Exception $oEx) {
         MLSetting::gi()->set('blFormWysiwigLoaded', true);
-        MLSettingRegistry::gi()->addJs(array('tiny_mce/tiny_mce.js', 'jquery.magnalister.form.wysiwyg.js'));
+        MLSettingRegistry::gi()->addJs(array('tiny_mce/tinymce.min.js', 'jquery.magnalister.form.wysiwyg.js'));
         ?>
         <script type="text/javascript">/*<![CDATA[*/
             <?php echo getTinyMCEDefaultConfigObject(); ?>;
@@ -116,16 +116,21 @@ $aResourcesFound = array();
 foreach (array('css', 'js') as $sResourceType) {
     $aResourcesFound[$sResourceType] = true; 
     foreach(MLSetting::gi()->get('a'.  ucfirst($sResourceType)) as $sFile){
-        $aFile = MLFilesystem::gi()->findResource('resource_'.$sResourceType.'_'.$sFile);
-        $sResourceUrl = MLHttp::gi()->getResourceUrl($sResourceType.'/'.sprintf($sFile, $sClientVersion));
-        if (MLSetting::gi()->get('blInlineResource')) {
-            $aResourcesFound[$sResourceType] = false;
-            MLMessage::gi()->addError(MLI18n::gi()->get('sMessageCannotLoadResource'));
-            MLMessage::gi()->addDebug('Can not load Resource', array(
-                '$sResourceUrl' => $sResourceUrl
-            ));
+        try {
+
+            $aFile = MLFilesystem::gi()->findResource('resource_'.$sResourceType.'_'.$sFile);
+            $sResourceUrl = MLHttp::gi()->getResourceUrl($sResourceType.'/'.sprintf($sFile, $sClientVersion));
+            if (MLSetting::gi()->get('blInlineResource')) {
+                $aResourcesFound[$sResourceType] = false;
+                MLMessage::gi()->addError(MLI18n::gi()->get('sMessageCannotLoadResource'));
+                MLMessage::gi()->addDebug('Can not load Resource', array(
+                    '$sResourceUrl' => $sResourceUrl
+                ));
+            }
+            break; // only check one resource
+        } catch (\Exception $ex) {
+
         }
-        break; // only check one resource
     }
 }
 

@@ -26,6 +26,8 @@ class DeletedView  extends ML_Core_Controller_Abstract{
 	private $deToDate;
 	private $settings = array();
         protected $aParameters = array('controller');
+    /** @var int declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+        protected $latestChange = 0;
 
 	public function __construct($settings = array()) {
                 parent::__construct();

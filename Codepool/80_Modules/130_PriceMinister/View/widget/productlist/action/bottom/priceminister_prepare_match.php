@@ -26,25 +26,28 @@ if (!class_exists('ML', false))
                 <a class="mlbtn-red action" style="margin: 0px 3px 3px 3px;" href="<?php echo $this->getUrl(array('controller' => $this->getRequest('controller').'_manual')); ?>">
                     <?php echo $this->__('ML_AMAZON_LABEL_MANUAL_MATCHING') ?>
                 </a>
-                <div class="desc" id="desc_man_match" title="<?php echo ML_LABEL_INFOS; ?>" style="flex-grow: 0;flex-shrink: 0;margin-right: 6px;margin-top: 13px;">
-                    <span><?php echo ML_AMAZON_LABEL_MANUAL_MATCHING; ?></span></div>
+                <div class="desc" id="desc_man_match" title="<?php echo MLI18n::gi()->ML_LABEL_INFOS; ?>" style="flex-grow: 0;flex-shrink: 0;margin-right: 6px;margin-top: 13px;">
+                    <span><?php echo MLI18n::gi()->ML_AMAZON_LABEL_MANUAL_MATCHING; ?></span></div>
             </div>
             <div style="display: flex; flex-direction: row-reverse">
-                <input type="button" class="mlbtn-red action" style="margin: 0px 3px 3px 3px;" value="<?php echo ML_AMAZON_LABEL_AUTOMATIC_MATCHING; ?>" id="automatching" name="automatching"/>
+                <input type="button" class="mlbtn-red action" style="margin: 0px 3px 3px 3px;" value="<?php echo MLI18n::gi()->ML_AMAZON_LABEL_AUTOMATIC_MATCHING; ?>" id="automatching" name="automatching"/>
                 <div class="desc" id="desc_auto_match" title="<?php echo ML_LABEL_INFOS; ?>" style="flex-grow: 0;flex-shrink: 0;margin-right: 6px;margin-top: 13px;">
-                    <span><?php echo ML_AMAZON_LABEL_AUTOMATIC_MATCHING; ?></span></div>
+                    <span><?php echo MLI18n::gi()->ML_AMAZON_LABEL_AUTOMATIC_MATCHING; ?></span></div>
             </div>
         </div>
     </div>
     <div class="spacer"></div>
-    <div id="finalInfo" class="dialog2" title="<?php echo ML_LABEL_INFORMATION; ?>"></div>
-    <div id="noItemsInfo" class="dialog2" title="<?php echo ML_LABEL_NOTE; ?>"><?php echo ML_AMAZON_TEXT_MATCHING_NO_ITEMS_SELECTED; ?></div>
-    <div id="manMatchInfo" class="dialog2" title="<?php echo ML_LABEL_INFORMATION.' '.ML_AMAZON_LABEL_MANUAL_MATCHING_POPUP; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Manual_Desc'); ?></div>
-    <div id="autoMatchInfo" class="dialog2" title="<?php echo ML_LABEL_INFORMATION.' '.ML_AMAZON_LABEL_AUTOMATIC_MATCHING_POPUP; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Auto_Desc'); ?></div>
-    <div id="confirmDiag" class="dialog2" title="<?php echo ML_LABEL_NOTE; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Auto_Confirm'); ?></div>
+    <div id="finalInfo" class="dialog2" title="<?php echo MLI18n::gi()->ML_LABEL_INFORMATION; ?>"></div>
+    <div id="noItemsInfo" class="dialog2" title="<?php echo MLI18n::gi()->ML_LABEL_NOTE; ?>"><?php echo MLI18n::gi()->ML_AMAZON_TEXT_MATCHING_NO_ITEMS_SELECTED; ?></div>
+    <div id="manMatchInfo" class="dialog2" title="<?php echo MLI18n::gi()->ML_LABEL_INFORMATION.' '.MLI18n::gi()->ML_AMAZON_LABEL_MANUAL_MATCHING_POPUP; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Manual_Desc'); ?></div>
+    <div id="autoMatchInfo" class="dialog2" title="<?php echo MLI18n::gi()->ML_LABEL_INFORMATION.' '.MLI18n::gi()->ML_AMAZON_LABEL_AUTOMATIC_MATCHING_POPUP; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Auto_Desc'); ?></div>
+    <div id="confirmDiag" class="dialog2" title="<?php echo MLI18n::gi()->ML_LABEL_NOTE; ?>"><?php echo MLI18n::gi()->get('PriceMinister_Productlist_Match_Auto_Confirm'); ?></div>
 <script type="text/javascript">/*<![CDATA[*/
 var selectedItems = 0;
 var progressInterval = null;
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+var progressRequestPending = false;
+<?php } ?>
 var percent = 0.0;
 
 var _demo_sub = 0;
@@ -68,15 +71,28 @@ function demoProgress() {
 }
 
 function updateProgress() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	if (progressRequestPending || progressInterval === null) {
+		return;
+	}
+	progressRequestPending = true;
+	var requestInterval = progressInterval;
+<?php } ?>
 	jqml.ajax({
 		type: 'GET',
-		async: false,
+		async: <?php echo MLShop::gi()->getShopSystemName() === 'shopify' ? 'true' : 'false'; ?>,
         url: '<?php echo $this->getCurrentUrl() ?>_auto',
         data: ({
             'ml[method]': 'GetProgress',
             'ml[ajax]': true
         }),
 		success: function(data) {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+			if (progressInterval !== requestInterval) {
+				return;
+			}
+			progressRequestPending = false;
+<?php } ?>
             if (typeof data[0] != 'undefined') {
                 var parsedData = JSON.parse(data[0]);
             } else {
@@ -92,11 +108,21 @@ function updateProgress() {
 			jqml('div.progressBarContainer div.progressPercent').html(Math.round(percent)+'%');
 			jqml('div.progressBarContainer div.progressBar').css({'width' : percent+'%'});
 		},
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+		complete: function() {
+			if (progressInterval === requestInterval) {
+				progressRequestPending = false;
+			}
+		},
+<?php } ?>
 		dataType: 'json'
 	});
 }
 
 function runAutoMatching() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	progressRequestPending = false;
+<?php } ?>
 	jqml.blockUI(blockUIProgress);
 	progressInterval = window.setInterval("updateProgress()", 500);
 	jqml.ajax({
@@ -108,6 +134,10 @@ function runAutoMatching() {
         }),
 		success: function(data) {
 			window.clearInterval(progressInterval);
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+			progressInterval = null;
+			progressRequestPending = false;
+<?php } ?>
 			jqml.unblockUI();
 			myConsole.log(JSON.parse(data).Data);
             jqml('div.progressBarContainer div.progressPercent').html('100%');
@@ -125,9 +155,12 @@ function runAutoMatching() {
 }
 
 function handleAutomatching() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	selectedItems = 0;
+<?php } ?>
 	jqml.ajax({
 		type: 'GET',
-		async: false,
+		async: <?php echo MLShop::gi()->getShopSystemName() === 'shopify' ? 'true' : 'false'; ?>,
         url: '<?php echo $this->getCurrentUrl() ?>_auto',
         data: ({
             'ml[method]': 'GetProgress',
@@ -146,8 +179,15 @@ function handleAutomatching() {
 			}
 			selectedItems = parsedData['x'];
 		},
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+		complete: showAutomatchingConfirmation,
+<?php } ?>
 		dataType: 'json'
 	});	
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+}
+function showAutomatchingConfirmation() {
+<?php } ?>
 	myConsole.log(selectedItems);
 	jqml.unblockUI();
 

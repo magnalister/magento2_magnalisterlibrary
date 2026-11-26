@@ -11,11 +11,10 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-
 // Part of the bootstrap. Load all neccessary classes.
 require_once (dirname(__file__).DIRECTORY_SEPARATOR.'Filesystem.php');
 $oFilesystem = MLFilesystem::gi();
@@ -77,7 +76,7 @@ final class ML {
 
     /**
      *
-     * @param type $blFastLoad
+     * @param bool $blFastLoad
      */
     public static function setFastLoad($blFastLoad) {
         self::$blFastLoad = $blFastLoad;
@@ -192,6 +191,10 @@ final class ML {
                 self::$aAllInstances[$sInstanceName] = self::$oInstance;
                 self::$oInstance->init();
             } catch (Exception $oEx) {
+                $oBootstrapStorage = MLFilesystem::getBootstrapStorage();
+                if ($oBootstrapStorage !== null) {
+                    self::abortManagedBootstrap($oEx, $oBootstrapStorage, isset($sInstanceName) ? $sInstanceName : null);
+                }
                 if (!file_exists($sDir.'magnalister_ForceCleanCache')) {
                     @file_put_contents($sDir.'magnalister_reason_of_force_clean.log',
                         date('Y-m-d H:i:s').':'.$oEx->getMessage()."\n".$oEx->getTraceAsString()."\n\n");
@@ -236,10 +239,37 @@ final class ML {
                     ';
                     throw $oEx;
                 }
+            } catch (\Throwable $oEx) {
+                $oBootstrapStorage = MLFilesystem::getBootstrapStorage();
+                if ($oBootstrapStorage !== null) {
+                    self::abortManagedBootstrap($oEx, $oBootstrapStorage, isset($sInstanceName) ? $sInstanceName : null);
+                }
+                throw $oEx;
             }
-            MLHelper::getFilesystemInstance()->rm($sDir.'magnalister_ForceCleanCache');
+            if (MLFilesystem::getBootstrapStorage() === null) {
+                MLHelper::getFilesystemInstance()->rm($sDir.'magnalister_ForceCleanCache');
+            }
         }
         return self::$oInstance;
+    }
+
+    /**
+     * Exposes the original failure and lets the next request rebuild a clean index.
+     * A redirect cannot safely rely on a local retry marker on stateless hosts.
+     * @param \Exception|\Throwable $oException
+     * @param object $oStorage Host bootstrap cache/logger.
+     * @param string|null $sInstanceName
+     * @throws \Exception|\Throwable
+     */
+    private static function abortManagedBootstrap($oException, $oStorage, $sInstanceName) {
+        $oStorage->log('install_errors.log', $oException->getMessage()."\n".$oException->getTraceAsString());
+        $oStorage->flush();
+        MLFilesystem::gi()->init();
+        self::$oInstance = null;
+        if ($sInstanceName !== null) {
+            unset(self::$aAllInstances[$sInstanceName]);
+        }
+        throw $oException;
     }
 
     /**
@@ -446,6 +476,25 @@ final class ML {
             $this->aInstances[$sClassName] = $this->factory($sClassName,$aClassesToLoad);
         }
         return $this->aInstances[$sClassName];
+    }
+
+    /**
+     * Replaces the instance instance() returns for a class, so a test can swap a collaborator.
+     *
+     * @param string $sClassName
+     * @param object|null $oInstance
+     *    null forgets the instance; the next instance() call creates a real one.
+     *
+     * @return self
+     */
+    public function setInstance($sClassName, $oInstance) {
+        $sClassName = strtolower($sClassName);
+        if ($oInstance === null) {
+            unset($this->aInstances[$sClassName]);
+        } else {
+            $this->aInstances[$sClassName] = $oInstance;
+        }
+        return $this;
     }
 
     /**

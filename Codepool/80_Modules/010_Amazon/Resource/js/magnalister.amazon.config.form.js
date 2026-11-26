@@ -88,7 +88,49 @@
         $("#requestToken").prop("disabled", status);
     }
 
+    /** Remember the current country before a user changes an existing or newly added address. */
+    function rememberSenderCountry() {
+        $(this).data('amazon-previous-country', $(this).val());
+    }
+
+    /** Warn when a sender country changes while reverse charge is currently enabled. */
+    function warnAboutReverseChargeCountry() {
+        var countryField = $(this);
+        var previousCountry = countryField.data('amazon-previous-country');
+        var selectedCountry = countryField.val();
+        countryField.data('amazon-previous-country', selectedCountry);
+        // Ajax reinitializes all duplicate fields with synthetic change events.
+        if (typeof previousCountry === 'undefined' || previousCountry === selectedCountry) {
+            return;
+        }
+        var form = countryField.closest('.magnalisterForm');
+        if (!form.find('#amazon_config_orderimport_field_mwstbusiness').is(':checked')) {
+            return;
+        }
+
+        var alert = countryField.data('amazon-reverse-charge-alert');
+        $('<div class="dialog2"></div>').attr('title', alert.title).html(alert.content).dialog({
+            modal: true,
+            width: '600px',
+            buttons: [{
+                text: alert.ok,
+                click: function () {
+                    $(this).dialog('close');
+                }
+            }],
+            close: function () {
+                $(this).dialog('destroy').remove();
+            }
+        });
+    }
+
     jqml(document).ready(function() {
+        var senderCountrySelector = 'select[data-amazon-reverse-charge-alert]';
+        $('.magnalisterForm').find(senderCountrySelector).each(rememberSenderCountry);
+        $('.magnalisterForm')
+            .on('focusin', senderCountrySelector, rememberSenderCountry)
+            .on('change', senderCountrySelector, warnAboutReverseChargeCountry);
+
 
         var siteField = $("#amazon_config_account_field_site");
 

@@ -50,14 +50,25 @@ MLI18n::gi()->{'configform_emailtemplate_field_send_help'} = 'Should an email be
 MLI18n::gi()->{'generic_prepareform_day'} = 'day';
 MLI18n::gi()->{'orderstatus_carrier_defaultField_value_shippingname'} = 'Pass shipping method as carrier';
 MLI18n::gi()->{'configform_price_field_strikeprice_help'} = '
-The {#setting:currentMarketplaceName#} Strike Price feature provides promotional prices or suggested retail prices (MSRP). A crossed out price is displayed next to the final sales price.<br /><br />
-<b>Important Notes:</b><br />
+<p>The {#setting:currentMarketplaceName#} Strikethrough Pricing feature provides promotional prices or recommended retail prices (RRP). A strikethrough price is displayed next to the final sales price.</p><p>
+<b>Important Notes:</b></p>
 <ul>
-<li>If the strike price is lower than the sales price, no strike price will be submitted.</li>
-<li>Strike prices are displayed in the product listings in the magnalister plugin with a red crossed out price next to the sales price.</li>
-<li>According to {#setting:currentMarketplaceName#} rules, the original price must have actually been used earlier in the webshop or on {#setting:currentMarketplaceName#}, or be an MSRP from the manufacturer.</li>
+<li>If the strikethrough pricing is lower than the sales price, no Strikethrough pricing will be submitted.</li>
+<li>Strikethrough pricing are displayed in the product listings in the magnalister plugin with a red crossed out price next to the sales price.</li>
+<li>According to {#setting:currentMarketplaceName#} rules, the original price must have actually been used earlier in the webshop or on {#setting:currentMarketplaceName#}, or be an RRP from the manufacturer.</li>
 </ul>';
-MLI18n::gi()->{'configform_price_field_strikeprice_label'} = 'Crossed Out {#setting:currentMarketplaceName#} Price (Strike Price)';
-MLI18n::gi()->{'configform_price_field_priceoptions_kind_label'} = 'The Crossed Out Price on {#setting:currentMarketplaceName#} Equals';
+MLI18n::gi()->{'configform_price_field_strikeprice_label'} = 'Strikethrough Pricing {#setting:currentMarketplaceName#} Price';
+MLI18n::gi()->{'configform_price_field_priceoptions_kind_label'} = 'The Strikethrough Price on {#setting:currentMarketplaceName#} Equals';
 MLI18n::gi()->{'configform_price_field_priceoptions_label'} = 'Sales Price from Customer Group';
 MLI18n::gi()->{'marketplace_configuration_orderimport_payment_method_from_marketplace'} = 'Apply the payment method submitted by the marketplace';
+
+
+MLI18n::gi()->{'config_carrier_option_group_marketplace_carrier'} = 'Shipping Carriers suggested by {#setting:currentMarketplaceName#}';
+MLI18n::gi()->{'config_carrier_matching_title_shop_carrier'} = 'Shipping carrier defined in webshop system (shipping module)';
+MLI18n::gi()->{'config_carrier_option_group_shopfreetextfield_option_carrier'} = 'Shipping Carriers from webshop free text fields for orders';
+MLI18n::gi()->{'config_carrier_option_matching_option_carrier'} = 'Match shipping carriers suggested by {#setting:currentMarketplaceName#} with carriers defined in webshop system (shipping module)';
+MLI18n::gi()->{'config_carrier_option_orderfreetextfield_option'} = 'magnalister adds a free text field in the order details';
+MLI18n::gi()->{'config_carrier_option_freetext_option_carrier'} = 'Generally, apply shipping carrier from text field';
+MLI18n::gi()->{'config_carrier_option_group_additional_option'} = 'Additional options';
+MLI18n::gi()->{'config_carrier_matching_title_marketplace_carrier'} = 'Shipping Carrier suggested by {#setting:currentMarketplaceName#}';
+MLI18n::gi()->config_use_shop_value = 'Take over from Shop';

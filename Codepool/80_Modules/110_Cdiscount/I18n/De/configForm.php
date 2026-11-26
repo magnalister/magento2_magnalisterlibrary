@@ -70,7 +70,7 @@ MLI18n::gi()->cdiscount_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Vom Marktplatz übernehmen',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -86,11 +86,22 @@ MLI18n::gi()->add('cdiscount_config_account', array(
         ),
         'mpusername' => array(
             'label' => 'API-User',
-            'help' =>   '',
+//            'help' =>   '',
         ),
         'mppassword' => array(
             'label' => 'API-Passwort',
-            'help' => '',
+//            'help' => '',
+        ),
+        'sellerid' => array(
+            'label' => 'Octopia Seller ID',
+            'help' => 'Um die Verbindung zwischen Ihrem Octopia-Verkäuferkonto und dem Plugin herzustellen, müssen Sie uns als Aggregator autorisieren.<br/><br/>
+
+👉 Klicken Sie dazu auf folgenden Link und folgen Sie den Anweisungen:<br/>
+<a href="https://developer.octopia-io.net/api-credentials/#linkAgreeToSeller" target="_blank">Octopia API-Zugang einrichten</a><br/><br/>
+
+Wählen Sie dort „magnalister“ als Aggregator aus.<br/>
+Eine detaillierte Schritt-für-Schritt-Anleitung finden Sie hier:<br/>
+📄 <a href="https://otrs.magnalister.com/otrs/public.pl?Action=PublicFAQZoom;ItemID=2009" target="_blank">Octopia – Aggregator (magnalister) Zugriff über REST API gewähren</a>',
         ),
     ),
 ), false);
@@ -166,9 +177,9 @@ MLI18n::gi()->add('cdiscount_config_prepare', array(
             'label' => 'Versandzuschlag',
         ),
         'shippingprofile' => array(
-            'label' => 'Versandprofil',
-            'help' => ' Erstellen Sie hier Ihre Versandprofile. <br>
-                        Sie können für jedes Profil unterschiedliche Versandkosten festlegen (Beispiel: 4,95) und ein Standardprofil definieren. 
+            'label' => 'Versand-Einstellungen',
+            'help' => ' Erstellen Sie hier Ihre Versand-Einstellungen. <br>
+                        Sie können für jeden Eintrag unterschiedliche Versandkosten festlegen (Beispiel: 4,95) und einen Standard definieren.
                         Die angegebenen Versandkosten werden beim Produkt-Upload auf den Artikelpreis aufgeschlagen, da Waren auf dem CDiscount Marketplace nur versandkostenfrei hochgeladen werden können.'
         ),
 
@@ -197,7 +208,7 @@ MLI18n::gi()->add('cdiscount_config_prepare', array(
                 <strong>Hinweis:</strong>Wenn Sie Artikel, die im Shop inaktiv gesetzt werden, unabh&auml;ngig der verwendeten Lagermengen<br>
                 auch auf dem Marktplatz als Lager "<i>0</i>" behandeln wollen, gehen Sie bitte wie folgt vor:<br>
                 <ul>
-                <li>"<i>Synchronisation des Inventars</i>" > "<i>Lagerver&auml;nderung Shop</i>" auf "<i>automatische Synchronisation per CronJob" einstellen</i></li>
+                <li>"<i>Synchronisation</i>" > "<i>Synchronisation des Inventars</i>" > "<i>Lagerver&auml;nderung Shop</i>" auf "<i>automatische Synchronisation per CronJob" einstellen</i></li>
                 <li>"<i>Globale Konfiguration" > "<i>Produktstatus</i>" > "<i>Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt" aktivieren</i></li>
                 </ul>',
         ),
@@ -240,7 +251,7 @@ MLI18n::gi()->add('cdiscount_config_price', array(
             ',
         ),
         'priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
         ),
         'price.group' => array(
             'label' => '',
@@ -264,23 +275,7 @@ MLI18n::gi()->add('cdiscount_config_sync', array(
     'field' => array(
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung Cdiscount',
@@ -302,7 +297,7 @@ MLI18n::gi()->add('cdiscount_config_sync', array(
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -384,6 +379,9 @@ MLI18n::gi()->add('cdiscount_config_orderimport', array(
                 Hinweis: Teilstorno ist hier&uuml;ber nicht m&ouml;glich. Die gesamte Bestellung wird &uuml;ber diese Funktion storniert
                 und dem K&auml;ufer gutgeschrieben.',
         ),
+        'orderstatus.cancellation_reason' => array(
+            'label' => 'Bestellung stornieren - Grund',
+        ),
         'orderstatus.autoacceptance' => array(
             'label' => 'Automatische Annahme von Bestellungen',
             'valuehint' => '(Empfohlen) Unabhängig davon, ob Sie dieses Einstellung aktivieren, können Sie die Bestellung jederzeit ablehnen. Klicken Sie auf das Hilfesymbol für weitere Informationen.',
@@ -409,10 +407,10 @@ MLI18n::gi()->add('cdiscount_config_orderimport', array(
                 werden Bestellungen voreingestellt st&uuml;ndlich importiert.<br><br>
 				Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in 
                 der Kopfzeile vom magnalister anklicken (oben rechts).<br><br>
-				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) 
+				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) 
                 auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen: <br>
     			<i>{#setting:sImportOrdersUrl#}</i><br><br>
-    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als 
+    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als 
                 viertelst&uuml;ndlich laufen, werden geblockt.   
             ',
         ),
@@ -430,7 +428,7 @@ MLI18n::gi()->add('cdiscount_config_orderimport', array(
             'label' => 'Bestellstatus im Shop',
             'hint' => '',
             'help' => '
-                Der Status, den eine von DaWanda neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
+                Der Status, den eine von {#setting:currentMarketplaceName#} neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
                 Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen (Konfiguration → Bestellstatus).
             ',
         ),

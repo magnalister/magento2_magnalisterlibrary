@@ -27,7 +27,7 @@ class ML_Hood_Controller_Hood_Listings_Deleted extends ML_Core_Controller_Abstra
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public function execute() {

@@ -15,7 +15,7 @@
  * -----------------------------------------------------------------------------
  */
 (function ($) {
-    jqml(window).bind("pageshow", function (event) {
+    jqml(window).on("pageshow", function (event) {
         if (event.originalEvent.persisted) {
             jqml.unblockUI();
         }
@@ -33,7 +33,7 @@
                     || e.attr('target') === '_blank'
                     ) {
                 console.log("unbind (" + e.prop("tagName") + "->" + event.type + ")");
-                e.unbind(event);
+                e.off(event);
                 return true;
             } else if (event.type === "click") {
                 console.log(e.prop("tagName") + "->" + event.type + (isSafari ? "(safari)" : ""));

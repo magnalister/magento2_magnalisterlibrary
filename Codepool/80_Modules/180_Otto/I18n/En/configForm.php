@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -28,7 +28,7 @@ MLI18n::gi()->add('otto_config_account', array(
             'help' => '{#i18n:ML_TEXT_TAB_IDENT#}'
         ),
         'token' => array(
-            'label' => 'OTTO API-Token'
+            'label' => 'OTTO API Access'
         ),
     ),
 ), false);
@@ -40,6 +40,14 @@ MLI18n::gi()->add('otto_config_prepare__field__vat', array(
         'titlesrc' => 'Shop Tax Classes',
         'titledst' => 'OTTO Market Tax Codes',
     )
+));
+MLI18n::gi()->add('otto_config_prepare__field__vat.taxclass', array(
+    'label' => 'Shop Tax Class',
+    'hint' => '',
+));
+MLI18n::gi()->add('otto_config_prepare__field__vat.ottocode', array(
+    'label' => 'Otto VAT Code',
+    'hint' => '',
 ));
 MLI18n::gi()->otto_config_account_prepare = 'Product Preparation';
 MLI18n::gi()->add('otto_config_prepare', array(
@@ -57,10 +65,6 @@ MLI18n::gi()->add('otto_config_prepare', array(
         'processingtime' => array(
             'label' => 'Processing time',
             'help' => 'Enter here how many working days it takes from the time of the order by the customer until the package is received',
-        ),
-        'shippingtype' => array(
-            'label' => 'Shipping type',
-            'help' => 'Enter the shipping type. Available values PARCEL and FORWARDER',
         ),
     )
 ), false);
@@ -84,41 +88,9 @@ MLI18n::gi()->{'formfields__price__label'} = 'Price';
 // added labels becaouse of warning on WooCommerce
 MLI18n::gi()->{'formfields__price.addkind__label'} = '';
 MLI18n::gi()->{'formfields__price.factor__label'} = '';
-MLI18n::gi()->{'formfields__price.signal__label'} = '';
 
 MLI18n::gi()->{'formfields__price__hint'} = '<span style="color: red">The shipping surcharge selected under "Article preparation" is added to the price defined here</span>';
 MLI18n::gi()->{'formfields__price__help'} = 'Enter a percentage or fixed price surcharge or discount. Discount with a minus sign in front.<br><br><span style="color: red">The shipping surcharge selected under "Article preparation" is added to the price defined here</span>';
-MLI18n::gi()->{'formfields__stocksync.tomarketplace__help'} = '
-            Hint: idealo supports only "available" and "not available" for your offers.<br />
-            <br />
-            Stock shop > 0 = availible on {#i18n:sModuleNameOtto#}<br />
-            Stock shop < 1 = not avilible on {#i18n:sModuleNameOtto#}<br />
-            <br />
-            <br />
-            Function:<br />
-            Automatic synchronisation by CronJob (recommended)<br />
-            <br />
-            <br />
-            The function "Automatic Synchronisation by CronJob" checks the shop stock every 4 hours*<br />
-            <br />
-            <br />
-            By this procedure, the database values are checked for changes. The new data will be submitted, also when the changes had been set by an inventory management system.<br />
-            <br />
-            You can manually synchronize stock changes, by clicking the assigned button in the magnalister-header, next left to the ant-logo.<br />
-            <br />
-            Additionally, you can synchronize stock changes, by setting a own cronjob to your following shop-link:<br />
-            <i>{#setting:sSyncInventoryUrl#}</i><br />
-            <br />
-            Own cronjob-calls, exceeding a quarter of an hour will be blocked.<br />
-            <br />
-            <br />
-            Hint: The config value "Configuration" → "Presets" ...<br />
-            <br />
-            → "Orderlimit for one day" and<br />
-            → "shop stock"<br />
-            will be consided.
-';
-
 MLI18n::gi()->add('otto_config_order', array(
     'legend' => array(
         'orderimport' => 'Basic Order Settings',
@@ -132,7 +104,7 @@ MLI18n::gi()->add('otto_config_order', array(
             'label' => 'Activate Import',
             // 'hint' => 'Please note: Orders from the OTTO marketplace are automatically accepted when they are handed over to the web shop (order import).',
         ),
-    )
+    ),
 ));
 MLI18n::gi()->{'sOtto_automatically'} = '-- allocate automatically --';
 
@@ -146,6 +118,7 @@ MLI18n::gi()->otto_config_general_nosync = 'keine Synchronisierung';
 MLI18n::gi()->otto_config_account_price = 'Preisberechnung';
 MLI18n::gi()->otto_config_account_emailtemplate = 'Promotion-E-Mail Template';
 MLI18n::gi()->otto_config_account_producttemplate = 'Produkt Template';
+MLI18n::gi()->{'otto_config_order__legend__guidelines'} = 'OTTO Communication Guidelines';
 
 MLI18n::gi()->otto_configform_orderstatus_sync_values = array(
     'auto' => '{#i18n:otto_config_general_autosync#}',
@@ -170,7 +143,7 @@ MLI18n::gi()->otto_configform_orderimport_payment_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -180,7 +153,7 @@ MLI18n::gi()->otto_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 

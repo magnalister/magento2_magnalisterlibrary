@@ -35,6 +35,14 @@ MLI18n::gi()->add('hitmeister_prepare_match_manual',
             'shippinggroup' => array(
                 'label' => 'Verkäufer-Versandgruppe',
             ),
+            'warehouse' => array(
+                'label' => 'Warenlager',
+                'optional' => array(
+                    'checkbox' => array(
+                        'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_CONFIGURATION#}',
+                    ),
+                ),
+            ),
             'comment' => array(
                 'label' => 'Hinweise zu Ihrem Artikel',
             ),

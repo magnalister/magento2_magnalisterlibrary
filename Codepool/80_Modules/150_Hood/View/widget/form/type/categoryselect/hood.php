@@ -42,7 +42,7 @@
             <div class="successBoxBlue"><?php echo $aSubField['i18n']['catinfo'] ?></div>
         <?php } ?>
         <span class="ml-js-ui-dialog-titlebar-additional">
-                <a class="ui-icon ui-corner-all ui-state-focus global-ajax ui-icon-arrowrefresh-wrap ml-js-noBlockUi" href="<?php echo MLHttp::gi()->getUrl(array('mp' => MLModul::gi()->getMarketPlaceId(), 'controller' => 'do_categories', 'method' => 'getChildCategories', 'parentid' => 0, 'type' => $sType)); ?>">
+                <a class="ui-icon ui-corner-all ui-state-focus global-ajax ui-icon-arrowrefresh-wrap ml-js-noBlockUi" href="<?php echo MLHttp::gi()->getUrl(array('mp' => MLModule::gi()->getMarketPlaceId(), 'controller' => 'do_categories', 'method' => 'getChildCategories', 'parentid' => 0, 'type' => $sType)); ?>">
                     <span class="ui-icon ui-icon-arrowrefresh-1-n">reload</span>
                 </a>
             </span>
@@ -60,7 +60,7 @@ try {
 } catch (Exception $oEx) {
     MLSetting::gi()->set('catSelectorJSInit', true);
     ?>
-    <script type="text/javascript">//<![CDATA[
+    <script type="text/javascript">/*<![CDATA[*/
         (function ($) {
             function escapeSelector(s) {
                 return s.replace(/(:|\.|\[|\])/g, "\\$1");
@@ -98,5 +98,5 @@ try {
                 });
             });
         })(jqml);
-        //]]></script>
+        /*]]>*/</script>
 <?php } ?>

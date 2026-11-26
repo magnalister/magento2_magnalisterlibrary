@@ -29,19 +29,12 @@ if ($fulfillment !== 'MFN-Prime' && $fulfillment !== 'MFN' && $fulfillment !== '
     $suffix = '';
     if ($fulfillment === 'MFN-Prime') {
         $suffix = '_prime';
-        if (isset($aOrder['ShipServiceLevel'])) {
-            $sShipServiceLevel = $aOrder['ShipServiceLevel'];
-            if ($sShipServiceLevel === 'NextDay') {
-                $suffix .= '_nextday';
-            } else if ($sShipServiceLevel === 'SameDay') {
-                $suffix .= '_sameday';
-            } else if ($sShipServiceLevel === 'SecondDay') {
-                $suffix .= '_secondday';
-            }
-        }
     } elseif ($fulfillment === 'Business') {
         $suffix = '_business';
     }
+    $sShipServiceLevel = isset($aOrder['ShipServiceLevel']) ? $aOrder['ShipServiceLevel'] : null;
+    MLFilesystem::gi()->loadClass('Amazon_Model_OrderLogo');
+    $suffix .= ML_Amazon_Model_OrderLogo::getShipServiceLevelSuffix($fulfillment, $sShipServiceLevel);
 
     $sLogo = 'amazon_orderview'.$suffix;
 }

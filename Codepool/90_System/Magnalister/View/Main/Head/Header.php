@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -123,7 +123,7 @@ if (!class_exists('ML', false))
             blockMsgClass: 'ml-css-loading',
             message: '<div></div>',
             onBlock: function() {
-                jqml('.blockUI.ml-css-loading.blockPage').bind('dblclick', function() {
+                jqml('.blockUI.ml-css-loading.blockPage').on('dblclick', function() {
                     jqml.unblockUI();
                 });
             }
@@ -264,11 +264,29 @@ if (!class_exists('ML', false))
             }
         } elseif(!MLSetting::gi()->blHideUpdate || MLSetting::gi()->blDev) {
             $blUpdate = true;
+            $sUpdateClass = '';
+            $sUpdateTitle = $this->__($blargh['title']);
             if ($blargh['title'] == 'ML_LABEL_UPDATE') {
+                $mLocalBuild = MLSetting::gi()->data('sClientBuild');
+                $mLatestBuild = MLSetting::gi()->data('sCurrentBuild');
+                // Highlight only when a newer build is known to exist. sCurrentBuild is an
+                // empty string while the service layer is unreachable, and an empty string
+                // compares as smaller than any number - which would light the button up for
+                // every shop whenever the connection drops.
+                if (
+                    is_numeric($mLocalBuild) && is_numeric($mLatestBuild)
+                    && (int)$mLocalBuild < (int)$mLatestBuild
+                ) {
+                    $sUpdateClass = ' ml-update-available';
+                    $sUpdateTitle = MLI18n::gi()->get('ML_LABEL_UPDATE_AVAILABLE', array('build' => (int)$mLatestBuild));
+                }
                 try {
                     MLHelper::getFilesystemInstance()->updateTest();
                 } catch (ML_Core_Exception_Update $oEx) {
-                    ?><a data-ml-modal="#ml-notUpdateable" href="#ml-notUpdateable" class="gfxbutton border global-ajax ml-js-noBlockUi <?php echo $blargh['icon']; ?> " title="<?php echo $this->__($blargh['title']) ?>"></a><?php
+                    // The plugin cannot update itself here, but a shop that has to be
+                    // updated by hand is exactly the one that needs to be told a new
+                    // build exists - so this button gets the same highlight.
+                    ?><a data-ml-modal="#ml-notUpdateable" href="#ml-notUpdateable" class="gfxbutton border global-ajax ml-js-noBlockUi <?php echo $blargh['icon']; ?><?php echo $sUpdateClass; ?> " title="<?php echo $sUpdateTitle ?>"></a><?php
                     ?>
                         <div id="ml-notUpdateable" class="ml-modal" title="<?php echo $this->__('sNotUpdateable_title'); ?>"><?php echo $oEx->getTranslation(); ?></div>
                     <?php
@@ -276,7 +294,7 @@ if (!class_exists('ML', false))
                 }
             }
             ?>
-            <a id="ml-show-update-admission" href="<?php echo $this->getUrl($blargh['link']); ?>" class="gfxbutton border ml-js-noBlockUi <?php echo $blargh['icon']; ?> " title="<?php echo $this->__($blargh['title']) ?>"></a>
+            <a id="ml-show-update-admission" href="<?php echo $this->getUrl($blargh['link']); ?>" class="gfxbutton border ml-js-noBlockUi <?php echo $blargh['icon']; ?><?php echo $sUpdateClass; ?> " title="<?php echo $sUpdateTitle ?>"></a>
             <a id="ml-run-update" data-ml-modal="#<?php echo $oProgress->getId(); ?>" class="global-ajax ml-js-noBlockUi"  href="<?php echo $this->getUrl($blargh['link']); ?>" data-ml-global-ajax='{"triggerAfterSuccess":"currentUrl", "retryOnError": true}'></a><?php
         }
     }
@@ -284,82 +302,14 @@ if (!class_exists('ML', false))
         ?>
         <a data-ml-modal="#<?php echo $oProgress->getId(); ?>" href="<?php echo $this->getUrl(array('do' => 'update', 'method' => 'afterUpdate')); ?>" data-ml-global-ajax='{"triggerAfterSuccess":"currentUrl", "retryOnError": true}' title="After update"  class="gfxbutton border global-ajax ml-js-noBlockUi update" style="background-color:#cdd4ff;"></a><?php
         ?>
-        <a href="<?php echo $this->getUrl(array('controller' => 'main_tools_filesystem_cache', 'deleteallcache' => 'Delete All Cache')); ?>" title="Delete All Cache" target="_blank" class="gfxbutton border ml-js-noBlockUi deletecache" style="background-color:#cdd4ff;background-image: none"></a><?php
+    <a href="<?php echo $this->getUrl(array('controller' => 'main_tools_filesystem_cache', 'deleteallcache' => 'Delete All Cache')); ?>"
+       title="Delete All Cache" target="_self" class="gfxbutton border ml-js-noBlockUi deletecache"
+       style="background-color:#cdd4ff;background-image: none"></a>
+        <?php $this->includeView('main_head_header_shoptoprightbuttons'); ?>
+    <?php
     }
     MLSettingRegistry::gi()->addJs('jquery.magnalisterRecursiveAjax.js');
     ?>
-    <script type="text/javascript">/*<![CDATA[*/
-
-        jqml(document).ready(function(){
-            jqml('#globalButtonBox a.cron').click(function(){
-                var cronWarning = JSON.parse(jqml(this).attr('data-warning-text'));
-                var cronTitle = JSON.parse(jqml(this).attr('data-warning-title'));
-                var hasCron = jqml(this).hasClass('cron');
-                var steps = jqml(this).data('steps');
-                var currentA = jqml(this);
-                jqml('<div class="ml-modal dialog2" title="' + cronTitle + '">' + cronWarning + '</div>').jDialog({
-                    width: '500px',
-                    buttons: {
-                        Cancel: {
-                            'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT')); ?>',
-                            click: function () {
-                                jqml(this).dialog('close');
-                            }
-                        },
-                        Ok: {
-                            'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_OK')); ?>',
-                            click: function () {
-
-                                var aSteps=[];
-                                if(hasCron){
-                                    aSteps = steps;
-                                }
-                                currentA.magnalisterRecursiveAjax({
-                                    sOffset:'<?php echo MLHttp::gi()->parseFormFieldName('offset') ?>',
-                                    sAddParam:'<?php echo MLHttp::gi()->parseFormFieldName('ajax') ?>=true',
-                                    aSteps: aSteps,
-                                    oI18n:{
-                                        sProcess    : '<?php echo $this->__s('ML_STATUS_FILTER_SYNC_CONTENT',array('\'')) ?>',
-                                        sError      : '<?php echo $this->__s('ML_ERROR_LABEL',array('\'')) ?>',
-                                        sSuccess    : '<?php echo $this->__s('ML_STATUS_FILTER_SYNC_SUCCESS',array('\'')) ?>'
-                                    },
-                                    onFinalize: function(){
-                                        window.location=window.location;//reload without post
-                                    },
-                                    onProgessBarClick:function(data){
-                                        console.dir({data:data});
-                                    },
-                                });
-                                jqml(this).dialog('close');
-                            }
-                        }
-                    }
-                });
-                return false;
-            });
-
-            jqml('#ml-show-update-admission').click(function(event) {
-                event.preventDefault();
-                jqml('<div class="ml-modal dialog2" title="<?php echo addslashes(MLI18n::gi()->get('ML_MESSAGE_BEFORE_UPDATE_TITLE')) ?>"><?php echo addslashes(MLI18n::gi()->get('ML_MESSAGE_BEFORE_UPDATE_TEXT')) ?></div>').jDialog({
-                    width: '500px',
-                    buttons: {
-                        Cancel: {
-                            'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT')); ?>',
-                            click: function () {
-                                jqml(this).dialog('close');
-                            }
-                        },
-                        Ok: {
-                            'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_OK')); ?>',
-                            click: function () {
-                                jqml('#ml-run-update').click();
-                                jqml(this).dialog('close');
-                            }
-                        }
-                    }
-                });
-            });
-        });
-    /*]]>*/</script>
+    <?php $this->includeView('main_head_header_headerjs') ?>
 </div>
 <div class="visualClear">&nbsp;</div>

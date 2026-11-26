@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -32,12 +32,15 @@ MLSetting::gi()->add('aModules', array(
             'import',
             'customergroup',
             'preimport.start',
-            'orderimport.shop',
+            //'orderimport.shop', is not available for each shop-system
             'orderstatus.open',
-            'orderstatus.shipped',
             'stocksync.tomarketplace',
             'stocksync.frommarketplace',
             'inventorysync.price',
+        ),
+        'configKeysNeedsShopValidation' => array(
+            'orderimport.paymentmethod',
+            'orderimport.shippingmethod',
         ),
         'settings' => array(
             'defaultpage' => 'prepare',

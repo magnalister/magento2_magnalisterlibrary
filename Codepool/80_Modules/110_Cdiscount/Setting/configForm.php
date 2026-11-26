@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -31,13 +31,8 @@ MLSetting::gi()->add('cdiscount_config_account', array(
     'account' => array(
         'fields' => array(
             array(
-                'name' => 'mpusername',
+                'name' => 'sellerid',
                 'type' => 'string',
-            ),
-            array(
-                'name' => 'mppassword',
-                'type' => 'password',
-                'savevalue' => '__saved__'
             ),
         ),
     ),
@@ -176,12 +171,21 @@ MLSetting::gi()->add('cdiscount_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
+            'customergroup' => array(
+                'i18n' => '{#i18n:formfields__customergroup#}',
+                'name' => 'customergroup',
+                'type' => 'select',
+            ),
+            'orderstatus.open' => array(
+                'name' => 'orderstatus.open',
+                'type' => 'select',
+            ),
             array(
                 'name' => 'orderstatus.autoacceptance',
                 'type' => 'bool'
             ),
-            array(
-                'name' => 'orderstatus.open',
+            'orderimport.shop' => array(
+                'name' => 'orderimport.shop',
                 'type' => 'select',
             ),
             'orderimport.shippingmethod' => array(
@@ -189,7 +193,7 @@ MLSetting::gi()->add('cdiscount_config_orderimport', array(
                 'type' => 'selectwithtextoption',
                 'subfields' => array(
                     'select' => array('name' => 'orderimport.shippingmethod', 'type' => 'select'),
-                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string','default' => 'cdiscount',)
+                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => 'Cdiscount',)
                 ),
                 'expert' => true,
             ),
@@ -201,14 +205,6 @@ MLSetting::gi()->add('cdiscount_config_orderimport', array(
                     'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string','default' => 'cdiscount',)
                 ),
                 'expert' => true,
-            ),
-            array(
-                'name' => 'customergroup',
-                'type' => 'select',
-            ),
-            array(
-                'name' => 'orderimport.shop',
-                'type' => 'select',
             ),
         ),
     ),
@@ -271,6 +267,10 @@ MLSetting::gi()->add('cdiscount_config_orderimport', array(
             ),
             array(
                 'name' => 'orderstatus.cancelled',
+                'type' => 'select'
+            ),
+            array(
+                'name' => 'orderstatus.cancellation_reason',
                 'type' => 'select'
             ),
         ),

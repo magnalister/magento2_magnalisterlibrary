@@ -18,36 +18,6 @@
 
 class ML_Ebay_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncOrderStatus_Abstract {
 
-    protected function getCarrier($oOrder) {
-        $sCarrier = $oOrder->getShippingCarrier();
-        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier.default');
-
-        if (    $sConfigCarrier != null
-             && $sConfigCarrier != '-1'
-             && strpos($sConfigCarrier, 'a_') === false
-        ) {
-            // fixed value configured
-            return $sConfigCarrier;
-        }
-
-        $aCarriers = MLModule::gi()->getCarrier();
-        if (
-            in_array($sCarrier, $aCarriers) ||
-            $sConfigCarrier == null ||
-            $sConfigCarrier == '-1' ||//shipping method will be transferred as carrier
-            strpos($sConfigCarrier, 'a_') !== 0//right now it works only after activating IVCarrierFreeTextFieldMatching individually
-        ) {
-            return $sCarrier;
-        }
-        //order attribute freetext field(only in Shopware 5)
-        if (strpos($sConfigCarrier, 'a_') === 0) {
-            return $oOrder->getAttributeValue($sConfigCarrier);
-        } else {
-            return $sConfigCarrier;
-        }
-    }
-
-
     protected function postProcessError($aError, &$aModels) {
         $sFieldId = 'MOrderID';
         $sMarketplaceOrderId = null;
@@ -110,5 +80,4 @@ class ML_Ebay_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
             }
         }
     }
-
 }

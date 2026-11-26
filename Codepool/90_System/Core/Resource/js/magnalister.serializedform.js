@@ -44,7 +44,12 @@ var mlSerializer = null;
                 }
             });
 
+            // temporarily remove disabled attributes on disabled fields, otherwise the form.serialize() method won't
+            // submit those fields, the disabled attribute will be added immediately after the serialization again.
+            let $disabledFields = jqml('input[disabled],select[disabled],textarea[disabled]', form);
+            $disabledFields.removeAttr('disabled');
             var sFormData = form.serialize();
+            $disabledFields.attr('disabled', 'disabled');
             var sForm = '<form action="' + form.attr('action') + '" method="' + form.attr('method') + '" style="display:none">';
             var newFormData = {'ml[FullSerializedForm]': sFormData};
             $.extend(newFormData, jqml('[data-mlNeededFormFields]').data('mlneededformfields'));
@@ -55,10 +60,13 @@ var mlSerializer = null;
             }
             sForm += '</form>';
 
-            if(!!navigator.userAgent.match(/Version\/[\d]+.*Safari/) === true) {
-                jqml(sForm).appendTo("div.magna").submit();//.remove();
-            } else {
-                jqml(sForm).appendTo("div.magna").submit().remove();
+
+            if(typeof mlPrepareRecursiveAjax === 'undefined' || mlPrepareRecursiveAjax === null || !mlPrepareRecursiveAjax.triggerPrepareRecursiveAjax(form, aExtraData)) {
+                // The form must stay in the document until the browser has navigated. Submission is
+                // queued, so removing the form in the same tick cancels it again - silently, without
+                // an error: the page keeps the loading overlay and nothing is ever sent (Firefox,
+                // Safari). The form is hidden and the page is leaving anyway, so it can simply stay.
+                jqml(sForm).appendTo("div.magna").submit();
             }
 
         },

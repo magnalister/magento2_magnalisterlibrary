@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -61,6 +61,10 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
 
     protected static $aCachedVariationDimensionForPictures = array();
 
+    /**
+     * @param $blValidation
+     * @return $this
+     */
     public function setValidationMode($blValidation) {
         $this->sAction = $blValidation ? 'VerifyAddItems' : 'AddItems';
         return $this;
@@ -248,6 +252,8 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                     $aMasterData['Variations'][] = $aPreparedVariant;
                     $aMasterData['Quantity'] += (int) $aPreparedVariant['Quantity']; //when Product have several variants , master quantity is sum of all variants quantity
                 }
+                // same additional variation specifics on every variant, and not more than eBay allows
+                $aMasterData['Variations'] = $oPrepareHelper->alignAdditionalVariationSpecifics($aMasterData['Variations']);
                 if (count($aMasterData['Variations']) == 1 && $aMasterData['Variations'][0]['Variation'] == array()) {//is master
                     $aMasterData = array_merge($aMasterData, $aMasterData['Variations'][0]);
                     $this->unsetShopRawData($aMasterData);
@@ -271,7 +277,8 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                             $aVariation['BasePrice'] = array();
                         }
                     }
-                    if ($oPrepareHelper->haveVariationBasePrice($aMasterData['Variations'])) {// => so we dont show it in main-title
+                    $blBasePriceInVariationNames = MLModule::gi()->getConfig('baseprice.variations.disable') !== '1';
+                    if ($blBasePriceInVariationNames && $oPrepareHelper->haveVariationBasePrice($aMasterData['Variations'])) {// => so we dont show it in main-title
                         unset($aMasterData['BasePriceString']);
                     }
 
@@ -287,7 +294,7 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                             unset($aMasterData['Variations'][$sKey]);
                             continue;
                         }
-                        if (isset($aMasterData['BasePriceString'])) {
+                        if (!$blBasePriceInVariationNames || isset($aMasterData['BasePriceString'])) {
                             $oPrepareHelper->manageVariationBasePrice($aVariation, true);
                         } else {// variations can have baseprice
                             $iKey = key($aVariation['Variation']);
@@ -326,17 +333,60 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     
     protected function variationImageAsSingleProductImage($aPreparedImages, $oVariant){
         $aVariatioImages = array();
-        $aImages = $oVariant->getImages(); 
+        $aImages = $oVariant->getImages();
+        // Compared on the file name without the query string, not on the whole string:
+        // a Shopware media URL carries a cache buster ("?ts=1789442216") and a
+        // timestamp folder, and both change whenever the media is touched. An exact
+        // comparison against the stored preparation then matches nothing and the
+        // listing goes to the marketplace without a single picture.
+        $aPreparedNames = array();
+        foreach ((array)$aPreparedImages as $sPreparedImage) {
+            $aPreparedNames[] = $this->getComparableImageName($sPreparedImage);
+        }
         foreach ($aImages as $sImage) {
-                if(in_array($sImage, $aPreparedImages)){
-                    $aVariatioImages[] = $sImage;
-                }
+            if (in_array($this->getComparableImageName($sImage), $aPreparedNames, true)) {
+                $aVariatioImages[] = $sImage;
+            }
+        }
+        if (empty($aVariatioImages) && !empty($aImages)) {
+            // Nothing matched although the variant does have pictures, so the stored
+            // preparation is outdated - Shopware renames an image on webp conversion
+            // ("1490.jpg" becomes "1490_jpg.webp"). pictureUrlField() already treats an
+            // empty selection as "all images", so all of them are used here as well
+            // instead of sending the listing without any picture.
+            MLMessage::gi()->addDebug(
+                'Prepared images do not match the current ones, all images of the variant are used',
+                array(
+                    'variant'  => $oVariant->get('id'),
+                    'prepared' => $aPreparedImages,
+                    'current'  => $aImages,
+                )
+            );
+            $aVariatioImages = $aImages;
         }
         return $aVariatioImages;
     }
+
+    /**
+     * File name of an image without its path and without the query string.
+     *
+     * Used to compare a stored preparation value against the shop's current image
+     * list, where the path and the cache buster may have changed in the meantime.
+     *
+     * @param string $sImage
+     * @return string
+     */
+    protected function getComparableImageName($sImage) {
+        $sPath = parse_url($sImage, PHP_URL_PATH);
+        if (empty($sPath)) {
+            $sPath = $sImage;
+        }
+        return strtolower(rawurldecode(pathinfo($sPath, PATHINFO_BASENAME)));
+    }
     
     protected function checkQuantity() {
-        if ($this->sAction == 'VerifyAddItems') {
+        if (    $this->sAction == 'VerifyAddItems'
+             || (bool)MLModule::gi()->getConfig('synczerostock')) {
             return true;
         }
         return parent::checkQuantity();
@@ -411,7 +461,9 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                 $masterProduct['Quantity'] += (int)$variation['Quantity'];
                 unset($variation['ItemSpecifics']);
                 foreach ($variation['Variation'] as $variationDefinition) {
-                    unset($masterProduct['ItemSpecifics']['ShopVariation'][$variationDefinition['name']]);
+                    if(!empty($variationDefinition['name'])) {
+                        unset($masterProduct['ItemSpecifics']['ShopVariation'][$variationDefinition['name']]);
+                    }
                 }
             }
         }
@@ -473,10 +525,28 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         return $aData;
     }
 
+    protected function replacePrivateListing($mValue, $aData) {
+        return ($mValue === '1' || $mValue === true || $mValue === 1) ? 'true' : 'false';
+    }
+
+    protected function replaceAutoPay($mValue, $aData) {
+        return ($mValue === '1' || $mValue === true || $mValue === 1) ? 'true' : 'false';
+    }
+
+    /**
+     * Has the "listing without pictures" error already been reported in this request?
+     * Bounded on purpose: _getImageUrl() runs for every product of the upload batch and
+     * MLMessage keeps a backtrace per entry.
+     *
+     * @var bool
+     */
+    protected static $blImageErrorReported = false;
+
     protected function _getImageUrl($mValue) {
         $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize == null ? 500 : (int)$sSize;
         $aOut = array();
+        $aImageErrors = array();
         foreach (is_array($mValue) ? $mValue : array($mValue) as $sImage) {
             try {
                 $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
@@ -485,8 +555,30 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
 //                } else {
 //                    $aOut[] = str_replace('https:', 'http:', $aImage['url']);
 //                }
-            } catch (Exception $oEx) {//no image
+            } catch (Exception $oEx) {
+                // The image cannot be processed (file missing, unsupported format, ...).
+                // Log the reason: without it the picture silently disappears from the
+                // request and the marketplace only complains about a missing photo.
+                $aImageErrors[$sImage] = $oEx->getMessage();
+                MLMessage::gi()->addDebug(
+                    // an exception without a message of its own is discarded by
+                    // MLMessage::add(), so a text is used in that case
+                    $oEx->getMessage() === '' ? 'Image cannot be processed: '.$sImage : $oEx,
+                    array('image' => $sImage)
+                );
             }
+        }
+        // Also covers prepared data that holds no picture at all ($mValue empty): the
+        // listing still goes out without images and that has to show up in the log.
+        if (empty($aOut) && !self::$blImageErrorReported) {
+            self::$blImageErrorReported = true;
+            MLMessage::gi()->addError(
+                'A listing is sent without any picture: '
+                .(empty($aImageErrors)
+                    ? 'the prepared product data holds no image, please run the preparation again.'
+                    : 'none of the product images could be processed.'),
+                array('md5' => 'ml-upload-image-failed', 'images' => $aImageErrors)
+            );
         }
         return is_array($mValue) ? $aOut : current($aOut);
     }
@@ -517,10 +609,11 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         return $sValue;
     }
 
-    protected function replaceMpn($mValue, $aData) {
-        $oItem = $this->oCurrentVariant === null ? $this->oCurrentProduct : $this->oCurrentVariant;
-        return empty($mValue) ? $oItem->getSku() : $mValue;
-    }
+    // not always desired; if customers want it, we can add a checkbox to the config
+    //protected function replaceMpn($mValue, $aData) {
+    //    $oItem = $this->oCurrentVariant === null ? $this->oCurrentProduct : $this->oCurrentVariant;
+    //    return empty($mValue) ? $oItem->getSku() : $mValue;
+    //}
     
     protected function replaceItemSpecifics ($mValue, $aData) {
         foreach (is_array($mValue) ? $mValue : array() as $sSpecificsKey => $aSpecifics) {
@@ -621,11 +714,11 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         if ($this->sAction == 'VerifyAddItems') {
             if (is_array($mValue)) {
                 foreach ($mValue as &$sLink) {
-                    $sLink = 'http://example.com/test.png';
+                    $sLink = 'https://example.com/test.png';
                 }
                 return $mValue;
             } else {
-                return 'http://example.com/test.png';
+                return 'https://example.com/test.png';
             }
         } else {
             return $this->_getImageUrl($mValue);
@@ -707,10 +800,9 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
 
     /**
      * ebay api dont support uploaditems yet
-     * @return \ML_Ebay_Model_Service_AddItems
+     * @return void
      */
     protected function uploadItems() {
-        return $this;
     }
 
     /**
@@ -748,6 +840,7 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             'ConditionDescriptors' => array('optional' => array('active' => true)),
             'ConditionDescription' => array('optional' => array('active' => true)),
             'tecDocKType' => array('optional' => array('active' => true)),
+            'tecDocKTypeConstraints' => array('optional' => array('active' => true)),
             //add Tecdoc
         );
 
@@ -773,6 +866,8 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     protected function getFieldDefineMasterVariant() {
         $aReturn = array(
             'BestOfferEnabled' => array('optional' => array('active' => true)),
+            'PrivateListing' => array('optional' => array('active' => true)),
+            'AutoPay' => array('optional' => array('active' => true)),
             'PrimaryCategory' => array('optional' => array('active' => true)),
             'SecondaryCategory' => array(),
             'StoreCategory' => array(),
@@ -789,7 +884,6 @@ class ML_Ebay_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             'Tax'                             => array('optional' => array('active' => true)),
             'ReturnPolicy'                    => array('optional' => array('active' => true)),
             'doCalculateBasePriceForVariants' => array('optional' => array('active' => true)),
-            'eBayPlus'                        => array('optional' => array('active' => true)),
             'PurgePictures'                   => array(),
             'VariationDimensionForPictures'   => array('optional' => array('active' => true)),
             'VariationPictures'               => array('optional' => array('active' => true)),

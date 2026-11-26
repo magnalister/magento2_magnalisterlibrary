@@ -95,7 +95,11 @@ abstract class MagnaCompatibleCronBase {
             return;
         $ref = new ReflectionClass($this);
         $dbgLevels = $ref->getConstants();
-        $lvl = 'DBGLV_' . (MLRequest::gi()->data('LEVEL') !== null ? strtoupper(MLRequest::gi()->data('LEVEL')) : 'NONE');
+        $requestLevel = (MLRequest::gi()->data('LEVEL') !== null ? strtoupper(MLRequest::gi()->data('LEVEL')) : 'NONE');
+        if(MLSetting::gi()->blDebug){
+            $requestLevel = 'HIGH';
+        }
+        $lvl = 'DBGLV_' .$requestLevel;
         if (!array_key_exists($lvl, $dbgLevels)) {
             $this->_debugLevel = $this->_debug ? self::DBGLV_LOW : self::DBGLV_NONE;
         } else {

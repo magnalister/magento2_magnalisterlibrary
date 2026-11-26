@@ -44,7 +44,7 @@
                 <span class="last-sync-category">Data synchronized: <br>
                     <span class='last-category-import-date'></span>
                 </span>
-                <a title="<?php echo MLI18n::gi()->get('ML_OTTO_IMPORT_CATEGORIES') ?>" id="importCategories" class="ui-icon ui-corner-all ui-state-focus global-ajax ui-icon-arrowrefresh-wrap ml-js-noBlockUi" href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModul::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>">
+                <a title="<?php echo MLI18n::gi()->get('ML_OTTO_IMPORT_CATEGORIES') ?>" id="importCategories" class="ui-icon ui-corner-all ui-state-focus global-ajax ui-icon-arrowrefresh-wrap ml-js-noBlockUi" href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModule::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>">
                     <span class="ui-icon ui-icon-arrowrefresh-1-n">reload</span>
                 </a>
             </span>
@@ -63,7 +63,7 @@
         MLSetting::gi()->set('catSelectorJSInit', true);
 
         $lastImportTime = '-';
-        $tableName = 'magnalister_'.MLModul::gi()->getMarketPlaceName().'_categories_marketplace';
+        $tableName = 'magnalister_'.MLModule::gi()->getMarketPlaceName().'_categories_marketplace';
         $sql = "SELECT ImportOrUpdateTime FROM $tableName ORDER BY ImportOrUpdateTime DESC LIMIT 1";
 
         $result = MLDatabase::getDbInstance()->fetchRow($sql);
@@ -78,7 +78,7 @@
         }
 
         ?>
-        <script type="text/javascript">//<![CDATA[
+        <script type="text/javascript">/*<![CDATA[*/
             (function(jqml) {
                 function escapeSelector(s){
                     return s.replace( /(:|\.|\[|\])/g, "\\$1" );
@@ -92,7 +92,7 @@
                         var eModal = jqml(element.attr("data-ml-catselector"));
                         var eSelect = element.closest("tr").find("select");
                         eModal.jDialog({
-                            width : '530px',
+                            width : '535px',
                             buttons: [
                                 {
                                     "text": "<?php echo MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT'); ?>",
@@ -117,7 +117,7 @@
                         eModal.parents('.ui-dialog').find('.ui-dialog-titlebar').append(eModal.find('.ml-js-ui-dialog-titlebar-additional').addClass('ml-ui-dialog-titlebar-additional'));
                     });
 
-                    //js for loader needs to be added on the new popup
+                    /* js for loader needs to be added on the new popup */
                     jqml('#importCategories').click(function(){
                         var currentA = jqml(this);
                         currentA.magnalisterRecursiveAjax({
@@ -129,7 +129,7 @@
                                 sSuccess    : '<?php echo $this->__s('ML_OTTO_IMPORT_CATEGORIES_SUCCESS',array('\'')) ?>'
                             },
                             onFinalize: function(){
-                                window.location=window.location;//reload without post
+                                window.location=window.location;/* reload without post */
                             },
                             onProgessBarClick:function(data){
                                 console.dir({data:data});
@@ -141,7 +141,7 @@
                     });
                 });
             })(jqml);
-        //]]></script>
+        /*]]>*/</script>
 
 <style>
     .last-sync-category {

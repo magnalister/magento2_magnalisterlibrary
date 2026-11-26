@@ -78,7 +78,7 @@ MLI18n::gi()->{'otto_varmatch_attribute_deleted_from_mp'} = '{#i18n:attributes_m
 MLI18n::gi()->{'otto_varmatch_attribute_value_deleted_from_mp'} = '{#i18n:attributes_matching_attribute_value_deleted_from_marketplace_message#}';
 MLI18n::gi()->{'otto_varmatch_attribute_deleted_from_shop'} = '{#i18n:attributes_matching_attribute_deleted_from_shop_message#}';
 
-MLI18n::gi()->{'otto_prepare_variations_shop_value'} = 'Shop Value';
+MLI18n::gi()->{'otto_prepare_variations_shop_value'} = 'Shop-Wert';
 MLI18n::gi()->{'otto_prepare_variations_otto_value'} = 'OTTO Market Value';
 MLI18n::gi()->{'otto_prepare_match_variations_saved'} = '{#i18n:attributes_matching_prepare_variations_saved#}';
 MLI18n::gi()->{'otto_prepare_match_variations_category_missing'} = 'Bitte w&auml;hlen Sie Variantengruppe.';

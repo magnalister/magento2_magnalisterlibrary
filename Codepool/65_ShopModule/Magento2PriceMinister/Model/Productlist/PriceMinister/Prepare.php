@@ -30,6 +30,7 @@ class ML_Magento2PriceMinister_Model_ProductList_PriceMinister_Prepare extends M
             ->registerDependency('magentoattributesetfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('magentoproducttypefilter')
             ->registerDependency('magentosaleablefilter')
         ;

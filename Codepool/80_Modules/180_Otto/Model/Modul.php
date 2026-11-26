@@ -7,17 +7,24 @@
  * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
  * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
  *
- *                            m a g n a l i s t e r
- *                                        boost your Online-Shop
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
  *
- *   -----------------------------------------------------------------------------
- *   @author magnalister
- *   @copyright 2010-2022 RedGecko GmbH -- http://www.redgecko.de
- *   @license Released under the MIT License (Expat)
- *   -----------------------------------------------------------------------------
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
  */
 
 class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
+
+    /**
+     * Return warehouses for this request, null until fetched. submitRequestCached() caches successful
+     * replies only, so without this a failing request would be repeated on every call.
+     *
+     * @var array|null
+     */
+    protected $aReturnWarehouses = null;
 
     /**
      *
@@ -40,11 +47,44 @@ class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         'orderstatus.shippedaddress.zip' =>'_config_order',
     );
 
-    /**
-     * better cache it, for exceptions in otto-api
-     * @var string side id
-     */
-    protected $sOttoSiteId = null;
+    private $lastestAppVersion = 'v0';
+    private $currentAppVersion = 'v0';
+
+    public function isAuthed($blResetCache = false) {
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            return true;
+        }
+        $isAuthed = parent::isAuthed($blResetCache);
+
+        // load AppVersion into class variables + also show may message to client about new version
+        if ($isAuthed) {
+            try {
+                $result = MagnaConnector::gi()->submitRequest(['ACTION' => 'IsAuthed']);
+                if (!empty($result['DATA'])) {
+                    $result = $result['DATA'];
+                }
+
+                if (array_key_exists('AppVersion', $result)) {
+                    $this->currentAppVersion = $result['AppVersion']['Current'];
+                    $this->lastestAppVersion = $result['AppVersion']['Lastest'];
+
+                    if ((string)$this->getConfig('AppVersion') !== (string)$this->currentAppVersion) {
+                        // update in database
+                        $this->setConfig('AppVersion', (string)$this->currentAppVersion);
+                    }
+                    if ((string)$this->lastestAppVersion !== (string)$this->currentAppVersion) {
+                        MLMessage::gi()->addInfo(MLI18n::gi()->get('ML_OTTO_NEW_APP_VERSION_AVAILABLE'));
+                    }
+                }
+            } catch (MagnaException $oEx) {
+                //
+            } catch (Exception $oEx) {
+                MLMessage::gi()->addDebug($oEx);
+            }
+        }
+
+        return $isAuthed;
+    }
 
     public function getConfig($sName = null) {
         if ($sName === 'currency') {
@@ -121,6 +161,23 @@ class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     }
 
     /**
+     * Return the lastest available app version
+     *
+     * @see self::isAuthed()
+     * @return int
+     */
+    public function getLastestAppVersion() {
+        return $this->lastestAppVersion;
+    }
+
+    /**
+     * @return null
+     */
+    public function getCurrentAppVersion() {
+        return $this->currentAppVersion;
+    }
+
+    /**
      * @return array('configKeyName'=>array('api'=>'apiKeyName', 'value'=>'currentSantizedValue'))
      */
     protected function getConfigApiKeysTranslation() {
@@ -152,7 +209,7 @@ class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $configData = $this->getConfig($sName);
             if (is_array($configData)) {
                 foreach ($configData as $value) {
-                    if ($value !== '' && ($value['marketplaceCarrier'] === '' ||  $value['shopCarrier'] === '') && !in_array($sName, $missingConfigKeys)) {
+                    if ($value !== '' && !$this->isMatchingRowComplete($value) && !in_array($sName, $missingConfigKeys)) {
                         $missingConfigKeys[$sName] = $sController;
                     }
                 }
@@ -179,6 +236,35 @@ class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         } else {
             return $bReturn;
         }
+    }
+
+    /**
+     * A matching row is complete when the marketplace side is filled and the shop side carries
+     * the value its match mode actually uses: the shipping method ID for exact, the typed
+     * pattern for starts-with/contains, and nothing at all for the fallback.
+     *
+     * Before match modes existed every row was exact, so this reduces to the previous check for
+     * any configuration saved so far.
+     *
+     * @param array $aRow
+     * @return bool
+     */
+    private function isMatchingRowComplete($aRow) {
+        if (!is_array($aRow) || !isset($aRow['marketplaceCarrier']) || $aRow['marketplaceCarrier'] === '') {
+            return false;
+        }
+
+        $oMatcher = MLHelper::gi('Model_Service_CarrierMatching');
+        $aSingleRow = array($aRow);
+
+        if (!empty($oMatcher->getAnyRowKeys($aSingleRow))) {
+            return true; // the fallback row needs no shop side at all
+        }
+        if ($oMatcher->needsShopMethodName($aSingleRow)) {
+            return isset($aRow['shopPattern']) && trim((string)$aRow['shopPattern']) !== '';
+        }
+
+        return isset($aRow['shopCarrier']) && $aRow['shopCarrier'] !== '';
     }
 
     public function getOttoCancellationReasons() {
@@ -267,5 +353,58 @@ class ML_Otto_Model_Modul extends ML_Modul_Model_Modul_Abstract {
      */
     public function getPriceConfigurationUrlPostfix() {
         return '_priceandstock';
+    }
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+                'orderimport.paymentmethod' => 'config_order' ,
+                'orderimport.shippingmethod'=> 'config_order' ,
+                'lang' => 'config_prepare',
+            );
+    }
+    
+    public function getShippingProfiles() {
+        $request = array(
+            'ACTION' => 'GetShippingProfiles',
+        );
+
+        try {
+            $result = MagnaConnector::gi()->submitRequestCached($request);
+
+            if (isset($result['DATA'])) {
+                return $result['DATA'];
+            }
+        } catch (MagnaException $e) {
+        }
+
+        return array('noshippingprofile' => array(MLI18n::gi()->ML_ERROR_API));
+    }
+
+    /**
+     * Read-only list of the seller's OTTO return warehouses (each with its carriers).
+     *
+     * Return warehouses are created and managed by the seller in the OTTO partner portal;
+     * the plugin only displays them.
+     *
+     * @return array
+     */
+    public function getReturnWarehouses() {
+        if ($this->aReturnWarehouses !== null) {
+            return $this->aReturnWarehouses;
+        }
+
+        $aWarehouses = array();
+        try {
+            // Cache the list for 1h so it isn't re-fetched on every tab load; a warehouse a
+            // merchant creates directly on OTTO surfaces within that TTL.
+            $result = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'GetReturnWarehouses'), 3600);
+            if (isset($result['DATA']) && is_array($result['DATA'])) {
+                $aWarehouses = $result['DATA'];
+            }
+        } catch (MagnaException $e) {
+        }
+
+        $this->aReturnWarehouses = $aWarehouses;
+
+        return $this->aReturnWarehouses;
     }
 }

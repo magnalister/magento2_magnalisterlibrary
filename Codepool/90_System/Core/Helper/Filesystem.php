@@ -279,10 +279,14 @@ class ML_Core_Helper_Filesystem {
         }
         // excecute
         if (is_dir($sSrcPath)) {
-            $blResult = true;// otherwise throws exception
-            foreach($this->readDir($sSrcPath, array()) as $sPath) {
-                $sSubPath = basename($sPath);
-                $this->cp($sSrcPath.'/'.$sSubPath, $sDstPath.'/'.$sSubPath);
+            if(strpos($sSrcPath, 'node_modules') === false) {
+                $blResult = true;// otherwise throws exception
+                foreach ($this->readDir($sSrcPath, array()) as $sPath) {
+                    $sSubPath = basename($sPath);
+                    $this->cp($sSrcPath . '/' . $sSubPath, $sDstPath . '/' . $sSubPath);
+                }
+            }else{
+                $blResult = true;
             }
         } else {
             $blResult = @copy($sSrcPath, $sDstPath);
@@ -334,9 +338,11 @@ class ML_Core_Helper_Filesystem {
             $this->write(dirname($sPath));
         }
         if ($mContent === null) {
-            $oldumask = umask(0);
-            @mkdir($sPath, 0777);
-            umask($oldumask);
+            if (!file_exists($sPath)) {
+                $oldumask = umask(0);
+                @mkdir($sPath, 0755);
+                umask($oldumask);
+            }
         } else {
             @file_put_contents($sPath, MLHelper::getEncoderInstance()->encode($mContent), ($blAppend ? FILE_APPEND : 0));
         }

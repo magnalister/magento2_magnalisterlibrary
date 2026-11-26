@@ -20,13 +20,15 @@
  * shortcut for handling sql correlating classes, also needed for secure refactoring
  */
 class MLDatabase {
-    
+
     /**
      * Returns a table model instance for the requested table name.
+     * @template T
      * @param string $sTableName
-     * @return ML_Database_Model_Table_Abstract
+     * @param class-string<T> $className
+     * @return T|ML_Database_Model_Table_Abstract
      */
-    public static function factory($sTableName) {
+    public static function factory($sTableName, $className = ML_Database_Model_Table_Abstract::class) {
          return ML::gi()->factory('model_table_'.$sTableName, array('Database_Model_Table_Abstract'));
     }
     

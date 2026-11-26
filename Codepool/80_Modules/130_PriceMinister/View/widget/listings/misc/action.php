@@ -12,12 +12,6 @@
         <input type="button" class="mlbtn" value="<?php echo $this->__('ML_BUTTON_LABEL_DELETE') ?>" id="listingDelete" name="<?php echo MLHttp::gi()->parseFormFieldName('listing[delete]'); ?>"/>
     </div>
     <div class="ml-container-inner ml-container-md">
-        <div class="newSearch">
-            <input id="tfSearch" placeholder="<?php $this->__('Productlist_Filter_sSearch') ?>" name="<?php echo MLHttp::gi()->parseFormFieldName('tfSearch') ?>" type="text" value="<?php echo fixHTMLUTF8Entities($this->search, ENT_COMPAT) ?>"/>
-            <button type="submit" class="mlbtn action">
-                <span></span>
-            </button>
-        </div>
     </div>
     <div class="ml-container-inner ml-container-wd">
         <input type="submit" class="mlbtn-gray" name="<?php echo MLHttp::gi()->parseFormFieldName('listing[import]'); ?>" value="<?= $this->__('ML_BUTTON_REFRESH_STOCK') ?>"/>

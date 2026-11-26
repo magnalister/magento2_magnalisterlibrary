@@ -7,7 +7,7 @@ class ML_Etsy_Controller_Etsy_Listings_Deleted extends ML_Listings_Controller_Wi
         return MLI18n::gi()->get('ML_GENERIC_DELETED');
     }
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
     
 }

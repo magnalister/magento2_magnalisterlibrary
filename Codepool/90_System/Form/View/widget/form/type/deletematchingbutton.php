@@ -41,38 +41,57 @@ if ($tabType === 'variations') {
 
 ?>
 
-<button type="button" value="<?php echo $buttonValue ?>" class="mlbtn action"
+<button type="button" value="<?php echo $buttonValue ?>" class="mlbtn action ml-js-delete-matching"
     <?php echo isset($aField['id']) ? 'id="' . $aField['id'] . '"' : '' ?>
     name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']); ?>"
+    data-ml-select-name="ml[field]<?php echo $sName ?>[Code]"
+    data-ml-action-id="<?php echo $id ?>"
 >-</button>
 
 <?php echo isset($aField['i18n']['info']) ? '<span>' . $aField['i18n']['info'] . '</span>' : '' ?>
 <script>
+    /*
+     * Bind the delete-matching buttons via ONE delegated handler instead of a
+     * per-button inline .click(). The optional-attributes table can be rendered
+     * more than once in the prepare form; under jQuery 3.x the inline binding
+     * script of a duplicated/AJAX-injected button does not run again, leaving
+     * those "-" buttons without a handler (dead). A delegated handler on
+     * document covers server-rendered and later-injected buttons alike, so the
+     * per-button payload is read from data-* attributes at click time.
+     */
     (function ($) {
-        $('button[name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']);?>"]').click(function () {
-            var d = '<?php echo addslashes(MLI18n::gi()->get($marketplaceName . '_prepare_variations_reset_info')) ?>';
-            $('<div class="ml-modal dialog2" title="<?php echo addslashes(MLI18n::gi()->get('ML_LABEL_INFO')) ?>"></div>').html(d).jDialog({
-                width: (d.length > 1000) ? '700px' : '500px',
+        if (window.mlDeleteMatchingDelegated) {
+            return;
+        }
+        window.mlDeleteMatchingDelegated = true;
+
+        var sResetInfo = <?php echo json_encode(MLI18n::gi()->get($marketplaceName . '_prepare_variations_reset_info')); ?>,
+            sLabelInfo = <?php echo json_encode(MLI18n::gi()->get('ML_LABEL_INFO')); ?>,
+            sLabelAbort = <?php echo json_encode(MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT')); ?>,
+            sLabelOk = <?php echo json_encode(MLI18n::gi()->get('ML_BUTTON_LABEL_OK')); ?>;
+
+        $(document).on('click', 'button.mlbtn.action.ml-js-delete-matching', function () {
+            var eButton = $(this),
+                eSelect = $('select[name="' + eButton.attr('data-ml-select-name') + '"]'),
+                eForm = eButton.closest('form'),
+                eActionButton = $('#' + eButton.attr('data-ml-action-id'));
+
+            $('<div class="ml-modal dialog2"></div>').attr('title', sLabelInfo).html(sResetInfo).jDialog({
+                width: (sResetInfo.length > 1000) ? '700px' : '500px',
                 buttons: {
                     Cancel: {
-                        'text': <?php echo json_encode(MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT')); ?>,
+                        'text': sLabelAbort,
                         click: function () {
                             $(this).dialog('close');
                         }
                     },
                     Ok: {
-                        'text': <?php echo json_encode(MLI18n::gi()->get('ML_BUTTON_LABEL_OK')); ?>,
+                        'text': sLabelOk,
                         click: function () {
-                            var select = $('select[name="ml[field]<?php echo $sName ?>[Code]"]'),
-                                form = select.closest('form'),
-                                button = $('#<?php echo $id ?>'),
-                                buttonInput = $('<input type="hidden">').attr('name', button.attr('name')).val('<?php echo $buttonValue ?>');
-
-                            select.val('');
-                            mlSerializer.submitSerializedForm(form, {[button.attr('name')]:'0'});
-                            form
-                                .append(buttonInput)
-                                .submit();
+                            var oData = {};
+                            eSelect.val('');
+                            oData[eActionButton.attr('name')] = '0';
+                            mlSerializer.submitSerializedForm(eForm, oData);
                             $(this).dialog('close');
                         }
                     }

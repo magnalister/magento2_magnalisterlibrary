@@ -16,82 +16,16 @@
  * -----------------------------------------------------------------------------
  */
 
- if (!class_exists('ML', false))
-     throw new Exception();
 
-if (isset($aField['postname']) && isset($aField['ajax']['duplicated'])) {
-    // this means filed is inside "duplicate" control and this is ajax call.
-    // field inside "duplicate" has "[X]" which was deleted in ajax handler function (callAjaxGetField)
-    // we need that name because of this suffix in order to generate proper name of child controls
-    $aField['name'] = $aField['postname'];
-}
-?>
-<table style="width:100%;"<?php echo isset($aField['cssclasses']) ? ' class="'.implode(' ', $aField['cssclasses']).'"' : '' ?>>
-    <?php if (!empty($aField['i18n']['matching']['titlesrc']) || !empty($aField['i18n']['matching']['titledst'])) { ?>
-        <thead>
-        <th style="width:50%;"><?php echo $aField['i18n']['matching']['titlesrc']; ?></th>
-        <th style="width:50%;"><?php echo $aField['i18n']['matching']['titledst']; ?></th>
-        </thead>
-    <?php } ?>
-    <tbody>
-        <tr>
-            <td>
-                <?php
-                $aFieldValue = isset($aField['value']) ? $aField['value'] : '';
-                if (is_array($aFieldValue) && is_array(reset($aFieldValue))) {
-                    // this means that matching field is inside "duplicate" field so value has 2 dimensions
-                    // so we determine key for first dimension and take second dimension
-                    // get control's number by parsing name (expected format: field[__field_name__][x])
-                    $postName = explode('][', $aField['name']);
-                    $valueKey = (int)rtrim(end($postName), ']');
-                    $aFieldValue = isset($aFieldValue[$valueKey]) ? $aFieldValue[$valueKey] : reset($aFieldValue);
-                }
-                $sValue = isset($aFieldValue['marketplaceValue']) ? $aFieldValue['marketplaceValue'] : '';
+if (!class_exists('ML', false))
+    throw new Exception();
 
-                $aSelect = array(
-                    'name' => $aField['name'].'[marketplaceValue]',
-                    'type' => 'string',
-                    'i18n' => array(),
-                    'required' => true,
-                    'value' => $sValue,
-                );
+// Amazon's shipping method matching is the generic carrier matching with two differences: the
+// marketplace side is free text rather than a select, and its value is stored under
+// 'marketplaceValue'. Everything else -- the match mode column and the exact/pattern swap in the
+// shop column -- is identical, so it is delegated rather than duplicated.
+$aField['srcKey'] = 'marketplaceValue';
+$aField['srcType'] = 'string';
+$aField['type'] = 'matchingcarrier';
 
-                if (isset($aField['error'])) {
-                    $aSelect['cssclass'] .= 'error';
-                }
-
-                $this->includeType($aSelect);
-                ?>
-            </td>
-            <td>
-                <?php
-                $aFieldValue = isset($aField['value']) ? $aField['value'] : '';
-                if (is_array($aFieldValue) && is_array(reset($aFieldValue))) {
-                    // this means that matching field is inside "duplicate" field so value has 2 dimensions
-                    // so we determine key for first dimension and take second dimension
-                    // get control's number by parsing name (expected format: field[__field_name__][x])
-                    $postName = explode('][', $aField['name']);
-                    $valueKey = (int)rtrim(end($postName), ']');
-                    $aFieldValue = isset($aFieldValue[$valueKey]) ? $aFieldValue[$valueKey] : reset($aFieldValue);
-                }
-
-                $sValue = isset($aFieldValue['shopCarrier']) ? $aFieldValue['shopCarrier'] : key($aField['valuesdst']);
-                $aSelect = array(
-                    'name' => $aField['name'].'[shopCarrier]',
-                    'type' => 'select',
-                    'required' => true,
-                    'i18n' => array(),
-                    'values' => $aField['valuesdst'],
-                    'value' => $sValue,
-                );
-
-                if (isset($aField['error'])) {
-                    $aSelect['cssclass'] .= 'error';
-                }
-
-                $this->includeType($aSelect);
-                ?>
-            </td>
-        </tr>
-    </tbody>
-</table>
+$this->includeType($aField);

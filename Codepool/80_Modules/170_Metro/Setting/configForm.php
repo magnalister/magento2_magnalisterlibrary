@@ -21,6 +21,10 @@ MLSetting::gi()->add('metro_config_account', array(
     'account' => '{#setting:formgroups_metro__account#}',
 ), false);
 
+MLSetting::gi()->add('metro_config_country', [
+    'country' => '{#setting:formgroups_metro__country#}',
+], false);
+
 MLSetting::gi()->add('metro_config_prepare', array(
     'prepare' => '{#setting:formgroups_metro__prepare#}',
     'shipping' => '{#setting:formgroups_metro__shipping#}',
@@ -36,7 +40,7 @@ MLSetting::gi()->add('metro_config_priceandstock', array(
 
 MLSetting::gi()->add('metro_config_order', array(
     'orderimport' => '{#setting:formgroups__orderimport#}',
-    'mwst'        => '{#setting:formgroups__mwst#}',
+    'mwst'        => '{#setting:formgroups_metro__mwst#}',
     'orderstatus' => '{#setting:formgroups_metro__orderstatus#}',
 ), false);
 

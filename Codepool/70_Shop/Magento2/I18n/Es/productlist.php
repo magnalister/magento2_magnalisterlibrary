@@ -27,3 +27,4 @@ MLI18n::gi()->{'Magento2_Productlist_Filter_sDownloadable'} = 'Descargable';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sConfigurable'} = 'Configurable';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sCategory'} = 'Categoría';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sActive'} = 'Hora de inicio';
+MLI18n::gi()->{'Magento2_Productlist_Filter_sStore'} = 'Store';

@@ -3,7 +3,7 @@ if (!class_exists('ML', false))
     throw new Exception();
 $blValue = array_key_exists('value', $aField) && in_array($aField['value'], array('true', 1, true));
 ?>
-<span class="nowrap">
+<span class="nowrap ml-field-flex-align-center">
     <?php if (!array_key_exists('htmlvalue', $aField)) { ?>
         <input id="<?php echo $aField['id'] ?>_hidden" type="hidden" name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']) ?>" value="0" />
     <?php } ?>

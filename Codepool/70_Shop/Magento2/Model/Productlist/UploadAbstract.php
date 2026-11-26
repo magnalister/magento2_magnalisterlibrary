@@ -75,8 +75,10 @@ abstract class ML_Magento2_Model_ProductList_UploadAbstract extends ML_Magento2_
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter', array('blPrepareMode' => false))
             ->registerDependency('lastpreparedfilter')
+            ->registerDependency('marketplacesyncfilter', array('blPrepareMode' => false))
             ->registerDependency('productstatusfilter', array('blPrepareMode' => false))
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

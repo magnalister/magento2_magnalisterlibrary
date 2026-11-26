@@ -28,18 +28,33 @@ class ML_Otto_Controller_Otto_Config_Account extends ML_Form_Controller_Widget_F
         return self::calcConfigTabActive(__class__, true);
     }
 
-    public function renderAjax() {
-        if ($this->getRequest('what') === 'token') {  
-            try {
-                $result = MagnaConnector::gi()->submitRequest(array(
-                    'ACTION' => 'GetOauthTokenCreationLink'
-                )); 
-                $iframeURL = $result['DATA']['TokenLink'];
-            } catch (MagnaException $e) {
-                $iframeURL = 'error';
-            }
-            echo $iframeURL;
-            MagnalisterFunctions::stop();
+    protected function callAjaxGetTokenCreationLink() {
+        switch ($this->getRequest('what')) {
+            case 'token':
+            case 'oauth.token':
+                $sAction = 'GetOauthTokenCreationLink';
+                break;
+            default :
+                $sAction = '';
+        }
+        try {
+            $result = MagnaConnector::gi()->submitRequest(array(
+                'ACTION' => $sAction
+            ));
+            $iframeURL = $result['DATA']['TokenLink'];
+            MLSetting::gi()->add(
+                'aAjax', array(
+                    'iframeUrl' => $iframeURL,
+                    'error'     => '',
+                )
+            );
+        } catch (MagnaException $e) {
+            MLSetting::gi()->add(
+                'aAjax', array(
+                    'iframeUrl' => '',
+                    'error'     => $e->getMessage(),
+                )
+            );
         }
     }
 }

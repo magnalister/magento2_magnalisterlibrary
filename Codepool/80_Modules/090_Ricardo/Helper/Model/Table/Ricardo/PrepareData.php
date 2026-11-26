@@ -115,7 +115,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
         $aField['value'] = $this->getFirstValue($aField);
         $buyingMode = $this->getField('buyingMode', 'value');
         if (isset($this->oProduct) && (($buyingMode === 'buy_it_now') || !isset($aField['value']))) {
-            $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+            $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
         }
     }
 
@@ -239,11 +239,11 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
 
         $bValueEmpty = false;
         $aLangs = $this->getField('listinglangs', 'value');
-        if (($aLangs['de'] === 'true') && (isset($aField['value']['de']) === false || $aField['value']['de'] === '')) {
+        if ((!empty($aLangs['de']) && $aLangs['de'] === 'true') && (isset($aField['value']['de']) === false || $aField['value']['de'] === '')) {
             $bValueEmpty = true;
         }
 
-        if (($aLangs['fr'] === 'true') && (isset($aField['value']['fr']) === false || $aField['value']['fr'] === '')) {
+        if ((!empty($aLangs['fr']) && $aLangs['fr'] === 'true') && (isset($aField['value']['fr']) === false || $aField['value']['fr'] === '')) {
             $bValueEmpty = true;
         }
 
@@ -265,14 +265,14 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
         if (isset($this->oProduct)) {
             $sValue = $this->getFirstValue($aField);
             if (empty($sValue)) {
-                $sValue = MLModul::gi()->getConfig('template.name');
+                $sValue = MLModule::gi()->getConfig('template.name');
             }
 
             if (empty($sValue)) {
                 $sValue = '#TITLE#';
             }
 
-            $aLangs = MLModul::gi()->getConfig('langs');
+            $aLangs = MLModule::gi()->getConfig('langs');
             $this->oProduct->setLang($aLangs[$sLang]);
 
             $parent = $this->oProduct->getParent();
@@ -321,7 +321,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
     protected function getSubtitle(&$aField, $sLang) {
         $aField['value'] = $this->getFirstValue($aField);
         if (isset($this->oProduct)) {
-            $aLangs = MLModul::gi()->getConfig('langs');
+            $aLangs = MLModule::gi()->getConfig('langs');
             $this->oProduct->setLang($aLangs[$sLang]);
             if (empty($aField['value']) && $aField['value'] !== null) {
                 $aField['value'] = $this->oProduct->getShortDescription();
@@ -340,7 +340,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
         if (isset($this->oProduct)) {
             $sValue = $this->getFirstValue($aField);
             if (empty($sValue)) {
-                $sValue = MLModul::gi()->getConfig('template.content');
+                $sValue = MLModule::gi()->getConfig('template.content');
                  $sVariantDetails = $this->getVariantDetails($this->oProduct);
                 if (empty($sValue)) {
                     $sValue = '<p>#TITLE#<br>
@@ -361,7 +361,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
                         }
                     } 
                 }
-                $aLangs = MLModul::gi()->getConfig('langs');
+                $aLangs = MLModule::gi()->getConfig('langs');
                 $this->oProduct->setLang($aLangs[$sLang]);
                 $oProduct = $this->oProduct;
                 $aReplace = $oProduct->getReplaceProperty();
@@ -425,7 +425,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_PrepareData extends ML_Form_Helper_M
     }
 
     protected function getImageSize() {
-        $sSize = MLModul::gi()->getConfig('imagesize');
+        $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize == null ? 500 : (int)$sSize;
         return $iSize;
     }

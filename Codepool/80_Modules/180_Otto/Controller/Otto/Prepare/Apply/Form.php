@@ -25,6 +25,20 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
 
     protected $categoryIndependentAttributes = 'category_independent_attributes';
 
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Otto variations
+        MLSettingRegistry::gi()->addJs(array(
+            'react/dist/magnalister-variations.umd.js',
+            'magnalister.react.variations.host.js'
+        ));
+        MLSettingRegistry::gi()->addCss(array('react/dist/style.css'));
+
+        // Load unified React override for form submission
+        MLSettingRegistry::gi()->addJs(array('magnalister.react.prepareform.recursive.ajax.js'));
+    }
+
     public function deliverytypeField(&$aField) {
         $aField['values'] = array(
             'PARCEL' => MLI18n::gi()->get('ML_OTTO_DELIVERYTYPE_PARCEL'),
@@ -45,7 +59,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
     }
 
     public function callAjaxGetCategories() {
-        $tableName = 'magnalister_'.MLModul::gi()->getMarketPlaceName().'_categories_marketplace';
+        $tableName = 'magnalister_'.MLModule::gi()->getMarketPlaceName().'_categories_marketplace';
         $sql = "SELECT * FROM $tableName";
 
         $results = MLDatabase::getDbInstance()->fetchArray($sql);
@@ -212,7 +226,6 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
 
         $aCategoryDetails = MagnaConnector::gi()->submitRequestCached($request, 86400, $forceRefresh);
 
-
         if (MLModule::gi()->isNeededPackingAttrinuteName()) {
             $aCodedKeys = array();
             foreach ($aCategoryDetails['DATA']['attributes'] as $aCategoryDetail) {
@@ -291,7 +304,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
     protected function getMPAttributeValues($sCategoryId, $sMpAttributeCode, $sAttributeCode = false)
     {
         if ($sCategoryId === $this->categoryIndependentAttributes) {
-            $response = $this->getCategoryIndependentAttributes();
+            $response = $this->getCategoryIndependentAttributes(true);
         } else {
             $response = $this->callGetCategoryDetails($sCategoryId);
         }
@@ -494,7 +507,11 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                 }
 
                 if (empty($sIdentifier)) {
-                    MLMessage::gi()->addError(MLI18n::gi()->get($this->getMPName().'_prepareform_category'));
+                    MLMessage::gi()->addError(MLI18n::gi()->get($this->getMPName().'_prepareform_category'), null, false);
+                    // the ajax reply reports the run as failed from this flag alone, so
+                    // without it the dialog showed the green box although nothing was
+                    // saved. Same as the identical check in the abstract.
+                    $this->setPrepareError();
                     $this->setPreparedStatus(false);
 
                     return false;
@@ -526,6 +543,28 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                     // Flag used for validating only those attributes for which save or delete button is pressed.
                     $isSelectedAttribute = $key === $aActions['prepareaction'];
 
+                    // React form POSTs may omit AttributeName, as in the shared preparation handler.
+                    $sAttributeName = isset($value['AttributeName']) ? $value['AttributeName'] : '';
+                    // If variation theme is sent in request and submitted attribute is in attributes of variation theme
+                    // that is variation theme attribute for which validation should be the same as for required attribute.
+                    $isVariationThemeAttribute = $variationThemeExists && in_array($key, $variationThemeAttributes);
+
+                    if (!isset($value['Code'])) {
+                        // this will happen only if attribute was matched and then it was deleted from the shop
+                        $value['Code'] = '';
+                    }
+
+                    $this->setValidatedDataForRequiredOrVariationThemeAttribute(
+                        $value,
+                        $isVariationThemeAttribute,
+                        $savePrepare,
+                        $isSelectedAttribute,
+                        $sAttributeName,
+                        $aMatching,
+                        $aErrors,
+                        $key
+                    );
+
                     // this field is only available on attributes that are FreeText Kind
                     // this is used to improve auto matching if checked no matched values will be saved
                     // we will use shop values and do the matching during product upload
@@ -536,26 +575,6 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                         $this->validateCustomAttributes($key, $value, $previouslyMatchedAttributes, $aErrors, $emptyCustomName,
                             $savePrepare, $isSelectedAttribute, $numberOfMatchedAdditionalAttributes);
                         $this->removeCustomAttributeHint($value);
-                        $sAttributeName = $value['AttributeName'];
-                        // If variation theme is sent in request and submitted attribute is in attributes of variation theme
-                        // that is variation theme attribute for which validation should be the same as for required attribute.
-                        $isVariationThemeAttribute = $variationThemeExists && in_array($key, $variationThemeAttributes);
-
-                        if (!isset($value['Code'])) {
-                            // this will happen only if attribute was matched and then it was deleted from the shop
-                            $value['Code'] = '';
-                        }
-
-                        $this->setValidatedDataForRequiredOrVariationThemeAttribute(
-                            $value,
-                            $isVariationThemeAttribute,
-                            $savePrepare,
-                            $isSelectedAttribute,
-                            $sAttributeName,
-                            $aMatching,
-                            $aErrors,
-                            $key
-                        );
 
                         // this field is only available on attributes that are FreeText Kind
                         // this is used to improve auto matching if checked no matched values will be saved
@@ -661,10 +680,20 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                     $aErrors[] = self::getMessage('_prepare_variations_theme_mandatory_error');
                 }
 
-                $this->saveShopVariationAndPrimaryCategory($aMatching, $sIdentifier);
+                if (empty($aMatching)) {
+                    // React saves the matching via AJAX, so the form POST carries none to validate.
+                    // Keep the saved matching and check that one for missing required attributes.
+                    $aKeptMatching = $this->keepAjaxSavedShopVariation($sIdentifier);
+                    $aKeptErrors = $this->validateKeptShopVariation($sIdentifier, $aKeptMatching, $savePrepare);
+                    if (!empty($aKeptErrors)) {
+                        $aErrors = array_merge($aErrors, $aKeptErrors);
+                        $allErrors[] = $aKeptErrors;
+                    }
+                } else {
+                    $this->saveShopVariationAndPrimaryCategory($aMatching, $sIdentifier);
+                    $this->saveToAttributesMatchingTable($oVariantMatching, $sIdentifier, $sCustomIdentifier, $aMatching);
+                }
                 $this->setAllErrorsAndPreparedStatus($aErrors);
-
-                $this->saveToAttributesMatchingTable($oVariantMatching, $sIdentifier, $sCustomIdentifier, $aMatching);
                 //MLMessage::gi()->addSuccess(self::getMessage('_prepare_match_variations_saved'));
             }
             if (!empty($allErrors) || !$savePrepare) {
@@ -700,7 +729,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                         $blFound = $blFoundInMP = true;
                         $i++;
                         break;
-                    } 
+                    }
                 }
             }
 
@@ -722,7 +751,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         }
 
         if (!$blFound) {
-            MLMessage::gi()->addWarn(MLI18n::gi()->otto_prepare_match_notice_not_all_auto_matched);
+            MLMessage::gi()->addWarn(MLI18n::gi()->otto_prepare_match_notice_not_all_auto_matched, null, false);
             unset($aAttributes['Values']['0']);
         }
 
@@ -748,6 +777,97 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         // otherwise it try to read it from prepare table, but prepare table is always empty in first preparation
         $this->aRequestFields['shopvariation'] = $shopVariation;
         $this->oPrepareHelper->setRequestFields($this->aRequestFields);
+    }
+
+    /**
+     * React saves the matching via AJAX into the prepare row, but the form POST carries no
+     * usable matching. Keep the saved matching of each product instead of overwriting it with "[]".
+     *
+     * @param string $category
+     * @return array Kept matching per product id
+     */
+    protected function keepAjaxSavedShopVariation($category)
+    {
+        $oPrepareTable = MLDatabase::getPrepareTableInstance();
+        $blCategoryIndependent = $category === $this->categoryIndependentAttributes;
+        $sStorageField = $blCategoryIndependent
+            ? $oPrepareTable->getCategoryIndependentShopVariationFieldName()
+            : $oPrepareTable->getShopVariationFieldName();
+        // Category-independent attributes are kept whatever category the row has.
+        $aKeptMatching = $this->keepSavedShopVariationPerProduct($category, $sStorageField, !$blCategoryIndependent);
+
+        if (!$blCategoryIndependent) {
+            // No single request value represents distinct product snapshots.
+            unset($this->aRequestFields['shopvariation']);
+            $this->oPrepareHelper->setRequestFields($this->aRequestFields);
+            $this->oPrepareList->set($oPrepareTable->getPrimaryCategoryFieldName(), $category);
+        }
+
+        return $aKeptMatching;
+    }
+
+    /**
+     * The form loop only validates POSTed attributes, and the React form POSTs none. Check the kept
+     * matching of each product against the mandatory OTTO attributes instead, like the legacy form did.
+     *
+     * @param string $category
+     * @param array $aKeptMatching Kept matching per product id
+     * @param bool $savePrepare
+     * @return array Error messages
+     */
+    protected function validateKeptShopVariation($category, $aKeptMatching, $savePrepare)
+    {
+        $blCategoryIndependent = $category === $this->categoryIndependentAttributes;
+        $aResponse = $blCategoryIndependent
+            ? $this->getCategoryIndependentAttributes(true)
+            : $this->callGetCategoryDetails($category);
+        $aErrors = array();
+        if (empty($aResponse['DATA']['attributes']) || !is_array($aResponse['DATA']['attributes'])) {
+            return $aErrors;
+        }
+
+        foreach ($aResponse['DATA']['attributes'] as $sKey => $aAttribute) {
+            // Same default as getMPVariationAttributes(): no "mandatory" flag means required.
+            $mRequired = isset($aAttribute['mandatory']) ? $aAttribute['mandatory'] : true;
+            if (!in_array($mRequired, array(1, true, '1', 'true'), true)) {
+                continue;
+            }
+
+            foreach ($aKeptMatching as $aProductMatching) {
+                $aValue = isset($aProductMatching[$sKey]) ? $aProductMatching[$sKey] : null;
+                if (!$this->keptAttributeIsMatched($aValue, $blCategoryIndependent)) {
+                    $this->setPreparedStatus(false);
+                    if ($savePrepare) {
+                        $sTitle = isset($aAttribute['title']) ? $aAttribute['title'] : $sKey;
+                        $aErrors = $this->setMissingRequiredAttrbiteError($sTitle, $aErrors);
+                    }
+                    break;
+                }
+            }
+        }
+
+        return $aErrors;
+    }
+
+    /**
+     * Same rules as the form loop: category-independent attributes only need a Code,
+     * "use shop values" attributes are stored without Values.
+     *
+     * @param array|null $aValue
+     * @param bool $blCategoryIndependent
+     * @return bool
+     */
+    protected function keptAttributeIsMatched($aValue, $blCategoryIndependent)
+    {
+        if (!is_array($aValue) || !isset($aValue['Code']) || $aValue['Code'] === '') {
+            return false;
+        }
+
+        if ($blCategoryIndependent || (isset($aValue['UseShopValues']) && $aValue['UseShopValues'] === '1')) {
+            return true;
+        }
+
+        return $this->attributeIsMatched($aValue);
     }
 
     public function triggerAfterField(&$aField, $parentCall = false)
@@ -865,5 +985,210 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         }
 
         return false;
+    }
+
+    public function renderAjax() {
+        $action = MLRequest::gi()->data('action');
+
+        if (in_array($action, array('saveAttributeMatching', 'saveAttributeMatchingBatch'))) {
+            try {
+                header('Access-Control-Allow-Origin: *');
+                header('Content-type: application/json');
+                header('Cache-Control: no-cache, must-revalidate');
+
+                if ($action === 'saveAttributeMatching') {
+                    $response = $this->saveAttributeMatchingForOtto();
+                } else {
+                    $response = $this->saveAttributeMatchingBatchForOtto();
+                }
+            } catch (\Exception $ex) {
+                $response = array(
+                    'success' => false,
+                    'error' => array($ex->getMessage(), $ex->getFile().':'.$ex->getLine(), $ex->getTraceAsString())
+                );
+            }
+            $response['debug'] = array(
+                'request' => MLRequest::gi()->data(),
+                'sql' => MLDatabase::getDbInstance()->getTimePerQuery()
+            );
+            echo json_encode($response);
+            MagnalisterFunctions::stop();
+        } else {
+            parent::renderAjax();
+        }
+    }
+
+    private function saveAttributeMatchingForOtto() {
+        $error = array();
+        $resultAction = array();
+        $selectedProducts = $this->oSelectList->getQueryObject()->getAll();
+
+        $sAttributeKey = MLRequest::gi()->data('attributeKey');
+        $sMainCategory = MLRequest::gi()->data('variationGroup');
+        $sActionType = MLRequest::gi()->data('actionType');
+        $aAttributeDataRaw = MLRequest::gi()->data('attributeData');
+
+        $aAttributeData = null;
+        if ($aAttributeDataRaw !== null && $aAttributeDataRaw !== '') {
+            $aAttributeData = json_decode($aAttributeDataRaw, true);
+        }
+
+        if (empty($sAttributeKey) || empty($sMainCategory)) {
+            throw new \Exception('Invalid parameters: attributeKey and variationGroup are required');
+        }
+
+        $iMpId = MLModule::gi()->getMarketPlaceId();
+        $bIsCategoryIndependent = ($sMainCategory === $this->categoryIndependentAttributes);
+        $sStorageField = $bIsCategoryIndependent ? 'CategoryIndependentShopVariation' : 'ShopVariation';
+
+        foreach ($selectedProducts as $selectedProduct) {
+            if (empty($selectedProduct['pID'])) {
+                continue;
+            }
+            $sProductId = $selectedProduct['pID'];
+
+            try {
+                $oPrepare = MLDatabase::factory($this->getPrepareFactoryName());
+                $oPrepare->set('mpid', $iMpId);
+                $oPrepare->set($oPrepare->getProductIdFieldName(), $sProductId);
+                if (MLDatabase::getDbInstance()->columnExistsInTable('preparetype', $oPrepare->getTableName())) {
+                    $oPrepare->set('preparetype', $this->getSelectionNameValue());
+                }
+
+                $aShopVariation = array();
+                if ($oPrepare->exists()) {
+                    $aLoaded = $oPrepare->get($sStorageField);
+                    if (is_array($aLoaded)) {
+                        $aShopVariation = $aLoaded;
+                    }
+                }
+
+                if ($sActionType === 'delete') {
+                    if (isset($aShopVariation[$sAttributeKey])) {
+                        unset($aShopVariation[$sAttributeKey]);
+                        $resultAction[$sProductId] = 'deleted';
+                    } else {
+                        $resultAction[$sProductId] = 'noop';
+                    }
+                } else {
+                    $aShopVariation[$sAttributeKey] = $aAttributeData;
+                    $resultAction[$sProductId] = 'updated';
+                }
+
+                $oPrepare->set($sStorageField, $aShopVariation);
+                if (!$bIsCategoryIndependent) {
+                    $oPrepare->set('PrimaryCategory', $sMainCategory);
+                }
+                $oPrepare->set('Verified', 'ERROR');
+                $oPrepare->save();
+
+            } catch (Exception $e) {
+                $error[] = array(
+                    'product' => $sProductId,
+                    'error' => $e->getMessage(),
+                    'errorTrace' => $e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString()
+                );
+            }
+        }
+
+        $messagePrefix = $bIsCategoryIndependent ? 'Category-independent attribute' : 'Attribute matching';
+        $blSuccess = empty($error);
+        return array(
+            'success' => $blSuccess,
+            'message' => $blSuccess
+                ? $messagePrefix . ' ' . ($sActionType === 'delete' ? 'deleted' : 'saved') . ' successfully'
+                : 'Failed to ' . ($sActionType === 'delete' ? 'delete ' : 'save ')
+                . strtolower($messagePrefix) . ': ' . $this->formatOttoAttributeMatchingErrors($error),
+            'action' => $resultAction,
+            'error' => $error,
+            'newTextId' => null,
+            'selectedProducts' => $selectedProducts
+        );
+    }
+
+    private function saveAttributeMatchingBatchForOtto() {
+        $error = array();
+        $resultAction = array();
+        $selectedProducts = $this->oSelectList->getQueryObject()->getAll();
+
+        $sMainCategory = MLRequest::gi()->data('variationGroup');
+        $aAttributesDataRaw = MLRequest::gi()->data('attributesData');
+
+        $aAttributesData = null;
+        if ($aAttributesDataRaw !== null && $aAttributesDataRaw !== '') {
+            $aAttributesData = json_decode($aAttributesDataRaw, true);
+        }
+
+        if (empty($sMainCategory) || empty($aAttributesData) || !is_array($aAttributesData)) {
+            throw new \Exception('Invalid parameters: variationGroup and attributesData are required');
+        }
+
+        $iMpId = MLModule::gi()->getMarketPlaceId();
+        $bIsCategoryIndependent = ($sMainCategory === $this->categoryIndependentAttributes);
+        $sStorageField = $bIsCategoryIndependent ? 'CategoryIndependentShopVariation' : 'ShopVariation';
+        $selectedProducts = $this->filterProductsForAttributeMatchingInitialization(
+            $selectedProducts,
+            $iMpId,
+            'ShopVariationId',
+            $sStorageField
+        );
+
+        foreach ($selectedProducts as $selectedProduct) {
+            if (empty($selectedProduct['pID'])) {
+                continue;
+            }
+            $sProductId = $selectedProduct['pID'];
+
+            try {
+                $oPrepare = MLDatabase::factory($this->getPrepareFactoryName());
+                $oPrepare->set('mpid', $iMpId);
+                $oPrepare->set($oPrepare->getProductIdFieldName(), $sProductId);
+                if (MLDatabase::getDbInstance()->columnExistsInTable('preparetype', $oPrepare->getTableName())) {
+                    $oPrepare->set('preparetype', $this->getAttributeMatchingSavePrepareType());
+                }
+
+                $oPrepare->set($sStorageField, $aAttributesData);
+                if (!$bIsCategoryIndependent) {
+                    $oPrepare->set('PrimaryCategory', $sMainCategory);
+                }
+                $oPrepare->set('Verified', 'ERROR');
+                $oPrepare->save();
+                $resultAction[$sProductId] = 'saved';
+
+            } catch (Exception $e) {
+                $error[] = array(
+                    'product' => $sProductId,
+                    'error' => $e->getMessage()
+                );
+            }
+        }
+
+        $blSuccess = empty($error);
+        return array(
+            'success' => $blSuccess,
+            'message' => $blSuccess
+                ? 'Batch attributes saved successfully'
+                : 'Failed to batch save attributes: ' . $this->formatOttoAttributeMatchingErrors($error),
+            'action' => $resultAction,
+            'error' => $error,
+            'newTextId' => null,
+            'selectedProducts' => $selectedProducts
+        );
+    }
+
+    /**
+     * Format per-product React save errors for the response message.
+     *
+     * @param array $errors
+     * @return string
+     */
+    private function formatOttoAttributeMatchingErrors($errors) {
+        $messages = array();
+        foreach ($errors as $error) {
+            $productPrefix = isset($error['product']) ? 'Product ' . $error['product'] . ': ' : '';
+            $errorMessage = isset($error['error']) ? $error['error'] : 'Unknown save error';
+            $messages[] = $productPrefix . $errorMessage;
+        }
+        return implode('; ', $messages);
     }
 }

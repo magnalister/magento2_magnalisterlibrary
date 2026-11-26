@@ -176,7 +176,9 @@ function getDBConfigValue($key, $mpID, $default = null) {
 			} else {
 				$who['call'] = '--';
 			}
-			echo print_m($who);
+			if (MLSetting::gi()->get('blDebug')) {
+				echo print_m($who);
+			}
 		}
 		unset($dbt);
 		trigger_error("getDBConfigValue($key, $mpID, $default) :: \$mpID should be a numerical string", E_USER_ERROR);

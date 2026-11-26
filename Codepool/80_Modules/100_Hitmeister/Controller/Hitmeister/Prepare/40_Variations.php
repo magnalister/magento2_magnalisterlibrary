@@ -23,4 +23,40 @@ MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_VariationsAbstract');
 class ML_Hitmeister_Controller_Hitmeister_Prepare_Variations extends ML_Form_Controller_Widget_Form_VariationsAbstract
 {
     protected $numberOfMaxAdditionalAttributes = self::UNLIMITED_ADDITIONAL_ATTRIBUTES;
+
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Hitmeister/Kaufland variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js',
+                'magnalister.react.prepareform.recursive.ajax.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+    }
+
+    /**
+     * Override saveAction to handle React-based variation matching
+     *
+     * @param bool $blExecute Whether to execute the action
+     * @return void
+     */
+    public function saveAction($blExecute = true) {
+        if ($blExecute) {
+            $aActions = $this->getRequest($this->sActionPrefix);
+            $savePrepare = isset($aActions['saveaction']) && $aActions['saveaction'] === '1';
+            $aMatching = $this->getRequestField();
+            $sIdentifier = isset($aMatching['variationgroups.value']) ? $aMatching['variationgroups.value'] : null;
+
+            if ($sIdentifier === 'none' || $sIdentifier === '') {
+                MLMessage::gi()->addError(self::getMessage('_prepare_match_variations_no_selection'));
+            } elseif ($savePrepare && $sIdentifier !== null) {
+                MLRequest::gi()->set('resetForm', true);
+                MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+            }
+        }
+    }
 }

@@ -26,4 +26,73 @@ class ML_Etsy_Helper_Controller_Widget_Form_PrepareAMCommon extends ML_Form_Help
         }
         return $aSelectValues;
     }
+
+    public function getExtraFieldset($mParentValue, $translation, $ident) {
+        return array(
+            'id' => $ident . '_fieldset_optional_extra_' . $mParentValue,
+            'legend' => array(
+                'i18n' => $translation,
+                'template' => 'two-columns',
+            ),
+            'row' => array(
+                'template' => 'default',
+            ),
+            'fields' => array(),
+        );
+    }
+
+    public function populateExtraFieldsetFields($aSubfield, $aSubfieldExtra, $aAjaxField){
+        return array(
+            'subFieldsContainer' => $aSubfield,
+            'subFieldsContainerExtra' => $aSubfieldExtra,
+            'ajax' => $aAjaxField,
+        );
+    }
+
+    /**
+     * @param $aExtraFieldsetOptional
+     * @param ML_Form_Controller_Widget_Form_Abstract $oController
+     * @return string
+     */
+    public function getExtraFieldsetView($aExtraFieldsetOptional, ML_Form_Controller_Widget_Form_Abstract $oController) {
+        if (!empty($aExtraFieldsetOptional['fields'])) { ?>
+            <table class="attributesTable ml-js-attribute-matching" id="attributesTableOptional">
+                <?php  $oController->includeView('widget_form_type_attributefield', array('aFieldset' => $aExtraFieldsetOptional)); ?>
+            </table> <?php
+        }
+    }
+
+    public function getExtraFieldsetType() {
+        return array();
+    }
+
+    public function isAttributeExtra($key) {
+        if (strpos($key, 'Extra_') === 0) {
+            $result = true;
+        } else {
+            $result = false;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param $aMatchedAttributes
+     * @return bool
+     * @throws MLAbstract_Exception
+     */
+    public function validateMatchedAttributes($aMatchedAttributes) {
+        $result = null;
+        $categoryVariationAttributeCounter = 0;
+        foreach ($aMatchedAttributes as $key => $attribute) {
+            if (strpos($key, 'Extra_') === false && strpos($key, '_unit') === false) {
+                $categoryVariationAttributeCounter++;
+            }
+        }
+        if ($categoryVariationAttributeCounter > 2) {
+            $result = MLI18n::gi()->get('etsy_prepare_verify_attributes_error_1727251173');
+        }
+
+        return $result;
+    }
 }

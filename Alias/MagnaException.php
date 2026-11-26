@@ -38,7 +38,7 @@ class MagnaException extends Exception {
         }
     }
 
-    public function __construct($message, $code = 0, $request = array(), $response = array(), $time = 0) {
+    public function __construct($message='', $code = 0, $request = array(), $response = array(), $time = 0) {
 
         MLLog::gi()->add('MagnaConnector', array(
             'display' => array(

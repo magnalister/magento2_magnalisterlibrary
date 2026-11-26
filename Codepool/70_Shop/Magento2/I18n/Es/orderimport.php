@@ -17,3 +17,4 @@
  */
 MLI18n::gi()->{'Magento2_Orderimport_CountryCodeIsEmptyError'} = 'El marketplace no ha proporcionado el código de país para el pedido {#mpOrderId#}. Por favor, póngase en contacto con el soporte de magnalister';
 MLI18n::gi()->{'Magento2_Orderimport_CountryCodeDontExistsError'} = 'País';
+MLI18n::gi()->{'Magento2_Orderimport_mwst'} = 'IVA';

@@ -13,13 +13,19 @@
  * -----------------------------------------------------------------------------
  * $Id$
  *
- * (c) 2010 - 2014 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
 MLFilesystem::gi()->loadClass('ProductList_Model_ProductListDependency_MarketplaceSyncFilter');
 class ML_Ebay_Model_ProductListDependency_MarketplaceSyncFilter extends ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter {
-    
+
+    /** @var string[] */
+    protected $aAllowedFilterKeys = array('all', 'notActive', 'notTransferred', 'active', 'sync', 'expired');
+
+    /** @var string */
+    protected $sFilterI18nKey = 'Productlist_Filter_aMarketplaceSync';
+
     protected function getInventoryOnlySkusRequest () {
         $aParent = parent::getInventoryOnlySkusRequest();
         $aParent['NO_MASTER'] = true;

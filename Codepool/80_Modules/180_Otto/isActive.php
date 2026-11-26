@@ -18,6 +18,6 @@
 
 global $magnaConfig;
 return (
-    isset($magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')])
-    && $magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')] == 'otto'
+    isset($magnaConfig['maranon']['Marketplaces'][(string)MLRequest::gi()->data('mp')])
+    && $magnaConfig['maranon']['Marketplaces'][(string)MLRequest::gi()->data('mp')] == 'otto'
 ) ? true : false;

@@ -29,6 +29,6 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Deleted extends ML_Listings_C
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

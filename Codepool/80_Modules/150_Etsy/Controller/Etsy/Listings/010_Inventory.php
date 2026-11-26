@@ -9,8 +9,12 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
+
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
 
     protected function getFields() {
         $oI18n = MLI18n::gi();
@@ -26,6 +30,7 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => null,
                 'Getter' => 'getShopProductTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'EtsyTitle' => array(
                 'Label' => 'Etsy Titel',
@@ -37,13 +42,15 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
                 'Label' => $oI18n->ML_ETSY_LABEL_LISTINGID,
                 'Sorter' => null,
                 'Getter' => 'getListingId',
-                'Field' => null
+                'Field' => null,
+                'ShopData' => true,
             ),
             'Price' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_PRICE.' / '.MLModule::gi()->getMarketPlaceName(false).' '.$oI18n->ML_GENERIC_PRICE,
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
-                'Field' => null
+                'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
                 'Label' => $oI18n->ML_LABEL_QUANTITY,
@@ -57,10 +64,10 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
                 'Getter' => 'getItemDateAdded',
                 'Field' => null
             ),
-            'DateUpdated' => array(
-                'Label' => $oI18n->ML_GENERIC_LASTSYNC,
-                'Sorter' => null,
-                'Getter' => 'getItemDateUpdated',
+            'LastSync' => array(
+                'Label' => $oI18n->ML_LAST_SYNC,
+                'Sorter' => 'lastsync',
+                'Getter' => 'getLastSync',
                 'Field' => null
             ),
             'Status' => array(
@@ -74,14 +81,6 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
 
     protected function getItemDateAdded($item) {
         return '<td>'.date("d.m.Y", $item['DateAdded']).' &nbsp;&nbsp;<span class="small">'.date("H:i", $item['DateAdded']).'</span>'.'</td>';
-    }
-
-    protected function getItemDateUpdated($item) {
-        $sDateUpdated = strtotime($item['DateUpdated']);
-        if ($sDateUpdated < 0 || empty($item['DateUpdated'])) {
-            return '<td>-</td>';
-        }
-        return '<td>'.date("d.m.Y", $sDateUpdated).' &nbsp;&nbsp;<span class="small">'.date("H:i", $sDateUpdated).'</span>'.'</td>';
     }
 
     protected function getListingId($item) {
@@ -115,11 +114,7 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
     }
 
     public function getShopProductTitle($item) {
-        $title = '--';
-        $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
-        if ($oProduct->exists()) {
-            $title = $oProduct->getName();
-        }
+        $title = !empty($item['foundVariant']) ? $item['ShopTitle'] : '--';
         return '<td>'.$title.'</td>';
     }
 
@@ -129,6 +124,8 @@ class ML_Etsy_Controller_Etsy_Listings_Inventory extends ML_Listings_Controller_
             if (!empty($item['Data'])) {
                 $item['Data'] = json_decode($item['Data'], true);
             }
+            // DateUpdated is the inventory import time, LastSync the last successful sync
+            $item['LastSync'] = !empty($item['LastSync']) ? strtotime($item['LastSync']) : 0;
         }
     }
 

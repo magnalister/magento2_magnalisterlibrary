@@ -85,7 +85,7 @@ class ML_Idealo_Model_ProductList_Idealo_Checkin_Summary extends ML_Productlist_
                     AND
                     s.selectionname='checkin'
                     AND
-                    mpid='".MLModul::gi()->getMarketPlaceId()."'
+                    mpid='".MLModule::gi()->getMarketPlaceId()."'
             ";
             $this->iCountTotal = MLDatabase::getDbInstance()->fetchOne(sprintf($sSql, ' count(distinct p.ParentId) '));
             foreach (MLDatabase::getDbInstance()->fetchArray(sprintf($sSql,' DISTINCT p.ParentId ')." LIMIT ".$this->iFrom.", ".$this->iCount) as $aRow) {

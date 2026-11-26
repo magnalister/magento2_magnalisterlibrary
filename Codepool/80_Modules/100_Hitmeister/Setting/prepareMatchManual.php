@@ -38,6 +38,10 @@ MLSetting::gi()->hitmeister_prepare_match_manual = array(
                 'type' => 'select',
             ),
             array(
+                'name' => 'warehouse',
+                'type' => 'select',
+            ),
+            array(
                 'name' => 'comment',
                 'type' => 'text',
             ),

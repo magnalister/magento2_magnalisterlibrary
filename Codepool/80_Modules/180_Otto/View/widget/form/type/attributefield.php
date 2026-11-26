@@ -33,7 +33,7 @@ MLSetting::gi()->add('aCss', array('magnalister.otto.prepare.css'), true);
     <tr class="js-field">
         <th></th>
         <td class="mlhelp ml-js-noBlockUi"></td>
-        <td class="input"><?php echo MLI18n::gi()->get(MLModul::gi()->getMarketPlaceName() . '_prepare_variations_category_without_attributes_info') ?></td>
+        <td class="input"><?php echo MLI18n::gi()->get(MLModule::gi()->getMarketPlaceName() . '_prepare_variations_category_without_attributes_info') ?></td>
         <td class="info"></td>
     </tr>
 <?php } else {

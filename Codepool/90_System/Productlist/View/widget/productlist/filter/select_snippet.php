@@ -7,7 +7,7 @@ if (!class_exists('ML', false))
 <?php if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) { ?>
     <select name="<?php echo MLHttp::gi()->parseFormFieldName('filter['.$aFilter['name'].']') ?>">
         <?php foreach ($aFilter['values'] as $aValue) { ?>
-            <option value="<?php echo $aValue['value'] ?>"<?php echo $aFilter['value'] == $aValue['value'] ? ' selected="selected"' : '' ?>><?php echo $aValue['label'] ?></option>
+            <option<?php if (isset($aValue['utc'])) { ?> data-prepared-utc="<?php echo htmlspecialchars($aValue['utc'], ENT_QUOTES, 'UTF-8'); ?>" data-prepared-format="<?php echo htmlspecialchars($aValue['dateformat'], ENT_QUOTES, 'UTF-8'); ?>"<?php } ?> value="<?php echo $aValue['value'] ?>"<?php echo $aFilter['value'] == $aValue['value'] ? ' selected="selected"' : '' ?>><?php echo $aValue['label'] ?></option>
         <?php } ?>
     </select>
 <?php } ?>

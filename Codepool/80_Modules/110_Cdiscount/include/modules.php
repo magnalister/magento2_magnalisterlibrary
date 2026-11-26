@@ -25,8 +25,7 @@ MLSetting::gi()->add('aModules', array(
         'type' => 'marketplace',
         'displayAlways' => false,
         'requiredConfigKeys' => array(
-            'mpusername',
-            'mppassword',
+            'sellerid',
             'prepare.status',
             'lang',
             //'itemsperpage',
@@ -41,15 +40,18 @@ MLSetting::gi()->add('aModules', array(
             'import',
             'orderstatus.open',
             'orderstatus.sync',
-            'orderstatus.shipped',
+//            'orderstatus.shipped',
             'mwst.fallback',
             'stocksync.frommarketplace',
             'stocksync.tomarketplace',
             'inventorysync.price',
         ),
+        'configKeysNeedsShopValidation' => array(
+            'orderimport.paymentmethod',
+            'orderimport.shippingmethod',
+        ),
         'authKeys' => array(
-            'mpusername' => 'MPUSERNAME',
-            'mppassword' => 'MPPASSWORD',
+            'sellerid' => 'SellerId',
         ),
         'settings' => array(
             'defaultpage' => 'checkin',

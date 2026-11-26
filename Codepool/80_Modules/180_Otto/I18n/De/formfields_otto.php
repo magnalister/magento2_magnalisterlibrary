@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -19,6 +19,14 @@
 MLI18n::gi()->add('formfields_otto', array(
     'vat' => array(
         'label' => 'Steuern',
+        'hint' => ''
+    ),
+    'vat.taxclass' => array(
+        'label' => 'Shop Steuerklasse',
+        'hint' => ''
+    ),
+    'vat.ottocode' => array(
+        'label' => 'OTTO Steuercode',
         'hint' => ''
     ),
     'lang' => array(
@@ -30,13 +38,22 @@ MLI18n::gi()->add('formfields_otto', array(
         'hint' => ''
     ),
     'delivery' => array(
-        'label' => 'Versand'
+        'label' => 'Versand',
+        'hint' => 'Wenn „Aus Versandprofil übernehmen“ ausgewählt ist, wird die Standardbearbeitungszeit aus dem Versandprofil verwendet. Andernfalls wird diese überschrieben und bleibt unverändert, selbst wenn das Versandprofil geändert wird. Die Bearbeitungszeit gibt an, wie lange der Händler benötigt, um eine Bestellung für den Versand vorzubereiten.<br><br>
+                    Hinweis: Die Bearbeitungszeit wird in „Arbeitstagen“ angegeben. Sie beschreibt die Zeit von der Auftragsfreigabe bis zur Übergabe an den Versanddienstleister. Eine „1“ gilt bis zur Cut-Off-Zeit als taggleicher Versand (0 Tage).'
+
     ),
-    'deliverytype' => array(
-        'label' => 'Art der Zustellung'
+//    'deliverytype' => array(
+//        'label' => 'Art der Zustellung'
+//    ),
+//    'deliverytime' => array(
+//        'label' => 'Lieferzeit in Tagen'
+//    ),
+    'shippingprofile' => array(
+        'label' => 'Versandprofil',
     ),
-    'deliverytime' => array(
-        'label' => 'Lieferzeit in Tagen'
+    'processingtime' => array(
+        'label' => 'Bearbeitungszeit',
     ),
     'prepare_title' => array(
         'label' => 'Title',
@@ -60,6 +77,22 @@ MLI18n::gi()->add('formfields_otto', array(
             ),
         )
     ),
+    'prepare_mainimage' => array(
+        'label' => 'Produkt-Hauptbild<span class="bull">•</span>',
+        'help' => '<p>W&auml;hlen Sie hier das an Ihrem Shop-Produkt hinterlegte Bild, das als Hauptbild f&uuml;r OTTO verwendet werden soll.</p>
+<p></p>
+<p>Die &Uuml;bermittlung eines Produkt-Hauptbildes ist f&uuml;r OTTO verpflichtend. Es muss freigestellt und mit wei&szlig;em Hintergrund &uuml;bermittelt werden.</p>
+<p></p>
+<p>Wenn Sie die Option "Immer aktuell aus dem Web-Shop verwenden" w&auml;hlen, so wird das erste, an Ihrem Shop-Produkt hinterlegte Bild, an OTTO &uuml;bermittelt.</p>
+<p></p>
+<p>Bitte beachten Sie, dass Sie f&uuml;r bereits an OTTO hochgeladene Produkte einen erneuten Produkt-Upload in magnalister durchf&uuml;hren m&uuml;ssen, damit die &Auml;nderungen zum Produkt-Hauptbild &uuml;bernommen werden.</p>',
+        'hint' => '',
+        'optional' => array(
+            'checkbox' => array(
+                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+            ),
+        )
+    ),
     'prepare_saveaction' => array(
         'name' => 'saveaction',
         'type' => 'submit',
@@ -71,14 +104,6 @@ MLI18n::gi()->add('formfields_otto', array(
         'type' => 'submit',
         'value' => 'reset',
         'position' => 'left',
-    ),
-    'processingtime' => array(
-        'label' => 'Lieferzeit in Werktagen',
-        'hint' => 'Tragen Sie hier ein, wie viele Werktage vom Zeitpunkt der Bestellung durch den Kunden es bis zum Erhalt des Pakets dauert.',
-    ),
-    'shippingtype' => array(
-        'label' => 'Shipping type',
-        'help' => 'Enter witch shipping type. Available values PARCEL and FORWARDER',
     ),
     'freightforwarding' => array(
         'label' => 'Lieferung per Spedition',
@@ -95,6 +120,7 @@ MLI18n::gi()->add('formfields_otto', array(
         'label' => 'Zahlstatus im Shop',
         'help' => 'W&auml;hlen Sie hier, welcher Webshop-Zahlstatus während des magnalister Bestellimports in den Bestelldetails hinterlegt werden soll.'
     ),
+
     /*
     'paymentmethods' => array(
         'label' => 'Payment Methods',
@@ -128,8 +154,12 @@ MLI18n::gi()->add('formfields_otto', array(
     'orderstatus.shippedaddress.zip' => array(
         'label' => 'Postleitzahl'
     ),
+    'orderstatus.shippedaddress.returnwarehouse' => array(
+        'label' => 'Retourenlager',
+        'firstoption' => 'Wie im Feld „Retourenlager“'
+    ),
     'orderstatus.carrier' => array(
-        'label' => '&nbsp;&nbsp;&nbsp;&nbsp;Spediteur',
+        'label' => 'Spediteur',
         'help' => 'Vorausgew&auml;hlter Spediteur beim Best&auml;tigen des Versandes nach OTTO Market.',
     ),
     'customfield.carrier' => array(
@@ -162,3 +192,13 @@ MLI18n::gi()->add('otto_prepare_form', array(
         ),
     ),
 ), false);
+
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__firstoption'} = 'OTTO-Standard-Retourenlager wird verwendet';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__pleaseselect'} = 'Bitte Retourenlager auswählen';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__label'} = 'Retourenlager';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__notloaded'} = 'Retourenlager konnten nicht geladen werden';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__savedvalue'} = 'Gespeichertes Retourenlager (Liste konnte nicht geladen werden)';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__unknown'} = 'Gewähltes Retourenlager existiert bei OTTO nicht mehr – bitte neu wählen';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__multiplewarning'} = 'OTTO: Sie haben mehrere Retourenlager bzw. Retouren-Carrier. Bitte wählen Sie im Feld „Retourenlager“, welches magnalister bei der Versandbestätigung übermittelt. Ohne Auswahl lehnt OTTO Versandbestätigungen ab.';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__unknownwarning'} = 'OTTO: Das gewählte Retourenlager gibt es bei OTTO nicht mehr. Bitte wählen Sie im Feld „Retourenlager“ ein neues aus, sonst kann OTTO Versandbestätigungen ablehnen.';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__help'} = '<p>Das Retourenlager, das magnalister bei der Versandbestätigung an OTTO übermittelt. Retourenlager werden im OTTO Partner-Portal (portal.otto.market) angelegt und verwaltet. OTTO verlangt dies, sobald Sie mehr als ein Retourenlager oder mehr als einen Retouren-Carrier haben. Für einzelne Versandorte können Sie unter „Bestätigen Sie die Versand- und Absenderadresse mit“ ein eigenes Retourenlager wählen; dieses Feld gilt für alle übrigen.</p>';

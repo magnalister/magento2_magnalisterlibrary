@@ -16,6 +16,10 @@
  * -----------------------------------------------------------------------------
  */
 
+// Default-Bezeichnung des Quellfelds fuer Amazon "Allgemeine Schluesselwoerter".
+// Kann pro Shop ueberschrieben werden (z.B. Shopify -> "Produkt-Tags").
+MLI18n::gi()->set('sAmazon_keywords_source_field', 'Metakeywords', true);
+
 MLI18n::gi()->add('amazon_prepare_apply_form', array(
     'legend'=>array(
         'category' => 'Kategorie',
@@ -39,10 +43,6 @@ MLI18n::gi()->add('amazon_prepare_apply_form', array(
         ),
         'variationgroups.value' => array(
             'label' => 'Hauptkategorie <span class="bull">•</span>',
-        ),
-        'producttype' => array(
-            'label' => 'Unterkategorie <span class="bull">•</span>',
-            'hint' => '(Produkttyp)',
         ),
         'browsenodes' => array(
             'label' => 'Browsenodes <span class="bull">•</span>',
@@ -103,7 +103,7 @@ MLI18n::gi()->add('amazon_prepare_apply_form', array(
         ),
         'images' => array(
             'label' => 'Produktbilder',
-            'hint' => 'Maximal 9 Produktbilder',
+            'hint' => 'Maximal <span style="font-weight:bold">{#MaxImages#}</span> Produktbilder pro Produkt/Variante. Wenn mehr Bilder vorhanden sind, werden nur die ersten {#MaxImages#} Bilder an Amazon übertragen. <span style="color:#e31a1c">Zusätzliche Bilder werden ignoriert.</span>',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'Bilder immer aktuell aus Web-Shop verwenden',
@@ -111,11 +111,11 @@ MLI18n::gi()->add('amazon_prepare_apply_form', array(
             ),
         ),
         'bulletpoints' => array(
-            'label' => 'Bulletpoints',
+            'label' => 'Produkt-Highlights',
             'hint' => 'Key-Features des Artikels (z. B. "Vergoldete Armaturen", "Extrem edles Design")<br /><br />Diese Daten werden aus {#i18n:sAmazon_product_bolletpoints_fieldName#} gezogen und müssen dort mit Kommas getrennt sein.<br />Maximal je 500 Zeichen.',
             'optional' => array(
                 'checkbox' => array(
-                    'labelNegativ' => 'Bulletpoints immer aktuell aus Web-Shop verwenden (Metadescription)',
+                    'labelNegativ' => 'Produkt-Highlights immer aktuell aus Web-Shop verwenden (Metadescription)',
                 ),
             ),
         ),
@@ -135,19 +135,19 @@ MLI18n::gi()->add('amazon_prepare_apply_form', array(
 Allgemeine Schlüsselwörter dienen zur Optimierung des Rankings und zur besseren Filterbarkeit auf Amazon. Sie werden während des magnalister Produkt-Uploads unsichtbar am Produkt hinterlegt.
 <br><br>
 <h2>Optionen für die Übergabe von Allgemeinen Schlüsselwörtern</h2>
-1. Keywords immer aktuell aus Web-Shop verwenden (Metakeywords): 
+1. Keywords immer aktuell aus Web-Shop verwenden ({#i18n:sAmazon_keywords_source_field#}):
 <br><br>
-Dabei werden die Schlüsselwörter aus dem Metakeywords-Feld des jeweiligen Produktes im Web-Shop gezogen und an Amazon übermittelt.
+Dabei werden die Schlüsselwörter aus dem {#i18n:sAmazon_keywords_source_field#}-Feld des jeweiligen Produktes im Web-Shop gezogen und an Amazon übermittelt.
 <br><br>
 2. Allgemeine Schlüsselwörter in magnalister manuell eintragen: 
 <br><br>
-Wenn Sie nicht die am Web-Shop-Produkt hinterlegten Metakeywords übernehmen möchten, können Sie eigene Schlüsselwörter in diesem Freitextfeld eintragen.
+Wenn Sie nicht die am Web-Shop-Produkt hinterlegten {#i18n:sAmazon_keywords_source_field#} übernehmen möchten, können Sie eigene Schlüsselwörter in diesem Freitextfeld eintragen.
 <br><br>
 <b>Wichtige Hinweise:</b>
 <br><ul>
 <li>Wenn Sie Schlüsselwörter manuell eintragen, trennen Sie sie mit einem Leerzeichen (nicht mit Komma!) und achten Sie darauf, dass Sie insgesamt 250 Bytes (Faustregel: 1 Zeichen = 1 Byte. Ausnahme: Sonderzeichen wie Ä, Ö, Ü = 2 Byte) nicht überschreiten.
 </li><li>
-Wenn im Metakeywords-Feld des Web-Shop-Produkts die Keywords kommagetrennt vorliegen, wandelt magnalister beim Produkt-Upload die Kommas automatisch in Leerzeichen um. Auch hier gilt die Begrenzung auf 250 Bytes.
+Wenn im {#i18n:sAmazon_keywords_source_field#}-Feld des Web-Shop-Produkts die Keywords kommagetrennt vorliegen, wandelt magnalister beim Produkt-Upload die Kommas automatisch in Leerzeichen um. Auch hier gilt die Begrenzung auf 250 Bytes.
 </li><li>
 Wird die zulässige Byte-Zahl überschritten, gibt Amazon nach dem Produkt-Upload möglicherweise eine Fehlermeldung zurück, die Sie im magnalister Fehler-Log einsehen können (Wartezeit bis zu 60 Minuten).
 </li><li>
@@ -166,13 +166,13 @@ Alle Schlüsselwörter zusammen dürfen nicht größer als 250 Bytes sein (1 Zei
 ',
             'optional' => array(
                 'checkbox' => array(
-                    'labelNegativ' => 'Keywords immer aktuell aus Web-Shop verwenden (Metakeywords)',
+                    'labelNegativ' => 'Keywords immer aktuell aus Web-Shop verwenden ({#i18n:sAmazon_keywords_source_field#})',
                 ),
             ),
         ),
         'shippingtime' => array(
             'label' => 'Bearbeitungszeit (in Tagen)',
-            'hint' => 'Die Zeit, die zwischen der Bestellaufgabe durch den Käufer bis zur Übergabe der Sendung vom Verkäufer an den Transporteur vergeht.',
+            'hint' => 'Die Zeit, die zwischen der Bestellaufgabe durch den Käufer bis zur Übergabe der Sendung vom Verkäufer an den Transporteur vergeht.<br /><br />Zur Auswahl stehen dieselben Werte wie in der Konfiguration: eine feste Anzahl Tage oder – sofern Ihr Shopsystem das anbietet – ein Feld Ihres Shops (z. B. "Lieferzeit aus dem Shop"). So können Sie einzelne Artikel auf den Wert aus Ihrem Shop stellen, auch wenn in der Konfiguration eine feste Bearbeitungszeit hinterlegt ist.',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'Immer Wert aus Konfiguration nehmen',
@@ -181,11 +181,13 @@ Alle Schlüsselwörter zusammen dürfen nicht größer als 250 Bytes sein (1 Zei
         ),
         'shippingtemplate' => array(
             'label' => 'Verk&auml;uferversandgruppe',
-            'hint' => 'Unter &quot;Konfiguration -&gt; Artikelvorbereitung&quot; k&ouml;nnen Sie die verschiedenen Versandgruppen anlegen'
-        ),
-        'bopisstores' => array(
-            'label' => 'Produkt für "Click & Collect in store" aktivieren',
-            'hint' => 'Bitte wählen Sie die Ladengeschäfte aus bei welchen Sie dieses Produkt für "Click & Collect in store" aktivieren wollen'
+            'hint' => 'Die Standard-Verk&auml;uferversandgruppe k&ouml;nnen Sie unter &quot;Konfiguration -&gt; Artikelvorbereitung&quot; festlegen',
+            'invalid' => 'ung&uuml;ltig',
+            'optional' => array(
+                'checkbox' => array(
+                    'labelNegativ' => 'Immer Wert aus Konfiguration nehmen',
+                ),
+            ),
         ),
         'b2bactive' => array(
             'label' => 'Amazon B2B verwenden',
@@ -394,3 +396,59 @@ MLI18n::gi()->amazon_prepare_variations_choose_mp_value = '{#i18n:attributes_mat
 MLI18n::gi()->amazon_prepare_variations_notice = '{#i18n:attributes_matching_prepared_different_notice#}';
 MLI18n::gi()->amazon_prepare_variations_already_matched = '{#i18n:attributes_matching_already_matched#}';
 MLI18n::gi()->amazon_prepare_variations_multiselect_hint = '{#i18n:attributes_matching_multi_select_hint#}';
+MLI18n::gi()->{'amazon_variations_shop_value_column'} = 'Shop-Wert';
+MLI18n::gi()->{'amazon_variations_marketplace_value_column'} = 'Amazon-Wert';
+MLI18n::gi()->enterFreetext = 'Benutzerdefinierten Wert eingeben';
+
+// Override button text for Amazon prepare forms
+MLI18n::gi()->form_action_prepare = 'Daten prüfen/speichern';
+MLI18n::gi()->form_action_save = 'Daten prüfen/speichern';
+
+// Title for validation popup
+MLI18n::gi()->form_product_preparation_title = 'Validierung der Produktdaten über Amazon ...';
+MLI18n::gi()->form_variation_theme_title = 'Ausgewählte Variationsthema-Pflichtattribute werden abgerufen ...';
+MLI18n::gi()->amazon_attribute_matching_title = 'Gematchtes Attribut wird gespeichert...';
+
+// Clear all matchings button
+MLI18n::gi()->clear_all_matchings = 'Alle Matchings löschen';
+
+// Custom text entry option for selectAndText matching
+MLI18n::gi()->make_custom_entry = 'Eigene Angaben machen';
+MLI18n::gi()->enter_custom_amazon_value = 'Eigenen Amazon-Wert eingeben';
+
+// React component i18n translations
+MLI18n::gi()->actionColumn = 'Aktionen';
+MLI18n::gi()->addOptionalAttribute = 'Optionales Attribut hinzufügen';
+MLI18n::gi()->amazonValueColumn = 'Amazon-Wert';
+MLI18n::gi()->autoMatchResults = 'Auto-Match-Ergebnisse';
+MLI18n::gi()->autoMatching = 'Auto-Match';
+MLI18n::gi()->clearAllMatchings = 'Alle Matchings löschen';
+MLI18n::gi()->enterAmazonValue = 'Amazon-Wert eingeben';
+MLI18n::gi()->enterCustomAmazonValue = 'Eigenen Amazon-Wert eingeben';
+MLI18n::gi()->enterFreetext = 'Freitext eingeben';
+MLI18n::gi()->exactMatches = 'Exakte Übereinstimmungen';
+MLI18n::gi()->fixErrors = 'Fehler beheben';
+MLI18n::gi()->loadErrorMessage = 'Shop-Werte konnten nicht geladen werden';
+MLI18n::gi()->loadingShopValues = 'Lade Shop-Werte...';
+MLI18n::gi()->makeCustomEntry = 'Eigene Angaben machen';
+MLI18n::gi()->matchings = 'Matchings';
+MLI18n::gi()->noMatches = 'Keine Übereinstimmungen';
+MLI18n::gi()->noMoreOptionalAttributes = 'Keine weiteren optionalen Attribute verfügbar';
+MLI18n::gi()->noShopValuesMessage = 'Keine Shop-Werte für dieses Attribut verfügbar';
+MLI18n::gi()->{'of'} = 'von';
+MLI18n::gi()->pleaseSelect = 'Bitte wählen';
+MLI18n::gi()->removeMatchingRow = 'Matching-Zeile entfernen';
+MLI18n::gi()->removeOptionalAttribute = 'Optionales Attribut entfernen';
+MLI18n::gi()->searchMatchings = 'Matchings durchsuchen...';
+MLI18n::gi()->selectAmazonValue = 'Amazon-Wert auswählen';
+MLI18n::gi()->selectOptionalAttribute = 'Wählen Sie ein optionales Attribut zum Hinzufügen';
+MLI18n::gi()->shopValueColumn = 'Shop-Wert';
+MLI18n::gi()->showingResults = 'Zeige';
+MLI18n::gi()->useShopValuesCheckbox = 'Shop-Wert verwenden';
+MLI18n::gi()->useShopValuesDescription = 'Shop-Attributwerte werden direkt an Amazon gesendet, ohne manuelles Matching.';
+MLI18n::gi()->valueMatchingDescription = 'Shop-Werte mit Amazon-Werten abgleichen';
+MLI18n::gi()->valueMatchingTitle = 'Werte-Matching';
+MLI18n::gi()->webShopAttribute = 'Webshop-Attribut';
+
+// Shipping template invalid label
+MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__invalid'} = 'ung&uuml;ltig';

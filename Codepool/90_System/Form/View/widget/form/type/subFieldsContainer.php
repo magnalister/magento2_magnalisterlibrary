@@ -18,20 +18,21 @@
 
 if (!class_exists('ML', false))
     throw new Exception();
+
+    /** @var ML_Form_Controller_Widget_Form_Abstract $this */
 if (isset($aField['subfields']) && is_array($aField['subfields'])) {
     $blInColumn = isset($aField['incolumn']) ? $aField['incolumn'] : false;
+    ?>
+    <div class="ml-form-subfields-main-container">
+        <?php
     foreach ($aField['subfields'] as $aSubfield) {
         $aSubfield['subtype'] = (isset($aSubfield['subtype']) ? $aSubfield['subtype'] : 'subField');
-        if ($blInColumn) {
-            ?>
-            <div style="display: inline-block; padding-bottom: 0.5em; width: 100%">
-            <?php
-        }
-        $this->includeView('widget_form_type_'.$aSubfield['subtype'], array('aField' => $aSubfield, 'iValue' => isset($iValue) ? $iValue : null));
-        if ($blInColumn) {
-            ?>
-            </div>
-            <?php
-        }
+       ?>
+            <?php if ($blInColumn) { ?><div style="display: inline-block; padding-bottom: 0.5em; width: 100%"><?php } ?><?php
+        $this->includeView('widget_form_type_' . $aSubfield['subtype'], array('aField' => $aSubfield, 'iValue' => isset($iValue) ? $iValue : null));
+        ?><?php if ($blInColumn) { ?></div><?php } 
     }
+     ?>
+    </div>
+    <?php
 }

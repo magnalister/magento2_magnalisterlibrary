@@ -37,7 +37,7 @@ if (!empty($aLangs['de']) || !empty($aLangs['fr'])) {
 }
 
 ?>
-<div class="input langCheckBoxes">
+<div class="input langCheckBoxes ml-field-flex-align-center">
 	<input id="<?php echo $aField['id'] ?>_de_hidden" type="hidden" value="false" name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']) ?>[de]"/>
 	<input id="<?php echo $aField['id'] ?>_de" type="checkbox" value="true" name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']) ?>[de]" <?= $de?>/>
 	<label for="<?php echo $aField['id'] ?>_de">DE</label>

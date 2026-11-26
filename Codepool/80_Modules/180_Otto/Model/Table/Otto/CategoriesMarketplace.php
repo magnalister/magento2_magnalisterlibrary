@@ -48,13 +48,25 @@ class ML_Otto_Model_Table_Otto_CategoriesMarketplace extends ML_Modul_Model_Tabl
 
     }
 
+    /**
+     * Same order as the parent class: the category itself first, then its category group
+     * (OTTO categories have only these two levels).
+     *
+     * @return ML_Otto_Model_Table_Otto_CategoriesMarketplace[]
+     */
     public function getCategoryPath() {
         $aParents = array();
 
-        if ($this->exists() && $this->get('CategoryID') !== '0') {
-            $oParent = clone $this;
-            $iParentId = $oParent->get('ParentID');
-            $aParents[] = $oParent->init(true)->set('CategoryID', $iParentId);
+        if ($this->exists() && (string)$this->get('CategoryID') !== '0') {
+            $aParents[] = clone $this;
+            $sParentId = (string)$this->get('ParentID');
+            if ($sParentId !== '' && $sParentId !== '0') {
+                $oParent = clone $this;
+                $oParent->init(true)->set('CategoryID', $sParentId);
+                if ($oParent->exists()) {
+                    $aParents[] = $oParent;
+                }
+            }
         }
 
         return $aParents;

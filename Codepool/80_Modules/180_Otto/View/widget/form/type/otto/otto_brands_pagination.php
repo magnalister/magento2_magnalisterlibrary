@@ -13,31 +13,54 @@
 <!-- End HTML -->
 <!-- Script -->
         <script>
-            var show = document.getElementsByClassName('brand-page1');
-            var currentPage = 1;
-            for (var k = 0; k < show.length; k++) {
-                show[k].style.display = 'table-row';
+            // Initial pagination state. Guarded against null because this inline script can run
+            // before #brand-page1 is in the DOM - either through the recursive-AJAX prepare-form
+            // loader, or because an HTML minifier (Frosh HTML Minify on Shopware 6) merges every
+            // inline script into one block and moves it above the markup it operates on.
+            // jQuery's ready runs after parsing, and immediately when the document is already
+            // complete, so it covers both cases. showPage() stays global for the markup onclick.
+            function initBrandPagination() {
+                var firstPage = document.getElementById('brand-page1');
+                var firstLink = document.getElementById('brand-page-first');
+                if (!firstPage || !firstLink) {
+                    return;
+                }
+                var show = document.getElementsByClassName('brand-page1');
+                for (var k = 0; k < show.length; k++) {
+                    show[k].style.display = 'table-row';
+                }
+                firstPage.setAttribute("disabled", "disabled");
+                firstLink.setAttribute("disabled", "disabled");
             }
-            document.getElementById('brand-page1').setAttribute("disabled","disabled");
-            document.getElementById('brand-page-first').setAttribute("disabled","disabled");
+            jqml(document).ready(initBrandPagination);
 
-            function showPage(id) { 
+            function showPage(id) {
                 var totalNumberOfPages = <?php echo ceil(count($aField['values']) / $paginationPerPage); ?>;
 
                 for (var i = 1; i < (totalNumberOfPages + 1); i++) {
                     var hide = document.getElementsByClassName('brand-page'+i);
-                    document.getElementById('brand-page-first').removeAttribute("disabled");
-                    document.getElementById('brand-page-last').removeAttribute("disabled");
-                    document.getElementById('brand-page'+i).removeAttribute("disabled");
+                    var elFirst = document.getElementById('brand-page-first');
+                    var elLast = document.getElementById('brand-page-last');
+                    var elPage = document.getElementById('brand-page'+i);
+                    if (elFirst) { elFirst.removeAttribute("disabled"); }
+                    if (elLast) { elLast.removeAttribute("disabled"); }
+                    if (elPage) { elPage.removeAttribute("disabled"); }
                     for (var j = 0; j < hide.length; j++) {
                         hide[j].style.display = 'none';
                     }
                 }
 
                 var show = document.getElementsByClassName('brand-page'+id);
-                document.getElementById('brand-page'+id).setAttribute("disabled","disabled");
-                if (id == 1) document.getElementById('brand-page-first').setAttribute("disabled","disabled");
-                if (id == totalNumberOfPages) document.getElementById('brand-page-last').setAttribute("disabled","disabled");
+                var elCurrent = document.getElementById('brand-page'+id);
+                if (elCurrent) { elCurrent.setAttribute("disabled", "disabled"); }
+                if (id == 1) {
+                    var elFirstPage = document.getElementById('brand-page-first');
+                    if (elFirstPage) { elFirstPage.setAttribute("disabled", "disabled"); }
+                }
+                if (id == totalNumberOfPages) {
+                    var elLastPage = document.getElementById('brand-page-last');
+                    if (elLastPage) { elLastPage.setAttribute("disabled", "disabled"); }
+                }
                 for (var k = 0; k < show.length; k++) {
                     show[k].style.display = 'table-row';
                 }

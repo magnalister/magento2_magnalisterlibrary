@@ -21,4 +21,33 @@ MLFilesystem::gi()->loadClass('Database_Model_Table_VariantMatching_Abstract');
 class ML_Hitmeister_Model_Table_Hitmeister_VariantMatching extends ML_Database_Model_Table_VariantMatching_Abstract {
 
     protected $sTableName = 'magnalister_hitmeister_variantmatching';
+
+    public function getTopPrimaryCategories() {
+        $aCats = array();
+        $sField = 'Identifier';
+        $oCat = MLDatabase::factory('hitmeister_categoriesmarketplace');
+        $sSite = ML_Hitmeister_Model_Table_Hitmeister_CategoriesMarketplace::getSite();
+
+        $sQuery = "
+            SELECT $sField
+            FROM " . $this->sTableName . " prepare
+            INNER JOIN " . $oCat->getTableName() . " cat on cat.categoryid = " . $sField . " AND cat.Site = '" . MLDatabase::getDbInstance()->escape($sSite) . "'
+            WHERE prepare.mpid = " . MLModule::gi()->getMarketPlaceId() . "
+            GROUP BY $sField
+            ORDER BY ModificationDate desc
+            LIMIT 10
+        ";
+
+        foreach (MLDatabase::getDbInstance()->fetchArray($sQuery, true) as $iCatId) {
+            $oCat->init(true)->set('categoryid', $iCatId)->set('Site', $sSite);
+            $sCat = '';
+            foreach ($oCat->getCategoryPath() as $oParentCat) {
+                $sCat = $oParentCat->get('categoryname') . ' &gt; ' . $sCat;
+            }
+
+            $aCats[$iCatId] = substr($sCat, 0, -6);
+        }
+
+        return $aCats;
+    }
 }

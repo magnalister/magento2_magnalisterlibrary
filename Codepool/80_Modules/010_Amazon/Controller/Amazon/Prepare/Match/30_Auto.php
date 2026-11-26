@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,18 +11,16 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * $Id$
- *
- * (c) 2010 - 2015 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
 MLFilesystem::gi()->loadClass('Core_Controller_Abstract');
 
 class ML_Amazon_Controller_Amazon_Prepare_Match_Auto extends ML_Core_Controller_Abstract {
 
     protected $aParameters = array('controller');
-    //protected $aParameters = array('mp', 'mode', 'view', 'execute');
 
     public function callAjaxAmazonAutoMatching() {
         $autoMatchingStats = $this->AutoMatchProduct();
@@ -50,7 +48,8 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Auto extends ML_Core_Controller_
                 MLI18n::gi()->get('ML_AMAZON_TEXT_AUTOMATIC_MATCHING_SUMMARY'),
                 (string)$autoMatchingStats['success'],
                 (string)$autoMatchingStats['nosuccess'],
-                (string)$autoMatchingStats['almost']
+                (string)$autoMatchingStats['almost'],
+                (string)$autoMatchingStats['skipped']
             ));
         }
         MLSetting::gi()->add('aAjax', $aMessage );
@@ -75,6 +74,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Auto extends ML_Core_Controller_
             'success' => isset($statistic['success'])?(int)$statistic['success']:0,
             'almost' => isset($statistic['almost'])?(int)$statistic['almost']:0,
             'nosuccess' => isset($statistic['nosuccess'])?(int)$statistic['nosuccess']:0,
+            'skipped' => isset($statistic['skipped'])?(int)$statistic['skipped']:0,
             'productIds' => isset($statistic['productIds'])?$statistic['productIds']:'',
             'iCurrent' => 0,
             'iOffset' =>0,
@@ -83,49 +83,83 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Auto extends ML_Core_Controller_
             '_timer' => microtime(true)
         );
 
+        /** @var ML_Amazon_Model_ProductList_Amazon_Prepare_Match_Auto $oList */
         $oList = MLProductList::gi('amazon_prepare_match_auto');
         $autoMatchingStats['iOffset'] = (int) $this->getRequest('offset');
         $autoMatchingStats['iCurrent'] = $autoMatchingStats['iOffset'];
         $oList->setFilters(array('iOffset' => $autoMatchingStats['iOffset']));
-        $aData = $this->getRequest('amazonProperties');
-        $autoMatchingStats['aStatistic'] = $oList->getStatistic();
-        foreach ($oList->getList() as $oProduct){
-            $aVariants = $oList->getVariants($oProduct);
+        $aData = array_merge($this->getRequest('amazonProperties'), MLHelper::gi('PreparedTimestamp')->getData());
+        if (!array_key_exists('B2BSellTo', $aData)) {
+            // set B2B configuration default, if set, otherwise database default will be used
+            $value = MLDatabase::factory('preparedefaults')->getValue('b2bsellto');
+            if ($value) {
+                $aData['B2BSellTo'] = $value;
+            }
+        }
+        $autoMatchingStats['aStatistic'] = $oList->getStatisticWithVariants();
+        foreach ($oList->getListWithVariants() as $oProduct){
             $autoMatchingStats['iCurrent']++;
             $variantStatistic = array(
                 'success' => true,
                 'nosuccess' => false,
                 'almost' => false,
             );
-            foreach ($aVariants as $oVariant) {
-                $aProduct =   MLHelper::gi('Model_Table_Amazon_PrepareData')->getProductArrayById($oVariant);
-                $searchResult = null;
-                if ($aProduct['EAN']) {
-                    $searchResult = MLHelper::gi('Model_Table_Amazon_PrepareData')->searchEanAndAsinOnAmazon('', $aProduct['EAN'], '');
-                } else {
-                    $variantStatistic['success'] &= false;
-                    $variantStatistic['nosuccess'] |= true;
 
-                }
-                //In popup message of magnalister it is mentioned that it try to find EAN and not the title, no doing that can cause unwanted matching
-                //if ($aProduct['Title'] && (count($searchResult) != 1)) {
-                //    $searchResult = MLHelper::gi('Model_Table_Amazon_PrepareData')->searchEanAndAsinOnAmazon($aProduct['Title'], '', '');
-                //}
-                if(is_array($searchResult)) {
-                    if (count($searchResult) != 1) {
+            // Skip products that are already matched (manual or auto). Do not overwrite verified matches.
+            $oExistingPrepare = MLDatabase::factory('amazon_prepare')
+                ->set('mpid', MLModule::gi()->getMarketplaceId())
+                ->set('productsid', $oProduct->get('id'))
+                ->load();
+            if ($oExistingPrepare->get('iscomplete') === 'true') {
+                $autoMatchingStats['skipped']++;
+                $autoMatchingStats['productIds'] .= $oProduct->get('id').',';
+                break;
+            }
 
-                        $variantStatistic['success'] &= false;
-                        if (count($searchResult) > 0) {
-                            $variantStatistic['almost'] |= true;
+            /** @var ML_Amazon_Helper_Model_Table_Amazon_PrepareData $oHelper */
+            $oHelper = MLHelper::gi('Model_Table_Amazon_PrepareData');
+
+            $aProduct = $oHelper->getProductArrayById($oProduct);
+            $searchResult = null;
+            if ($aProduct['EAN']) {
+                $searchResult = $oHelper->searchEanAndAsinOnAmazon('', $aProduct['EAN'], '');
+            } else {
+                $variantStatistic['success'] &= false;
+                $variantStatistic['nosuccess'] |= true;
+
+            }
+            //In popup message of magnalister it is mentioned that it try to find EAN and not the title, no doing that can cause unwanted matching
+            //if ($aProduct['Title'] && (count($searchResult) != 1)) {
+            //    $searchResult = MLHelper::gi('Model_Table_Amazon_PrepareData')->searchEanAndAsinOnAmazon($aProduct['Title'], '', '');
+            //}
+            if (is_array($searchResult)) {
+                $ASIN = '';
+                if (!empty($searchResult[0]) && is_array($searchResult[0])) {
+                    foreach ($searchResult[0] as $item => $value) {
+                        if ($item == 'ASIN') {
+                            $ASIN = $value;
                         }
-                        $variantStatistic['nosuccess'] |= true;
-                        MLHelper::gi('Model_Table_Amazon_Prepare_Product')->auto($oVariant, $aData, false)->getTableModel()->save();
-                    } else {
-                        MLHelper::gi('Model_Table_Amazon_Prepare_Product')->auto($oVariant, $aData, true)->getTableModel()->save();
                     }
                 }
-                $autoMatchingStats['productIds'] .= $oVariant->get('id').',';
+                $aData = array_merge($aData,
+                    array(
+                        'aidentid' => $ASIN,
+                    ));
+                if (count($searchResult) != 1) {
+
+                    $variantStatistic['success'] &= false;
+                    if (count($searchResult) > 0) {
+                        $variantStatistic['almost'] |= true;
+                    }
+                    $variantStatistic['nosuccess'] |= true;
+                    MLMessage::gi()->addDebug('$aData 1:',$aData);
+                    MLHelper::gi('Model_Table_Amazon_Prepare_Product')->auto($oProduct, $aData, false)->getTableModel()->save();
+                } else {
+                    MLMessage::gi()->addDebug('$aData 2:',$aData);
+                    MLHelper::gi('Model_Table_Amazon_Prepare_Product')->auto($oProduct, $aData, true)->getTableModel()->save();
+                }
             }
+            $autoMatchingStats['productIds'] .= $oProduct->get('id').',';
             if($variantStatistic['success']) {
                 $autoMatchingStats['success']++;
             }
@@ -160,8 +194,14 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Auto extends ML_Core_Controller_
             return null;
         }
         $oProduct = MLProduct::factory()->set('id', current($aList)->get('pid'));
-        $aPreparedData = MLHelper::gi('Model_Service_Product')->addVariant($oProduct)->getData();
-        return current($aPreparedData);
+
+        /** @var ML_Amazon_Helper_Model_Service_Product $productHelper */
+        $productHelper = MLHelper::gi('Model_Service_Product');
+        $productHelper->setProduct($oProduct);
+
+        return $productHelper
+            ->addVariant($oProduct)
+            ->getData();
     }
 
     protected function getPrepareProductHelper() {

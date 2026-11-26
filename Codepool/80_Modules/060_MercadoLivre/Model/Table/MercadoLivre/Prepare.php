@@ -59,7 +59,6 @@ class ML_MercadoLivre_Model_Table_MercadoLivre_Prepare extends ML_Database_Model
             'Type' => "enum('OK','ERROR','OPEN','EMPTY')", 'Null' => 'NO', 'Default' => 'OPEN', 'Extra' => '', 'Comment' => ''
         ),
 		'PreparedTS'   => array (
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ), 
     );

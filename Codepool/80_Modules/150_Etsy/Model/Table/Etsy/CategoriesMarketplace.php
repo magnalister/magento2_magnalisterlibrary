@@ -35,7 +35,7 @@ class ML_Etsy_Model_Table_Etsy_CategoriesMarketplace extends ML_Modul_Model_Tabl
     }
     
     protected function setDefaultValues() {
-        return $this->set('Language', MLModul::gi()->getConfig('shop.language'));
+        return $this->set('Language', MLModule::gi()->getConfig('shop.language'));
     }
     
     protected function getChildCategoriesRequest() {

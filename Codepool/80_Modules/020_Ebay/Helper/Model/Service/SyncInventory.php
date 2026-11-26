@@ -49,8 +49,6 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
         $iConfigTimeout = MLModule::gi()->getConfig('updateitems.timeout');
         $this->timeouts['UpdateItems'] = $iConfigTimeout == null ? 1 : (int) $iConfigTimeout;
         $this->timeouts['GetInventory'] = 1200;
-
-        $this->startedAtTimestamp = time();
     }
 
     protected function getConfigKeys() {
@@ -188,8 +186,12 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
              && in_array($this->cItem['ItemID'], $this->simpleItemsProcessed)) {
             unset($this->aMasterData[$this->cItem['ItemID']]);
         }
-
-        if (!array_key_exists($this->cItem['ItemID'], $this->aMasterData)) {
+        $cacheKey = $this->cItem['ItemID'];
+        if ($this->oProduct->isSingle() && $this->checkVariation()) {
+            $cacheKey .= '_' . $this->cItem['SKU'];
+        }
+        
+        if (!array_key_exists($cacheKey, $this->aMasterData)) {
             /* getProduct, get master and walk childs which are prepared
              * @see additems
              */
@@ -197,14 +199,7 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
             $oMaster = $this->oProduct->get('parentid') == 0 ? $this->oProduct : $this->oProduct->getParent();
             /* @var $oMaster ML_Shop_Model_Product_Abstract */
             if ($oMaster->getVariantCount() > MLSetting::gi()->get('iMaxVariantCount')) {
-                $sMessage = MLI18n::gi()->get('Productlist_ProductMessage_sErrorToManyVariants', array('variantCount' => $oMaster->getVariantCount(), 'maxVariantCount' => MLSetting::gi()->get('iMaxVariantCount')));
-                MLErrorLog::gi()->addError(
-                    $oMaster->get('MarketplaceIdentId'),
-                    $oMaster->get('MarketplaceIdentSku'),
-                    $sMessage,
-                    array('SKU' => $oMaster->get('productssku'))
-                );
-                throw new Exception($sMessage, 1492422765);
+                $this->throwVariantLimitException($oMaster);
             }
             
             // getting all variants
@@ -213,59 +208,59 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
                 throw new Exception('No Variants found.', 1492422768);
             }
 
-            $aDefine = array(
-                'StartPrice' => array('optional' => array('active' => true)),
-                'StrikePrice' => array('optional' => array('active' => true)),
-                'StrikePriceForUpload' => array('optional' => array('active' => true)),
-                'SKU' => array('optional' => array('active' => true)),
-                'ListingType' => array('optional' => array('active' => true)),
-                'Quantity' => array('optional' => array('active' => true)),
-                'Variation' => array('optional' => array('active' => true)),
-                'ShortBasePriceString'  => array('optional' => array('active' => true)),
-                'EAN'       => array('optional' => array('active' => true)),
-            );
-            $aMasterData = array(
-                'ItemID' => $this->cItem['ItemID'],
-                'EAN' => $this->oProduct->getEAN(),
-                'StartPrice' => 0,
-                'StrikePrice' => 0,
-                'StrikePriceForUpload' => 0,
-                'NewQuantity' => 0,
-                'Variations' => array(),
-                'fixed.stocksync' => $this->config['FixedStockSync'],
-                'fixed.pricesync' => $this->config['FixedPriceSync'],
-                'chinese.stocksync' => $this->config['ChineseStockSync'],
-                'chinese.pricesync' => $this->config['ChinesePriceSync'],
-            );
+            $aDefine = $this->getPrepareFields();
+            $aMasterData = $this->initializeMasterData();
+            $aBrokenVariantSKUs = array();
+            // The sync sends no item specifics, so skip the item specifics self-heal (DB reads and
+            // possible writes per variant). The helper is shared, so it is switched back on below.
+            $oPrepareHelper->setHealMissingItemSpecifics(false);
             foreach ($aVariants as $oVariant) {
-                $aVariation = $oPrepareHelper
-                    ->setPrepareList(null)->setProduct($oVariant)
-                    ->getPrepareData($aDefine, 'value')
-                ;
-                
-                if (!$oVariant->exists() || ($this->config['StatusMode'] === 'true') && !$oVariant->isActive()) {
-                    $aVariation['Quantity'] = 0;
-                } else if (strpos($oVariant->get('ListingType'), $this->cItem['ListingType']) === false) {
-                  $aVariation['StartPrice'] = $oVariant->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject($this->cItem['ListingType'] == 'Chinese'? 'chinese' : 'fixedpriceitem'));
+                try {
+                    $aVariation = $oPrepareHelper
+                        ->setPrepareList(null)->setProduct($oVariant)
+                        ->getPrepareData($aDefine, 'value')
+                    ;
+
+                    if (!$oVariant->exists() || ($this->config['StatusMode'] === 'true') && !$oVariant->isActive()) {
+                        $aVariation['Quantity'] = 0;
+                    } elseif (!$oVariant->get('ListingType') || strpos($oVariant->get('ListingType'), $this->cItem['ListingType']) === false) {
+                        $aVariation['StartPrice'] = $oVariant->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject($this->cItem['ListingType'] == 'Chinese'? 'chinese' : 'fixedpriceitem'));
+                    }
+                    unset($aVariation['ListingType']);
+                    $aMasterData['Variations'][] = $aVariation;
+                } catch (\Exception $ex) {
+                    // Per-variant isolation: one broken variation must not cascade to sibling listings.
+                    // We record the broken SKU and skip adding it to Variations. The sibling listings
+                    // (different SKUs) will still sync correctly. If the currently-processed listing
+                    // IS the broken variant, we throw after the loop so only that one listing fails.
+                    //
+                    // NOTE: We catch \Exception (not \Throwable) for PHP 5.6 compatibility — this module
+                    // runs across all shop systems, some of which still run on PHP 5.6. On PHP 7+ any
+                    // \Error raised in PrepareData should already be wrapped into \Exception by the
+                    // shop-layer Product model (see Shopware6/Model/Product::getAdvancedPrice).
+                    MLMessage::gi()->addDebug($ex);
+                    // Use MarketplaceIdentSku which is the shop-level product identifier (available even
+                    // when PrepareData failed, unlike getPrepareData's 'SKU' which is only populated
+                    // after successful preparation).
+                    $sBrokenSKU = $oVariant->get('MarketplaceIdentSku');
+                    if (!empty($sBrokenSKU)) {
+                        $aBrokenVariantSKUs[] = $sBrokenSKU;
+                    }
                 }
-                unset($aVariation['ListingType']);
-                $aMasterData['Variations'][] = $aVariation;
             }
-            
-            $aMasterData['DEBUG'] = array(
-                'product' => array(
-                    'products_id' => $oMaster->get('marketplaceidentid'),
-                    'products_model' => $oMaster->getSku(),
-                    'products_status' => '1'
-                ),
-                'syncConf' => $this->config,
-                'contrib' => false,
-                'calledBy' => 'SyncInventory'
-            );
-            $this->aMasterData[$this->cItem['ItemID']] = $aMasterData;
+            $oPrepareHelper->setHealMissingItemSpecifics(true);
+            $aMasterData['DEBUG'] = $this->initializeProductDebugData($oMaster);
+            $aMasterData['_BrokenVariantSKUs'] = $aBrokenVariantSKUs;
+            $this->aMasterData[$cacheKey] = $aMasterData;
         }
-        
-        $aReturn = $this->aMasterData[$this->cItem['ItemID']];
+
+        $aReturn = $this->aMasterData[$cacheKey];
+        // Per-variant isolation: if THIS listing's SKU failed preparation, abort only this listing.
+        // Sibling listings (different SKUs) that were OK can still continue.
+        if (!empty($aReturn['_BrokenVariantSKUs']) && in_array($this->cItem['SKU'], $aReturn['_BrokenVariantSKUs'], true)) {
+            throw new Exception('Variant preparation failed for SKU '.$this->cItem['SKU'].' — skipping this listing. See debug log for the underlying error.');
+        }
+        unset($aReturn['_BrokenVariantSKUs']);
         
         $iVariantIndex = 0;//@todo: Variante in index => nicht mehr vorhandenimmmer abgleich
         foreach (array_keys($aReturn['Variations']) as $i) {
@@ -291,7 +286,8 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
         } else {
             if ($this->checkVariation()) {
                 unset($aReturn['StartPrice']);
-                $blVariationBasePrice = $oPrepareHelper->haveVariationBasePrice($aReturn['Variations']);
+                $blBasePriceInVariationNames = MLModule::gi()->getConfig('baseprice.variations.disable') !== '1';
+                $blVariationBasePrice = $blBasePriceInVariationNames && $oPrepareHelper->haveVariationBasePrice($aReturn['Variations']);
                 foreach ($aReturn['Variations'] as $sKey => &$aVariant) {
                     $blFoundNotMatch = false;
                     foreach ($aVariant['Variation'] as $aDimension) {
@@ -333,7 +329,7 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
         if (array_key_exists('ManufacturersPrice', $this->cItem)) {
             $sStrikePriceLog .= "\n\teBay ManufacturersPrice: ".$this->cItem['ManufacturersPrice'];
         } else if(array_key_exists('OldPrice', $this->cItem)) {
-            $sStrikePriceLog .= "\n\teBay ManufacturersPrice: ".$this->cItem['ManufacturersPrice'];
+            $sStrikePriceLog .= "\n\teBay OldPrice: ".$this->cItem['OldPrice'];
         }
         if (array_key_exists('StrikePriceForUpload', $aReturn) && $aReturn['StrikePriceForUpload'] > $fCurrenVariantPrice) {
             $aReturn['StrikePriceKind'] = MLModule::gi()->getConfig('strikeprice.kind');
@@ -358,8 +354,21 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
         return $aReturn;
     }
 
+    /**
+     * @see /Codepool/00_Dev/EbaySynchTest/Resourses/json/sample.json for test data
+     * @param $request
+     * @return array|array[]|bool|mixed
+     * @throws MagnaException
+     */
     protected function getInventory($request) {
         $return = parent::getInventory($request);
+
+        /** eBay sync test **/
+        /**
+         * @see {@link magnalister/Codepool/00_Dev/EbaySynchTest/Resource/json/sample.json} for test data
+         */
+        //$return['DATA']=json_decode(file_get_contents(MLFilesystem::gi()->findResource('resource/json/sample.json')['path']), true);
+
 //        MLLog::gi()->add('synchinventory', array('Request' => $request, 'Response' => $return));
         return $return;
     }
@@ -490,7 +499,9 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
                 unset($aMasterData['StrikePriceForUpload']);
                 unset($fCurrentVariantStrikePrice);
             }
-            if (isset($aMasterData['StrikePriceKind'])) unset($aMasterData['StrikePriceKind']);
+            if (isset($aMasterData['StrikePriceKind'])) {
+                unset($aMasterData['StrikePriceKind']);
+            }
             if (!$this->updateItems($aMasterData) && $this->iErrorCode == MagnaException::TIMEOUT) {
                 $this->resetTimeOut();
             }
@@ -541,6 +552,61 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
 
     protected function getStockConfig() {
         return MLModule::gi()->getStockConfig();
+    }
+
+    protected function initializeMasterData() {
+        return array(
+            'ItemID'               => $this->cItem['ItemID'],
+            'EAN'                  => $this->oProduct->getEAN(),
+            'StartPrice'           => 0,
+            'StrikePrice'          => 0,
+            'StrikePriceForUpload' => 0,
+            'NewQuantity'          => 0,
+            'Variations'           => array(),
+            'fixed.stocksync'      => $this->config['FixedStockSync'],
+            'fixed.pricesync'      => $this->config['FixedPriceSync'],
+            'chinese.stocksync'    => $this->config['ChineseStockSync'],
+            'chinese.pricesync'    => $this->config['ChinesePriceSync'],
+        );
+    }
+
+    protected function getPrepareFields() {
+        return array(
+            'StartPrice'           => array('optional' => array('active' => true)),
+            'StrikePrice'          => array('optional' => array('active' => true)),
+            'StrikePriceForUpload' => array('optional' => array('active' => true)),
+            'SKU'                  => array('optional' => array('active' => true)),
+            'ListingType'          => array('optional' => array('active' => true)),
+            'Quantity'             => array('optional' => array('active' => true)),
+            'Variation'            => array('optional' => array('active' => true)),
+            'ShortBasePriceString' => array('optional' => array('active' => true)),
+            'EAN'                  => array('optional' => array('active' => true)),
+        );
+    }
+
+    protected function throwVariantLimitException(ML_Shop_Model_Product_Abstract $oMaster) {
+        $sMessage = MLI18n::gi()->get('Productlist_ProductMessage_sErrorToManyVariants', array('variantCount'    => $oMaster->getVariantCount(),
+                                                                                               'maxVariantCount' => MLSetting::gi()->get('iMaxVariantCount')));
+        MLErrorLog::gi()->addError(
+            $oMaster->get('MarketplaceIdentId'),
+            $oMaster->get('MarketplaceIdentSku'),
+            $sMessage,
+            array('SKU' => $oMaster->get('productssku'))
+        );
+        throw new Exception($sMessage, 1492422765);
+    }
+
+    protected function initializeProductDebugData(ML_Shop_Model_Product_Abstract $oMaster) {
+        return array(
+            'product'  => array(
+                'products_id'     => $oMaster->get('marketplaceidentid'),
+                'products_model'  => $oMaster->getSku(),
+                'products_status' => '1'
+            ),
+            'syncConf' => $this->config,
+            'contrib'  => false,
+            'calledBy' => 'SyncInventory'
+        );
     }
 
 }

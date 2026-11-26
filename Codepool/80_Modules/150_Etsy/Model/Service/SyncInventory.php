@@ -25,7 +25,7 @@ class ML_Etsy_Model_Service_SyncInventory extends ML_Modul_Model_Service_SyncInv
      * @param $aUpdate
      */
     protected function extendUpdateItemDataForItem(&$aUpdate) {
-        $aUpdate['HandleZeroStock'] = (MLModul::gi()->getConfig('stocksync.tomarketplace') == 'auto_zero_stock');
+        $aUpdate['HandleZeroStock'] = (MLModule::gi()->getConfig('stocksync.tomarketplace') == 'auto_zero_stock');
     }
 
     /**
@@ -33,7 +33,7 @@ class ML_Etsy_Model_Service_SyncInventory extends ML_Modul_Model_Service_SyncInv
      * @return bool
      */
     protected function stockSyncIsEnabled() {
-        $sStockSync = MLModul::gi()->getConfig('stocksync.tomarketplace');
+        $sStockSync = MLModule::gi()->getConfig('stocksync.tomarketplace');
         $blSync = ($sStockSync == 'auto') || ($sStockSync === 'auto_zero_stock');
         return $blSync;
     }

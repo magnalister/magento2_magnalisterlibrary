@@ -87,8 +87,18 @@ function VariationsEnabled($cID) {
     ;
 }
 
+function AutoPayEnabled($cID) {
+    return MLDatabase::factory('ebay_categories')
+        ->set('categoryid',$cID)
+        ->autoPayEnabled()
+    ;
+}
+
 function geteBayCategoryPath($CategoryID, $StoreCategory = false) {
     $aCachedPaths = MLModule::gi()->getConfig('toptenCategoryPaths');
+    if (!is_array($aCachedPaths)) {
+        $aCachedPaths = [];
+    }
     if (is_array($aCachedPaths)) {
         foreach ($aCachedPaths as $aCachedPath) {
             if ($aCachedPath['categoryid'] == $CategoryID

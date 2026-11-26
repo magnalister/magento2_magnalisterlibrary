@@ -10,7 +10,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -62,7 +62,8 @@ body.magna div.optional input[type="checkbox"] {
 
 }
 body .magna table tbody tr td span input[type="checkbox"] {
-	margin: 2px 3px 8px 3px;
+	margin-top: 0;
+	margin-bottom: 0;
 }
 body .magna table tbody tr td .ebay-shipping span input[type="checkbox"] {
 	margin: 6px 3px 6px 3px;
@@ -226,7 +227,7 @@ input {
 .ml-searchbox-size:focus,
 input[type="text"]:focus {
 	border: 2px solid #a0a0a0 !important;
-	height: 35px;
+
 }
 input[type="submit"]:focus {
 	border: 1px solid #a0a0a0 !important;
@@ -396,6 +397,12 @@ label.ml-error {
 	border: 1px solid red !important;
 	margin: 0 3px;
 }
+.select2-container.ml-error .select2-selection {
+	border-color: red !important;
+}
+label.ml-error-label {
+	color: red !important;
+}
 span.cp_next {
 	margin-top: -0.5em;
 }
@@ -424,6 +431,18 @@ body.magna div.magna div#content li {
 	display: list-item;
 	list-style-type: disc;
 	padding-left: 1em;
+}
+
+body.magna .ml-hint-list {
+	list-style-type: disc;
+	padding-left: 20px;
+}
+/* overwrite select2 style from above */
+body.magna div.magna div#content .select2-container--default .select2-selection--multiple .select2-selection__rendered li {
+	list-style: none;
+	/* Select2 no longer floats a selected entry, and places its remove button inside the left padding */
+	display: inline-block;
+	padding-left: 20px;
 }
 
 h1#magnalogo {
@@ -763,6 +782,11 @@ div#globalButtonBox .gfxbutton.update {
 	background-position: 11px 10px;
 	background-image: url(../images/refresh.svg);
 }
+div#globalButtonBox .gfxbutton.ml-marketplaces-api-cache-refresh-button {
+	background-position: 11px 10px;
+	background-color:#cdd4ff;
+	background-image: url(../images/cache.svg);
+}
 /* Update Error */
 table.updateError td {
 	padding: 1px 3px;
@@ -877,12 +901,14 @@ div.magnamain table tbody#hood_config_prepare_fieldset_chineseprice tr:nth-child
 div.magnamain table tbody#check24_config_prepare_fieldset_upload tr:nth-child(5) td.input > table > tbody > tr > td,
 div.magnamain table tbody#check24_config_prepare_fieldset_upload tr:nth-child(8) td.input > table > tbody > tr > td,
 div.magnamain table tbody#cdiscount_config_prepare_fieldset_upload tr:nth-child(3) td.input > table > tbody > tr > td,
-div.magnamain table tbody#cdiscount_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td {
+div.magnamain table tbody#cdiscount_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td,
+div.magnamain table tbody#ebay_config_orderimport_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
+div.magnamain table tbody#hitmeister_config_orderimport_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
+div.magnamain table tbody#priceminister_config_orderimport_fieldset_orderstatus tr:nth-child(6) td.input > table > tbody > tr > td {
     border: unset;
     padding: 0px;
 }
 
-div.magnamain table tbody#amazon_config_prepare_fieldset_shippingtemplate tr:nth-child(2) td.input > div > div > div,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
 div.magnamain table tbody#amazon_config_shippinglabel_fieldset_shippingaddresses tr:nth-child(2) td.input > div > div > div,
@@ -905,10 +931,12 @@ div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6)
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) td.input > div > div > div > div,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div,
-div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div {
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div {
     border: unset;
 }
-div.magnamain table tbody#amazon_config_prepare_fieldset_shippingtemplate tr:nth-child(2) td.input div > div > div > div,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(5) td.input #amazon_config_orderimport_field_orderstatus_shippedaddress_duplicate table tbody tr td,
 div.magnamain table tbody#hood_config_prepare_fieldset_shipping tr:nth-child(2) td.input div.duplicate > div > div,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td,
@@ -936,10 +964,11 @@ div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6)
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) td.input > div > div > div > div > div,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div > div,
-div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div > div {
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div > div,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div > div {
 	padding-left: 0px;
 }
-div.magnamain table tbody#amazon_config_prepare_fieldset_shippingtemplate tr:nth-child(2) td.input,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(5) td.input > div > div > div,
 div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(5) td.input > div > div > div > div > table > tbody > tr:first-child > td,
 div.magnamain table tbody#amazon_config_shippinglabel_fieldset_shippingaddresses tr:nth-child(2) td.input > div > div > div,
@@ -960,7 +989,8 @@ div.magnamain table tbody#otto_config_priceandstock_fieldset_quantity tr:nth-chi
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > table > tbody > tr > td,
-div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td {
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td {
 	padding-top: 0px
 }
 div.magnamain table tbody#ricardo_config_prepare_fieldset_upload tr:nth-child(3) td.input > table > tbody > tr > td:first-child,
@@ -978,7 +1008,8 @@ div.magnamain table tbody#otto_config_priceandstock_fieldset_quantity tr:nth-chi
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > table > tbody > tr > td,
-div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td {
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(7) td.input > table > tbody > tr > td,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > table > tbody > tr > td {
 	padding-bottom: 0px;
 }
 div.magnamain table tbody#hood_config_prepare_fieldset_chineseprice tr:nth-child(2) td.input > table > tbody > tr > td:nth-child(2),
@@ -1000,10 +1031,10 @@ div.magnamain table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-
 div.magnamain table tbody#etsy_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > div > div > div,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) td.input > div > div > div > div,
 div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div,
-div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div {
+div.magnamain table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(6) td.input > div > div > div > div,
+div.magnamain table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) td.input > div > div > div > div {
 	border-top: 1px solid #dadada;
 }
-div.magnamain table tbody#amazon_config_prepare_fieldset_shippingtemplate tr:nth-child(2) td.input > div > div > div:not(:last-child),
 div.magnamain table tbody#amazon_config_shippinglabel_fieldset_shippingaddresses tr:nth-child(2) td.input > div > div > div:not(:last-child),
 div.magnamain table tbody#cdiscount_config_prepare_fieldset_prepare tr:nth-child(8) td.input > div > div > div:not(:last-child),
 div.magnamain table tbody#etsy_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input > div > div > div > div:not(:last-child),
@@ -2151,9 +2182,25 @@ table.attributesTable td p {
 	margin-top: 0px;
 	margin-bottom: 4px;
 }
-table.attributesTable [id$="price"]:not(#cdiscount_config_price_fieldset_price, #ricardo_prepare_form_fieldset_price) tr:nth-child(3) td:nth-child(3) span:first-child {
-	width: 229px;
+table.attributesTable td input[readonly],
+table.attributesTable th input[readonly] {
+    pointer-events: none;
+    background: whitesmoke;
 }
+
+/* OTRS #610358: the readonly-greying rule above (added 2025-10-29 for the eBay
+   credentials field) also hits Ricardo's date/time-picker inputs, which are
+   readonly by design (picker-only entry). Picker fields must stay clickable;
+   restore mouse interaction and the normal background for them. Higher
+   specificity (3 classes) than the rule above (2), so no !important needed. */
+table.attributesTable td .datetimepicker input[readonly],
+table.attributesTable th .datetimepicker input[readonly],
+table.attributesTable td .datepicker input[readonly],
+table.attributesTable th .datepicker input[readonly] {
+    pointer-events: auto;
+    background: #ffffff;
+}
+
 
 table.attributesTable [id$="_config_price_fieldset_chineseprice"] tr:nth-child(4) td:nth-child(3) span:first-child,
 table.attributesTable #cdiscount_config_price_fieldset_price tr:nth-child(4) td:nth-child(3) span:first-child {
@@ -2214,6 +2261,7 @@ table.attributesTable td.info {
 	color: #555;
 	font-size: 90%;
 	border-right: 1px solid #dadada;
+    border-left: none;
 }
 table.attributesTable td.info a {
 	color: #e31a1c;
@@ -2343,15 +2391,14 @@ table.attributesTable tr#additionalAttributes > td.input {
 
 
 
-table.attributesTable .o2k7SkinSilver .mceToolbar,
-table.attributesTable .o2k7SkinSilver .mceStatusbar {
+table.attributesTable .tox .tox-toolbar,
+table.attributesTable .tox .tox-statusbar {
 	border-style: solid none;
 }
-table.attributesTable .o2k7SkinSilver .mceIframeContainer {
+table.attributesTable .tox .tox-edit-area {
 	border-style: none;
 }
-table.attributesTable td input[type="text"],
-table.attributesTable td input[type="password"],
+table.attributesTable td input,
 table.attributesTable td select,
 table.attributesTable td textarea {
 	-moz-box-sizing: border-box;
@@ -2400,10 +2447,19 @@ table.attributesTable td textarea.wrong {
 	border-color: #d30;
 	background-color: #fff0d8;
 }
+table.attributesTable td input[type="text"].highlight,
+table.attributesTable td select.highlight,
+table.attributesTable td textarea.highlight {
+	border-color: #fde047;
+	background-color: #fefce8;
+}
 table.attributesTable td input.blocked,
 table.attributesTable td select.blocked,
-table.attributesTable td textarea.blocked {
-	background-color: #eee;
+table.attributesTable td textarea.blocked,
+table.attributesTable td input[disabled],
+table.attributesTable td select[disabled],
+table.attributesTable td textarea[disabled] {
+	background-color: #f5f5f5;
 	color: #808080;
 }
 table.attributesTable td input.blocked.wrong,
@@ -2413,21 +2469,67 @@ table.attributesTable td textarea.blocked.wrong {
 	background-color: #eee5d6;
 	color: #908070;
 }
-table.attributesTable td table span.o2k7Skin iframe {
+table.attributesTable .tox .tox-edit-area__iframe {
 	border: 1px solid #bbb;
 }
-table.attributesTable td table span.o2k7Skin table td.mceIframeContainer {
-	padding: 0 4px 0 2px;
+
+.ml-tooltip {
+	display: block;
+	position: fixed;
+	width: max-content;
+	max-width: calc(100vw - 24px);
+	box-sizing: border-box;
+	z-index: 100000;
+	color: #333334;
+	line-height: 1.5;
 }
-table.attributesTable
-td
-table
-span.o2k7Skin
-table.mceToolbar
-table.mceSplitButton
-td.mceFirst
-span {
-	border-top: 1px solid #bbb;
+.ml-tooltip .ml-tooltip-arrow {
+	position: absolute;
+	height: 10px;
+	width: 10px;
+	top: -5px;
+	transform: translateX(-50%) rotate(45deg);
+	border: 1px solid #ccc;
+	border-bottom: none;
+	border-right: none;
+	background-color: white;
+}
+.ml-tooltip[data-placement="top"] .ml-tooltip-arrow {
+	top: auto;
+	bottom: -5px;
+	transform: translateX(-50%) rotate(225deg);
+}
+.ml-tooltip .ml-tooltip-content {
+	background-color: white;
+	box-sizing: border-box;
+	max-width: 480px;
+	padding: 12px 16px;
+	font-size: 14px;
+	line-height: 1.5;
+	white-space: normal;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	border: 1px solid #ccc;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+	border-radius: 0.375rem;
+}
+.ml-tooltip .ml-tooltip-content > :first-child {
+	margin-top: 0;
+}
+.ml-tooltip .ml-tooltip-content > :last-child {
+	margin-bottom: 0;
+}
+.ml-tooltip .ml-tooltip-content > ul.ml-tooltip-options {
+	margin: 6px 0 0;
+	padding-left: 18px;
+	list-style: disc;
+}
+.ml-tooltip .ml-tooltip-content > ul.ml-tooltip-options li {
+	margin: 4px 0 0;
+}
+.ml-tooltip .ml-tooltip-content img {
+	max-width: 100%;
+	height: auto;
 }
 
 form.listings {
@@ -2572,6 +2674,15 @@ div.dialog2 dl dd {
 
 /* Tabs */
 /* -------------- */
+/* The navigator sits inside table#tableWrap, an auto-layout table: every box in the
+   cell lends its minimum width to the table. Without this, the combined width of all
+   marketplace tabs widens the whole page past the viewport (horizontal scrollbar,
+   static tabs and header icons cut off). width:0 keeps that contribution at zero,
+   min-width:100% still stretches the navigator across the cell. */
+.ml-navigator-wrapper {
+	width: 0;
+	min-width: 100%;
+}
 body.magna div.magnaTabs2 {
 	overflow: hidden;
 }
@@ -2588,9 +2699,6 @@ body.magna div.magnaTabs2 ul li {
 	line-height: 39px;
 	background-color: #ffffff;
 	margin-top: 26px;
-}
-body.magna div#devBar div.magnaTabs2 ul li {
-	margin-top: 11px;
 }
 body.magna div.magnaTabs2 ul li a,
 body.magna div.magnaTabs2 ul li span {
@@ -2609,6 +2717,20 @@ body.magna div.magnaTabs2 ul li span {
 	font-weight: normal;
 	outline: none;
 	/*border-bottom-color: #000;*/
+}
+
+body.magna div.magnaTabs2 ul li a .ml-tab-badge {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 6px;
+	border-radius: 8px;
+	background: #e31a1c;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 15px;
+	text-shadow: none;
+	vertical-align: 1px;
 }
 
 .ml-wrapper .ml-icon.ml-hide {
@@ -2694,8 +2816,8 @@ body.magna div.magnaTabs2 ul li span[title^="idealo"] img {
 	margin-bottom: -4px;
 	width: 55px;
 }
-body.magna div.magnaTabs2 ul li a[title^="Hood.de"] img,
-body.magna div.magnaTabs2 ul li span[title^="Hood.de"] img {
+body.magna div.magnaTabs2 ul li a[title^="Hood"] img,
+body.magna div.magnaTabs2 ul li span[title^="Hood"] img {
 	height: 16.5px;
 	margin-bottom: -1px;
 	width: 60px;
@@ -2745,7 +2867,9 @@ body.magna div.magnaTabs2 ul li span[title^="Etsy"] img {
 	width: 41px;
 }
 body.magna div.magnaTabs2 ul li a[title^="METRO"] img,
-body.magna div.magnaTabs2 ul li span[title^="METRO"] img {
+body.magna div.magnaTabs2 ul li span[title^="METRO"] img,
+body.magna div.magnaTabs2 ul li a[title^="Makro"] img,
+body.magna div.magnaTabs2 ul li span[title^="Makro"] img {
 	height: 21px;
 	margin-bottom: -4px;
 	width: 73px;
@@ -2755,6 +2879,19 @@ body.magna div.magnaTabs2 ul li span[title^="OTTO"] img {
 	margin-bottom: -1px;
 	height: 15px;
 	width: 46px;
+}
+body.magna div.magnaTabs2 ul li a[title^="OBI"] img,
+body.magna div.magnaTabs2 ul li span[title^="OBI"] img {
+	margin-bottom: -2px;
+	height: 16px;
+	width: 52px;
+}
+
+body.magna div.magnaTabs2 ul li a[title^="Temu"] img,
+body.magna div.magnaTabs2 ul li span[title^="Temu"] img {
+	margin-bottom: 0;
+	height: 12px;
+	width: 50px;
 }
 body.magna div.magnaTabs2 ul li a[title^="sModuleNameDummyModule"] img,
 body.magna div.magnaTabs2 ul li span[title^="sModuleNameDummyModule"] img {
@@ -2782,6 +2919,30 @@ body.magna div.magnaTabs2 ul li.selected span {
 	padding-bottom: 19px;
 	border-bottom-color: #fff;
 }
+
+/* Marketplace row (Shopware 5 / 6): close every tab but the selected one with a
+   bottom line, as PrestaShop shows it.
+   The row line is the bottom background image of the <ul>. Every <li> paints a
+   white background over it and the inline <a> redraws the line as its bottom
+   border. Both boxes end on the same fractional pixel, but the browser snaps a
+   background and a border differently at zoom levels other than 100 %, so the
+   redrawn line lands one device pixel next to the row line or gets clipped and
+   the tab looks open. Inactive tabs therefore paint neither: the <li> stays
+   transparent and the <a> keeps only its other three borders, so the row line
+   itself shows through and closes the tab. The selected tab keeps its white
+   background and covers the row line as before. */
+body.magna.shopware .ml-wrapper .ml-tabs-box li.tab:not(.selected),
+body.magna.shopware .ml-wrapper ~ #ml-static-tabs li.tab:not(.selected),
+body.magna.shopware6 .ml-wrapper .ml-tabs-box li.tab:not(.selected),
+body.magna.shopware6 .ml-wrapper ~ #ml-static-tabs li.tab:not(.selected) {
+	background-color: transparent;
+}
+body.magna.shopware .ml-wrapper .ml-tabs-box li.tab:not(.selected) > a,
+body.magna.shopware .ml-wrapper ~ #ml-static-tabs li.tab:not(.selected) > a,
+body.magna.shopware6 .ml-wrapper .ml-tabs-box li.tab:not(.selected) > a,
+body.magna.shopware6 .ml-wrapper ~ #ml-static-tabs li.tab:not(.selected) > a {
+	border-bottom-color: transparent;
+}
 /* -------------- */
 
 .ml-arrow-slider-left {
@@ -2794,17 +2955,35 @@ body.magna div.magnaTabs2 ul li.selected span {
 }
 .ml-wrapper {
 	position: relative;
-	overflow-x: hidden;
+	overflow: hidden;
 	min-width: 160px;
+	/* As wide as its tabs, but shrinks into whatever the search and the static
+	   tabs leave free in .ml-tabLine. */
+	flex: 0 1 auto;
 	/*max-width: 500px;*/
+}
+/* Set by navigator.js while the tabs do not fit. Keeps the strip at full width, so
+   filtering via the search does not shrink it to the matches, which would then sit
+   beneath the search input overlaying the tabs. */
+.ml-tabLine.ml-tabs-overflow .ml-wrapper {
+	flex-grow: 1;
+}
+#ml-static-tabs {
+	flex: 0 0 auto;
 }
 .ml-wrapper .ml-icon {
 	position: absolute;
 	top: 23px;
 	/* height: 100%;*/
+	/* Opaque down to the bottom of the tab line, where the arrow is aligned so that
+	   its bottom border sits on the grey baseline like the tabs do (top:23px alone
+	   leaves it half a pixel too high). The arrow images have semi-transparent
+	   edges, so tabs scrolled beneath them would otherwise show through. */
+	bottom: 0;
+	background-color: #fff;
 	width: 41px;
 	display: flex;
-	align-items: center;
+	align-items: flex-end;
 	justify-content: end;
 	/*border-bottom: 1px solid #dadada;*/
 }
@@ -2815,6 +2994,9 @@ body.magna div.magnaTabs2 ul li.selected span {
 .ml-icon:last-child {
 	right: 3px;
 	/*justify-content: flex-end;*/
+	/* Also covers the 3px gutter between the arrow and the edge of .ml-wrapper,
+	   except for the bottom pixel row, which keeps the grey baseline running. */
+	box-shadow: 3px -1px 0 #fff;
 }
 .ml-icon:not(:last-child) i {
 	width: 70px;
@@ -2845,9 +3027,8 @@ body.magna div.magnaTabs2 ul li.selected span {
 	display: flex;
 	gap: 3px;
 	list-style: none;
-	overflow-x: hidden;
+	overflow: hidden;
 	scroll-behavior: smooth;
-/*	overflow-y: hidden;*/
 }
 .ml-tabs-box.dragging {
 	scroll-behavior: auto;
@@ -2882,6 +3063,133 @@ body.magna div.magnaTabs2 ul li.selected span {
 	right: 40px;
 	background: linear-gradient(-270deg, rgba(255, 255, 255, 0.00) 0.09%, rgba(61, 61, 61, 0.21) 100.09%);
 
+}
+
+/* Marketplace search: collapsed icon that expands into an input.
+   Visually aligned with .magnaTabs2 li > a:
+   - li has margin-top:26px and line-height:39px (inline-block)
+   - a has border:1px + padding:12px 12px 10px (asymmetric → +1px visual top vs box top)
+   To match the visual top edge of those tabs, our container starts 1px earlier. */
+.ml-marketplace-search {
+	position: relative;
+	/* Hidden by default. navigator.js reveals it only when the marketplace tabs
+	   actually overflow, i.e. when the left/right scroll arrows are in play. */
+	display: none;
+	/* Never let the flex row squeeze the widget: the scrollable tab area
+	   (.ml-wrapper) is the part that gives way. */
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	/* Fixed footprint. The expanded input is positioned absolutely on top of the
+	   tabs, so opening the search never widens the tab line. */
+	width: 42px;
+	/* Sits on the grey baseline like the tabs; margin-top alone leaves it half a
+	   pixel too high. */
+	align-items: flex-end;
+	margin-top: 23px;
+	margin-left: 3px;
+	margin-right: 3px;
+	line-height: 39px;
+	background-color: #ffffff;
+}
+.ml-marketplace-search.ml-search-available {
+	display: inline-flex;
+}
+.ml-marketplace-search-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	height: 42px;
+	width: 42px;
+	padding: 0;
+	margin: 0;
+	border: 1px solid #dadada;
+	border-radius: 0;
+	background: #fff;
+	color: #555;
+	cursor: pointer;
+	font-size: 13px;
+	outline: none;
+}
+.ml-marketplace-search-toggle:hover {
+	background: #f5f7fb;
+	color: #5372f0;
+	border-color: #5372f0;
+}
+.ml-marketplace-search-icon {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	position: relative;
+}
+.ml-marketplace-search-icon::after {
+	content: '';
+	position: absolute;
+	right: -5px;
+	bottom: -4px;
+	width: 7px;
+	height: 2px;
+	background: currentColor;
+	transform: rotate(45deg);
+	border-radius: 1px;
+}
+.ml-marketplace-search-input {
+	display: none;
+	box-sizing: border-box;
+	/* Overlays the tabs to its left instead of pushing the tab line wider. */
+	position: absolute;
+	bottom: 0;
+	right: 0;
+	z-index: 5;
+	height: 42px;
+	margin: 0;
+	padding: 0 30px 0 10px;
+	width: 180px;
+	border: 1px solid #5372f0;
+	border-radius: 0;
+	background: #fff;
+	color: #555;
+	font-size: 13px;
+	line-height: 39px;
+	outline: none;
+	vertical-align: top;
+}
+.ml-marketplace-search-clear {
+	display: none;
+	position: absolute;
+	right: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 22px;
+	height: 22px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	font-size: 20px;
+	line-height: 1;
+	color: #6b7280;
+	padding: 0;
+}
+.ml-marketplace-search-clear:hover {
+	color: #ef4444;
+}
+.ml-marketplace-search.ml-search-open .ml-marketplace-search-toggle {
+	display: none;
+}
+.ml-marketplace-search.ml-search-open .ml-marketplace-search-input {
+	display: inline-block;
+}
+.ml-marketplace-search.ml-search-open.ml-has-query .ml-marketplace-search-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Filtered tabs are removed from layout completely */
+.ml-wrapper .ml-tabs-box li.ml-filtered-out {
+	display: none !important;
 }
 
 .listingInfo .textright div.space {
@@ -3174,6 +3482,9 @@ body.magna.jqueryui .ui-dialog a:focus-visible {
 }
 .ui-dialog .ui-dialog-content {
 	font-size: 14px;
+}
+.ui-dialog .ui-dialog-content ul li {
+	margin-bottom: 1em;
 }
 body.magna.jqueryui .ui-widget .ui-widget-header a:hover,
 body.magna.jqueryui .ui-widget .ui-widget-header a.ui-state-hover,
@@ -3498,7 +3809,7 @@ textarea.apiRequestTime:hover {
 
 /* jqueryui und tinyMCE fixes */
 body.jqueryui .ui-widget-overlay,
-body.magna div#mceModalBlocker {
+body.magna .tox-dialog-wrap__backdrop {
 	background: #000;
 	opacity: 0.5;
 	filter: Alpha(Opacity=50);
@@ -3537,13 +3848,23 @@ body.jqueryui .ui-dialog .ui-dialog-buttonpane button.ui-widget:active {
 	background-color: #666666;
 	border-color: #666666;
 }
+/* jQuery UI 1.9.x uses .ui-button-text span */
 body.jqueryui
 .ui-dialog
 .ui-dialog-buttonpane
 button.ui-widget
 .ui-button-text {
-	font-size: 13px;
-	padding: 12px 18px;
+	font-size: 1em;
+	padding: 0.5em 1em;
+	outline: none;
+}
+/* jQuery UI 1.13.x puts text directly in button (no .ui-button-text span) */
+body.jqueryui
+.ui-dialog
+.ui-dialog-buttonpane
+button.ui-widget:not(:has(.ui-button-text)) {
+	font-size: 1em;
+	padding: 0.5em 1em;
 	outline: none;
 }
 
@@ -3739,6 +4060,10 @@ table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(3) div.duplicate
 table tbody#otto_config_order_fieldset_orderstatus tr:nth-child(4) div.duplicate div > span{
 	top: 12px;
 }
+table tbody#obi_config_order_fieldset_orderstatus tr:nth-child(4) div.duplicate div > span{
+	top: 12px;
+}
+
 
 table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(3) div.duplicate div > span,
 table tbody#cdiscount_config_orderimport_fieldset_orderstatus tr:nth-child(3) div.duplicate div > span,
@@ -3749,8 +4074,10 @@ tbody#cdiscount_config_prepare_fieldset_prepare tr:nth-child(8) div.duplicate di
 table tbody#ebay_prepare_apply_form_fieldset_shipping tr:nth-child(5) div.duplicate div > span,
 table tbody#hood_prepare_apply_form_fieldset_shipping tr:nth-child(2) div.duplicate div > span,
 table tbody#amazon_config_orderimport_fieldset_orderstatus tr:nth-child(6) div.duplicate div > span,
-table tbody#hood_prepare_apply_form_fieldset_shipping tr:nth-child(3) div.duplicate div > span
-{
+table tbody#hood_prepare_apply_form_fieldset_shipping tr:nth-child(3) div.duplicate div > span,
+table tbody#ebay_config_orderimport_fieldset_orderstatus tr:nth-child(4) div.duplicate div > span,
+table tbody#hitmeister_config_orderimport_fieldset_orderstatus tr:nth-child(4) div.duplicate div > span,
+table tbody#priceminister_config_orderimport_fieldset_orderstatus tr:nth-child(6) div.duplicate div > span {
 	top: -7px;
 }
 
@@ -3925,6 +4252,51 @@ td.input > div:nth-child(2) > div:first-child > span:nth-child(2) table > tbody:
 	background-position: calc(100% - 13px) 15px;
 }
 
+#amazon_prepare_apply_form_field_browsenodes_ajax span.select2-selection {
+	padding-right: 50px;
+}
+
+/* The arrow above is drawn for a field of 43px, like every other input of the form. The
+   Select2 stylesheet is the unchanged library file, so its own size and caret are reset here. */
+#amazon_prepare_apply_form_fieldset_category span.select2-selection--single,
+[id$="_prepare_apply_form_field_variationmatching_ajax"]  span.select2-selection--single,
+[id$="_prepare_variations_field_variationmatching_ajax"] span.select2-selection--single {
+	height: 43px;
+	border: 1px solid #dadada;
+	border-radius: 0;
+}
+
+#amazon_prepare_apply_form_fieldset_category span.select2-selection--single .select2-selection__rendered,
+[id$="_prepare_apply_form_field_variationmatching_ajax"]  span.select2-selection--single .select2-selection__rendered,
+[id$="_prepare_variations_field_variationmatching_ajax"] span.select2-selection--single .select2-selection__rendered {
+	line-height: 41px;
+	padding-left: 13px;
+	padding-right: 50px;
+}
+
+#amazon_prepare_apply_form_fieldset_category span.select2-selection--single .select2-selection__arrow,
+[id$="_prepare_apply_form_field_variationmatching_ajax"]  span.select2-selection--single .select2-selection__arrow,
+[id$="_prepare_variations_field_variationmatching_ajax"] span.select2-selection--single .select2-selection__arrow {
+	display: none;
+}
+
+/* Select2 renders the search of a multiple select as a textarea, which must not get the
+   size of the form's text areas. The margin centres it in a field of 43px and lines its text
+   up with a single select. */
+body.magna .select2-container .select2-search--inline textarea.select2-search__field {
+	height: 20px;
+	min-height: 0;
+	margin: 11px 0 0 13px;
+	max-width: calc(100% - 13px) !important;
+}
+
+/* the remove button of a selected entry: centred, without Select2's separator line */
+body.magna .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+	border: none;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
 #ebay_config_orderimport_fieldset_orderupdate tr:nth-child(2) td.input > span:first-child,
 #ebay_config_orderimport_fieldset_orderupdate tr:nth-child(4) td.input > span:first-child {
 	width: 300px;
@@ -3952,6 +4324,31 @@ div[id^="modal-otto_prepare_variations_field"] span.select2-selection.select2-se
 	top: 17%;
 	left: 97%;
 }
+
+/* select2 multiple */
+.magna table.attributesTable .select2-container--default .select2-selection--multiple {
+	border-radius: 0;
+	border: 1px solid #dadada;
+	min-height: 43px;
+}
+
+.magna table.attributesTable .select2-container--default .select2-selection--multiple .select2-selection__choice {
+	border-radius: 0;
+	padding: 5px;
+	background-color: #f0f0f0;
+}
+/* The width is left to Select2: it spans the row while the placeholder shows and follows the
+   typed text otherwise. Forcing "auto" gives the textarea its 20 columns and wraps the placeholder. */
+.magna table.attributesTable .select2-search__field {
+	max-width: 100% !important;
+	min-width: 0 !important;
+}
+
+.magna table.attributesTable .select2-selection--multiple {
+	max-width: 100% !important;
+}
+
+
 [id^="attributeMatchedTable_amazon_prepare_variations_field"],
 [id^="attributeMatchedTable_amazon_prepare_apply_form_field"],
 [id^="attributeMatchedTable_ebay_prepare_variations_field"],
@@ -4284,14 +4681,7 @@ tbody#ricardo_config_prepare_fieldset_prepare tr:nth-child(13).js-field td.input
 		width: 100%;
 	}
 
-	table.attributesTable tbody tr.js-field td.input > div > div:first-child {
-		width: 100% !important;
-	}
-
-	td.input > div:nth-child(2) > div:first-child > span:nth-child(2)	{
-		width: 88%;
-	}
-
+	
 
 }
 td.input > div:first-child > div:first-child > span:nth-child(3) {
@@ -4344,6 +4734,17 @@ td.input > div:nth-child(2) > div:first-child > select {
 div#marketingContent #welcomeHome {
 	width: unset !important;
 	float: none !important;
+}
+
+.ml-container-inner.ml-container-sm .mltooltip {
+	display: none;
+	position: absolute;
+	background-color: #dadada;
+	color: #000;
+	padding: 5px 10px;
+	font-size: 10px;
+	white-space: nowrap;
+	z-index: 1000;
 }
 @media screen and (max-width: 1400px) {
 	.ml-plist .pagination_bar div {
@@ -4405,8 +4806,8 @@ div#marketingContent #welcomeHome {
 
 }
 @media screen and (max-width: 1220px) {
-	.mceToolbar td, .mceToolbar tr {
-		float: left !important;
+	.tox .tox-toolbar__group {
+		flex-wrap: wrap;
 	}
 }
 @media screen and (max-width: 1163px) {
@@ -4471,5 +4872,35 @@ div#marketingContent #welcomeHome {
 		flex-direction: column;
 		margin-top: 5px;
 		align-items: start;
+	}
+}
+
+
+/* Update button, highlighted while a newer plugin build is available.
+   The red hairline border carries the message on its own, so the button still
+   reads as "update available" between breaths and for anyone browsing with
+   reduced motion. The glow is deliberately slow: a fast blink reads as
+   decoration, a slow one reads as a notification. */
+div#globalButtonBox .gfxbutton.update.ml-update-available {
+	border-color: #e31a1c;
+	animation: mlUpdateAvailableGlow 4s ease-in-out infinite;
+}
+div#globalButtonBox .gfxbutton.update.ml-update-available:hover {
+	border-color: #e31a1c;
+	animation: none;
+}
+@keyframes mlUpdateAvailableGlow {
+	0%, 100% {
+		border-color: #eda9aa;
+		box-shadow: 0 0 0 0 rgba(227, 26, 28, 0);
+	}
+	50% {
+		border-color: #e31a1c;
+		box-shadow: 0 0 10px 2px rgba(227, 26, 28, 0.32);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	div#globalButtonBox .gfxbutton.update.ml-update-available {
+		animation: none;
 	}
 }

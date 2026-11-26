@@ -4,13 +4,17 @@
 #ebay_prepare_match_form table.ebayPrice tr.buynow div.optional>div,  #ebay_prepare_apply_form table.ebayPrice tr.buynow div.optional>div{display:inline;float:right}
 #ebay_prepare_match_form table.ebayPrice tr.buynow div.optional>span, #ebay_prepare_apply_form table.ebayPrice tr.buynow div.optional>span{display:inline;float:left;width:150px;margin-right:1em}
 
-#ebay_prepare_match_form #noteVariationsEnabled>div,  #ebay_prepare_apply_form #noteVariationsEnabled>div{margin:6px 0 0 11px;width:605px;padding:12px 19px;}
+#ebay_prepare_match_form #noteVariationsEnabled > div, #ebay_prepare_apply_form #noteVariationsEnabled > div {
+	margin: 6px 0 0 11px;
+	padding: 12px 19px;
+}
+
 #ebay_prepare_match_form .ebay-shipping, #ebay_prepare_apply_form .ebay-shipping{display:table;width:100%;}
 #ebay_prepare_match_form .ebay-shipping>* , #ebay_prepare_apply_form .ebay-shipping>*{display:table-row;}
 #ebay_prepare_match_form .ebay-shipping>*>*,#ebay_prepare_apply_form .ebay-shipping>*>*{display:table-cell;}
 #ebay_prepare_match_form .ebay-shipping>*>*.text,#ebay_prepare_apply_form .ebay-shipping>*>*.text{padding-left:2em;padding-right:1em;text-align: right}
 #ebay_prepare_match_form .shipping .profile,#ebay_prepare_apply_form .shipping .profile{padding:.5em;}
-#ebay_prepare_match_form .shipping .profile,#ebay_prepare_apply_form .shipping .profile div {display: inline-block; margin-top: 5px;}
+#ebay_prepare_match_form .shipping .profile,#ebay_prepare_apply_form .shipping .profile div { margin-top: 5px;}
 
 #ebay_prepare_match_form .ml-ebay-category-notification .successBox,#ebay_prepare_apply_form .ml-ebay-category-notification .successBox,
 #ebay_prepare_match_form .ml-ebay-category-notification .successBoxBlue,#ebay_prepare_apply_form .ml-ebay-category-notification .successBoxBlue,

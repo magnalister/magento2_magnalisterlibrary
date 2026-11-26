@@ -25,6 +25,7 @@ MLI18n::gi()->hood_config_account_sync = 'Synchronisation';
 MLI18n::gi()->hood_config_account_orderimport = 'Bestellimport';
 MLI18n::gi()->hood_config_account_emailtemplate = 'Promotion-E-Mail Template';
 MLI18n::gi()->hood_config_account_producttemplate = 'Produkt Template';
+MLI18n::gi()->hood_config_carrier_option_group_shopfreetextfield_option_carrier = 'Zusatzfelder';
 
 MLI18n::gi()->hood_configform_prepare_hitcounter_values = array(
     'NoHitCounter' => 'keiner',
@@ -66,7 +67,7 @@ MLI18n::gi()->hood_configform_prepare_dispatchtimemax_values = array(
     '30' => '30 Tage',
 );
 MLI18n::gi()->hood_configform_price_chinese_quantityinfo = 'Bei Steigerungsauktionen kann die St&uuml;ckzahl nur genau 1 betragen.';
-MLI18n::gi()->hood_configform_account_sitenotselected = 'Bitte erst Hood.de-Site w&auml;hlen';
+MLI18n::gi()->hood_configform_account_sitenotselected = 'Bitte erst Hood-Site w&auml;hlen';
 MLI18n::gi()->hood_configform_orderstatus_sync_values = array(
     'auto' => '{#i18n:hood_config_general_autosync#}',
     'no' => '{#i18n:hood_config_general_nosync#}',
@@ -95,7 +96,7 @@ MLI18n::gi()->hood_configform_orderimport_payment_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Vom Marktplatz übernehmen',
+        'title' => 'Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -105,7 +106,7 @@ MLI18n::gi()->hood_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Vom Marktplatz übernehmen',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -182,33 +183,33 @@ MLI18n::gi()->add('hood_config_account', array(
         ),
         
         'mpusername' => array(
-            'label' => 'Hood.de-Mitgliedsname',
-            'help' => 'Bitte hier den Hood.de-Usernamen eintragen',
+            'label' => 'Hood-Mitgliedsname',
+            'help' => 'Bitte hier den Hood-Usernamen eintragen',
             'hint' => '',
         ),
         'mppassword' => array(
-            'label' => 'Hood.de-Passwort',
-            'help' => 'Bitte hier das Hood.de-Passwort eintragen',
+            'label' => 'Hood-Passwort',
+            'help' => 'Bitte hier das Hood-Passwort eintragen',
         ),
              'apikey' => array(
-            'label' => 'Hood.de-API Passwort',
-            'help' => '',
+            'label' => 'Hood-API Passwort',
+            'help' => 'Bitte hier das Hood-Passwort eintragen',
         ),
         
         'token' => array(
-            'label' => 'Hood.de-Token',
-            'help' => 'Um einen neuen Hood.de-Token zu beantragen, klicken Sie bitte auf den Button.<br>
-                                Sollte kein Fenster zu Hood.de aufgehen, wenn Sie auf den Button klicken, haben Sie einen Pop-Up Blocker aktiv.<br><br>
-                                    Der Token ist notwendig, um &uuml;ber elektronische	Schnittstellen wie den magnalister Artikel auf Hood.de einzustellen und zu verwalten.<br>
-                                    Folgen Sie von da an den Anweisungen auf der Hood.de Seite, um den Token zu beantragen und Ihren Online-Shop &uuml;ber magnalister mit Hood.de zu verbinden.',
+            'label' => 'Hood-Token',
+            'help' => 'Um einen neuen Hood-Token zu beantragen, klicken Sie bitte auf den Button.<br>
+                                Sollte kein Fenster zu Hood aufgehen, wenn Sie auf den Button klicken, haben Sie einen Pop-Up Blocker aktiv.<br><br>
+                                    Der Token ist notwendig, um &uuml;ber elektronische	Schnittstellen wie den magnalister Artikel auf Hood einzustellen und zu verwalten.<br>
+                                    Folgen Sie von da an den Anweisungen auf der Hood Seite, um den Token zu beantragen und Ihren Online-Shop &uuml;ber magnalister mit Hood zu verbinden.',
         ),
         'site' => array(
-            'label' => 'Hood.de Site',
-            'help' => 'Hood.de-L&auml;nderseite, auf der gelistet wird',
+            'label' => 'Hood Site',
+            'help' => 'Hood-L&auml;nderseite, auf der gelistet wird',
         ),
         'currency' => array(
             'label' => 'W&auml;hrung',
-            'help' => 'Die W&auml;hrung, in der Artikel auf Hood.de gelistet werden. Bitte w&auml;hlen Sie eine W&auml;hrung passend zur Hood.de-L&auml;nderseite',
+            'help' => 'Die W&auml;hrung, in der Artikel auf Hood gelistet werden. Bitte w&auml;hlen Sie eine W&auml;hrung passend zur Hood-L&auml;nderseite',
         ),
     ),
 ), false);
@@ -219,7 +220,7 @@ MLI18n::gi()->add('hood_config_prepare', array(
         'prepare' => 'Artikelvorbereitung',
         'location' => array(
             'title' => 'Standort',
-            'info' => 'Geben Sie bitte hier den Standort Ihres Shops ein. Dieser ist dann als Verk&auml;uferadresse auf der Artikelseite bei Hood.de sichtbar. '
+            'info' => 'Geben Sie bitte hier den Standort Ihres Shops ein. Dieser ist dann als Verk&auml;uferadresse auf der Artikelseite bei Hood sichtbar. '
         ),
         'pictures' => 'Einstellungen f&uuml;r Bilder',
         'payment' => '<b>Einstellungen f&uuml;r Zahlungsarten</b>',
@@ -232,7 +233,7 @@ MLI18n::gi()->add('hood_config_prepare', array(
     'field' => array(
         'postalcode' => array(
             'label' => 'PLZ',
-            'help' => 'Geben Sie bitte hier den Standort Ihres Shops ein. Dieser ist dann als Verk&auml;uferadresse auf der Artikelseite bei Hood.de sichtbar. '
+            'help' => 'Geben Sie bitte hier den Standort Ihres Shops ein. Dieser ist dann als Verk&auml;uferadresse auf der Artikelseite bei Hood sichtbar. '
         ),
         'location' => array(
             'label' => 'Ort',
@@ -242,7 +243,7 @@ MLI18n::gi()->add('hood_config_prepare', array(
         ),
         'mwst' => array(
             'label' => 'Mehrwertsteuer-Fallback',
-            'help' => 'H&ouml;he der Mehrwertsteuer, die bei Hood.de ausgewiesen wird, falls nicht am Artikel hinterlegt. Werte ungleich 0 nur erlaubt, wenn Sie ein gewerbliches Konto bei Hood.de haben.',
+            'help' => 'H&ouml;he der Mehrwertsteuer, die bei Hood ausgewiesen wird, falls nicht am Artikel hinterlegt. Werte ungleich 0 nur erlaubt, wenn Sie ein gewerbliches Konto bei Hood haben.',
             'hint' => '&nbsp;Steuersatz f&uuml;r gewerbliche H&auml;ndler in %',
         ),
         'forcefallback' => array(
@@ -251,25 +252,25 @@ MLI18n::gi()->add('hood_config_prepare', array(
         ),
         'conditiontype' => array(
             'label' => 'Artikelzustand',
-            'help' => 'Voreinstellung f&uuml den Artikelzustand (f&uuml;r Hood.de-Kategorien wo dieser angegeben werden kann oder mu&szlig;). Nicht alle Werte sind f&uuml;r jede Kategorie zul&auml;ssig, ggf. mu&szlig; nach der Wahl der Kategorie der Zustand noch mal korrigiert werden.',
+            'help' => 'Voreinstellung f&uuml;r den Artikelzustand (f&uuml;r Hood-Kategorien wo dieser angegeben werden kann oder mu&szlig;). Nicht alle Werte sind f&uuml;r jede Kategorie zul&auml;ssig, ggf. mu&szlig; nach der Wahl der Kategorie der Zustand noch mal korrigiert werden.',
         ),
         'lang' => array(
             'label' => 'Sprache',
             'help' => 'Sprache f&uuml;r Ihre Artikelnamen und Beschreibungen. Ihr Shop erm&ouml;glicht es, 
-					Namen und Beschreibungen in mehreren Sprachen zu hinterlegen. F&uuml;r Hood.de-Artikelnamen und Beschreibungen mu&szlig; eine davon ausgew&auml;lt werden.
-					In derselben Sprache kommen auch etwaige Fehlermeldungen von Hood.de.',
+					Namen und Beschreibungen in mehreren Sprachen zu hinterlegen. F&uuml;r Hood-Artikelnamen und Beschreibungen mu&szlig; eine davon ausgew&auml;lt werden.
+					In derselben Sprache kommen auch etwaige Fehlermeldungen von Hood.',
         ),
          'shippingtime.min' => array(
             'label' => 'Lieferzeit in Tagen (min)',
-            'help'  => 'Tragen Sie hier die k&uuml;rzeste Lieferzeit ein (als Zahl). Verwenden Sie 0, wenn Sie am gleichen Tag liefern. Wenn Sie hier keine Zahl eintragen, wird der in Ihrem Hood.de Konto hinterlegte Wert verwendet.'
+            'help'  => 'Tragen Sie hier die k&uuml;rzeste Lieferzeit ein (als Zahl). Verwenden Sie 0, wenn Sie am gleichen Tag liefern. Wenn Sie hier keine Zahl eintragen, wird der in Ihrem Hood Konto hinterlegte Wert verwendet.'
         ),
          'shippingtime.max' => array(
             'label' => 'Lieferzeit in Tagen (max)',
-            'help'  => 'Tragen Sie hier die l&auml;ngste Lieferzeit ein (als Zahl). Verwenden Sie 0, wenn Sie am gleichen Tag liefern. Wenn Sie hier keine Zahl eintragen, wird der in Ihrem Hood.de Konto hinterlegte Wert verwendet.'
+            'help'  => 'Tragen Sie hier die l&auml;ngste Lieferzeit ein (als Zahl). Verwenden Sie 0, wenn Sie am gleichen Tag liefern. Wenn Sie hier keine Zahl eintragen, wird der in Ihrem Hood Konto hinterlegte Wert verwendet.'
         ),
         'dispatchtimemax' => array(
             'label' => 'Zeit bis Versand',
-            'help' => 'Maximale Dauer die Sie brauchen, bis Sie den Artikel versenden. Der Wert wird bei Hood.de angezeigt.',
+            'help' => 'Maximale Dauer die Sie brauchen, bis Sie den Artikel versenden. Der Wert wird bei Hood angezeigt.',
         ),
         'topten' => array(
             'label' => 'Kategorie-Schnellauswahl',
@@ -278,8 +279,8 @@ MLI18n::gi()->add('hood_config_prepare', array(
         'variationdimensionforpictures' => array(
             'label' => 'Bilderpaket Varianten-Ebene',
             'help' => '
-                Sollten Sie Variantenbilder an Ihren Artikel gepflegt haben, werden diese mit Aktivierung von "Bilderpaket" zu Hood.de übermittelt.<br>
-                Hierbei läßt Hood.de nur eine zu verwendende Varianten-Ebene zu (wählen Sie z. B. "Farbe", so zeigt Hood.de jeweils ein anderes Bild an, wenn der Käufer eine andere Farbe auswählt).<br>
+                Sollten Sie Variantenbilder an Ihren Artikel gepflegt haben, werden diese mit Aktivierung von "Bilderpaket" zu Hood übermittelt.<br>
+                Hierbei läßt Hood nur eine zu verwendende Varianten-Ebene zu (wählen Sie z. B. "Farbe", so zeigt Hood jeweils ein anderes Bild an, wenn der Käufer eine andere Farbe auswählt).<br>
                 Sie können in der Produkt-Vorbereitung jederzeit den hier hinterlegten Standard-Wert für die getroffene Auswahl individuell abändern.<br><br>
                 Nachträgliche Änderungen bedürfen einer Anpassung der Vorbereitung und eine erneute Übermittlung der betroffenen Produkte.
             ',
@@ -287,11 +288,11 @@ MLI18n::gi()->add('hood_config_prepare', array(
      
         'paymentmethods' => array(
             'label' => 'Zahlungsart',
-            'help' => 'Voreinstellung f&uuml;r Zahlungsarten (Mehrfach-Auswahl mit Strg+Klick). Auswahl nach Vorgabe von Hood.de.',
+            'help' => 'Voreinstellung f&uuml;r Zahlungsarten (Mehrfach-Auswahl mit Strg+Klick). Auswahl nach Vorgabe von Hood.',
         ),
         'paypal.address' => array(
             'label' => 'PayPal E-Mail-Adresse',
-            'help' => 'E-Mail-Adresse, die Sie bei Hood.de f&uuml;r PayPal-Zahlungen angegeben haben. Pflicht, wenn Sie Hood.de-Store-Artikel hochladen.'
+            'help' => 'E-Mail-Adresse, die Sie bei Hood f&uuml;r PayPal-Zahlungen angegeben haben. Pflicht, wenn Sie Hood-Store-Artikel hochladen.'
         ),
         'paymentinstructions' => array(
             'label' => 'Weitere Angaben zur Kaufabwicklung',
@@ -347,24 +348,24 @@ MLI18n::gi()->add('hood_config_prepare', array(
             'label' => 'Rahmenbedingungen: Rücknahme',
             'help' => '
                 <b>Auswahl des Rahmenbedingungen-Profils für Rücknahme</b><br /><br />
-                Sie verwenden die Funktion "Rahmenbedingungen für Ihre Angebote" auf Hood.de. Das bedeutet, dass Zahlungs-, Versand-, und Rücknahmeoptionen nicht mehr einzeln gewählt werden können, sondern von den Angaben im jeweiligen Profil auf Hood.de bestimmt werden.<br /><br />
+                Sie verwenden die Funktion "Rahmenbedingungen für Ihre Angebote" auf Hood. Das bedeutet, dass Zahlungs-, Versand-, und Rücknahmeoptionen nicht mehr einzeln gewählt werden können, sondern von den Angaben im jeweiligen Profil auf Hood bestimmt werden.<br /><br />
                 Bitte wählen Sie hier das bevorzugte Profil für die Rücknahmebedingungen.
             ',
             'help_subfields' => '
                 <b>Hinweis</b>:<br />
-                Dieses Feld ist nicht editierbar, da Sie die Hood.de Rahmenbedingungen nutzen. Bitte verwenden Sie das Auswahlfeld
+                Dieses Feld ist nicht editierbar, da Sie die Hood Rahmenbedingungen nutzen. Bitte verwenden Sie das Auswahlfeld
                 <b>Rahmenbedingungen: Rücknahme</b> um das Profil für die Rücknahmebedingungen festzulegen.
             '
         ),  
         'usevariations' => array(
             'label' => 'Varianten',
-            'help' => 'Funktion aktiviert: Produkte, die in mehreren Varianten (wie Gr&ouml;&szlig;e oder Farbe) im Shop vorhanden sind, werden auch so an Hood.de &uuml;bermittelt.<br /><br /> Die Einstellung "St&uuml;ckzahl" wird dann auf jede einzelne Variante angewendet.<br /><br /><b>Beispiel:</b> Sie haben einen Artikel 8 mal in blau, 5 mal in gr&uuml;n und 2 mal in schwarz, unter St&uuml;ckzahl "Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld", und den Wert 2 in dem Feld. Der Artikel wird dann 6 mal in blau und 3 mal in gr&uuml;n &uuml;bermittelt.<br /><br /><b>Hinweis:</b> Es kommt vor, da&szlig; etwas das Sie als Variante verwenden (z.B. Gr&ouml;&szlig;e oder Farbe) ebenfalls in der Attribut-Auswahl f&uuml;r die Kategorie erscheint. In dem Fall wird Ihre Variante verwendet, und nicht der Attributwert.',
+            'help' => 'Funktion aktiviert: Produkte, die in mehreren Varianten (wie Gr&ouml;&szlig;e oder Farbe) im Shop vorhanden sind, werden auch so an Hood &uuml;bermittelt.<br /><br /> Die Einstellung "St&uuml;ckzahl" wird dann auf jede einzelne Variante angewendet.<br /><br /><b>Beispiel:</b> Sie haben einen Artikel 8 mal in blau, 5 mal in gr&uuml;n und 2 mal in schwarz, unter St&uuml;ckzahl "Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld", und den Wert 2 in dem Feld. Der Artikel wird dann 6 mal in blau und 3 mal in gr&uuml;n &uuml;bermittelt.<br /><br /><b>Hinweis:</b> Es kommt vor, da&szlig; etwas das Sie als Variante verwenden (z.B. Gr&ouml;&szlig;e oder Farbe) ebenfalls in der Attribut-Auswahl f&uuml;r die Kategorie erscheint. In dem Fall wird Ihre Variante verwendet, und nicht der Attributwert.',
             'valuehint' => 'Varianten &uuml;bermitteln'
         ),
         'useprefilledinfo' => array(
             'label' => 'Produktinfos',
-            'help' => 'Funktion aktiviert: Falls es im Hood.de Katalog zu dem Produkt Detail-Informationen gibt, werden diese auf der Produktseite angezeigt. Dazu muß aber auch die EAN &uuml;bergeben werden.',
-            'valuehint' => 'Hood.de Produktinfos anzeigen',
+            'help' => 'Funktion aktiviert: Falls es im Hood Katalog zu dem Produkt Detail-Informationen gibt, werden diese auf der Produktseite angezeigt. Dazu muß aber auch die EAN &uuml;bergeben werden.',
+            'valuehint' => 'Hood Produktinfos anzeigen',
         ),
         'privatelisting' => array(
             'label' => 'Privat-Listings',
@@ -373,7 +374,7 @@ MLI18n::gi()->add('hood_config_prepare', array(
         ),
         'hitcounter' => array(
             'label' => 'Besucherz&auml;hler',
-            'help' => 'Voreinstellung f&uuml den Besucherz&auml;hler f&uuml;r die Listings.',
+            'help' => 'Voreinstellung f&uuml;r den Besucherz&auml;hler f&uuml;r die Listings.',
         ),
         'restrictedtobusiness' => array(
             'label' => 'Nur Gesch&auml;ftskunden',
@@ -392,23 +393,23 @@ Die Quelldateien werden aus dem Bildordner {#setting:sSourceImagePath#} verarbei
             'label' => 'Bilderpaket',
             'help' => '
                 <b>Bilderpaket</b><br><br>
-				Durch Aktivieren der Funktion "Bilderpaket" können Sie in der Artikelansicht auf Hood.de zusätzlich dem Hauptbild oben links bis zu 12 weitere Bilder anzeigen lassen. Der Käufer kann sich die Bilder größer anzeigen lassen ("XXL-Foto") sowie Ausschnitte zoomen ("Zoom-Funktion"). Besondere Einstellungen in Ihrem Hood.de-Konto sind nicht notwendig.<br><br>
+				Durch Aktivieren der Funktion "Bilderpaket" können Sie in der Artikelansicht auf Hood zusätzlich dem Hauptbild oben links bis zu 12 weitere Bilder anzeigen lassen. Der Käufer kann sich die Bilder größer anzeigen lassen ("XXL-Foto") sowie Ausschnitte zoomen ("Zoom-Funktion"). Besondere Einstellungen in Ihrem Hood-Konto sind nicht notwendig.<br><br>
 				<b>Variantenbilder</b><br><br>
-				Sollten Sie in Ihrem Web-Shop Variantenbilder gepflegt haben, werden diese entsprechend übermittelt (bis zu 12 Bilder pro Variante) und unter dem Hauptbild auf Hood.de angezeigt.<br><br>
+				Sollten Sie in Ihrem Web-Shop Variantenbilder gepflegt haben, werden diese entsprechend übermittelt (bis zu 12 Bilder pro Variante) und unter dem Hauptbild auf Hood angezeigt.<br><br>
 				<b>Hinweis</b><br><br>
 				magnalister verarbeitet die Basisdaten Ihres Web-Shops. Sollte Ihr Shop-System keine Variantenbilder unterstützen, ist diese Funktion somit auch über magnalister nicht verfügbar.<br><br>
 				<b>XXL-Foto und "Zoom" Funktion</b><br><br>
 				Um die Features "XXL-Bilder" und "Zoom" nutzen zu können, verwenden Sie bitte möglichst große Bilder. Wenn ein Bild zu klein ist (weniger als <b>1000px</b> auf der längsten Seite), wird es zwar hochgeladen, aber im Fehlerlog erscheint eine Warnung.<br><br>
 				<b>Bildübertragung im https-Protokoll (sichere Bild-URLs)</b><br><br>
-				Ohne das Bilderpaket gestattet Hood.de keine Verlinkungen Ihrer Bilder auf gesicherte URLs (https://...). Mit Aktivierung wird der Hood.de Picture Service verwendet, bei dem https-Adressen erlaubt sind.<br><br>
+				Ohne das Bilderpaket gestattet Hood keine Verlinkungen Ihrer Bilder auf gesicherte URLs (https://...). Mit Aktivierung wird der Hood Picture Service verwendet, bei dem https-Adressen erlaubt sind.<br><br>
 				<b>Verarbeitungsdauer</b><br><br>
-				Mit Aktivierung der Funktion werden die Bilder beim Hochladen zuerst durch Hood.de verarbeitet und auf den Hood.de Servern gespeichert, bevor die restlichen Produktdaten übermittelt werden. Je nach Bildgröße werden dafür 2-5 Sekunden pro Bild benötigt.<br><br>
-				Um die Verarbeitungsdauer auf Shop-Seite zu verkürzen, werden die übermittelten Daten über die magnalister-Server zwischengepuffert. Etwaiges Fehler-Feedback von Hood.de kann erst nach der endgültigen Übergabe an Hood.de angezeigt werden und ist im Fehlerlog zu finden.<br><br>
+				Mit Aktivierung der Funktion werden die Bilder beim Hochladen zuerst durch Hood verarbeitet und auf den Hood Servern gespeichert, bevor die restlichen Produktdaten übermittelt werden. Je nach Bildgröße werden dafür 2-5 Sekunden pro Bild benötigt.<br><br>
+				Um die Verarbeitungsdauer auf Shop-Seite zu verkürzen, werden die übermittelten Daten über die magnalister-Server zwischengepuffert. Etwaiges Fehler-Feedback von Hood kann erst nach der endgültigen Übergabe an Hood angezeigt werden und ist im Fehlerlog zu finden.<br><br>
 				<b>Wann werden im Web-Shop geänderte Bilder aktualisiert?</b><br><br>
-				Wenn Sie das Hood.de Bilderpaket ausgewählt haben, werden geänderte Bilder beim Hochladen immer aktualisiert.<br>
-				Ohne Bilderpaket verlangt Hood.de zum Aktualisieren die Änderung des Bildpfads oder Bildnamen.<br><br>
-				<b>Internationale Hood.de-Accounts</b><br><br>
-				Je nach Land können die Features seitens Hood.de geringfügig abweichen, ggf kann deren Nutzung auch Kosten verursachen. Informieren Sie sich bitte bei Hood.de direkt, sollten Sie einen Hood.de Account nutzen, der nicht in der Region der DACH-Länder liegt.
+				Wenn Sie das Hood Bilderpaket ausgewählt haben, werden geänderte Bilder beim Hochladen immer aktualisiert.<br>
+				Ohne Bilderpaket verlangt Hood zum Aktualisieren die Änderung des Bildpfads oder Bildnamen.<br><br>
+				<b>Internationale Hood-Accounts</b><br><br>
+				Je nach Land können die Features seitens Hood geringfügig abweichen, ggf kann deren Nutzung auch Kosten verursachen. Informieren Sie sich bitte bei Hood direkt, sollten Sie einen Hood Account nutzen, der nicht in der Region der DACH-Länder liegt.
             ',
             'valuehint' => 'Bilderpaket aktiv',
         ),
@@ -422,24 +423,37 @@ Die Quelldateien werden aus dem Bildordner {#setting:sSourceImagePath#} verarbei
             'Um &Uuml;berverk&auml;ufe zu vermeiden, k&ouml;nnen Sie den Wert<br/>' .
             '"Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld" aktivieren.<br/>' .
             '<br/>' .
-            '<strong>Beispiel:</strong> Wert auf "2" setzen. Ergibt &#8594; Shoplager: 10 &#8594; Hood.de-Lager: 8<br/>' .
+            '<strong>Beispiel:</strong> Wert auf "2" setzen. Ergibt &#8594; Shoplager: 10 &#8594; Hood-Lager: 8<br/>' .
             '<br/>' .
             '<strong>Hinweis:</strong> Wenn Sie Angebote zu Artikeln, die im Shop inaktiv gesetzt werden,<br/>' .
-            'unabh&auml;ngig der verwendeten Lagermengen auch auf Hood.de beenden wollen, gehen Sie bitte wie folgt vor:<br/>' .
+            'unabh&auml;ngig der verwendeten Lagermengen auch auf Hood beenden wollen, gehen Sie bitte wie folgt vor:<br/>' .
             '<ul>' .
-            '<li>Synchronisation des Inventars" > "Lagerver&auml;nderung Shop" auf "automatische Synchronisation per CronJob" einstellen</li>' .
+            '<li>"Synchronisation" > "Synchronisation des Inventars" > "Lagerver&auml;nderung Shop" auf "automatische Synchronisation per CronJob" einstellen</li>' .
             '<li>"Globale Konfiguration" > "Produktstatus" > "Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt" aktivieren</li>' .
             '</ul>',
         ),
         'maxquantity' => array(
             'label' => 'St&uuml;ckzahl-Begrenzung',
-            'help' => 'Hier k&ouml;nnen Sie die St&uuml;ckzahlen der auf Hood.de eingestellten Artikel begrenzen.<br /><br />' .
-            '<strong>Beispiel:</strong> Sie stellen bei "St&uuml;ckzahl" ein "Shop-Lagerbestand &uuml;bernehmen", und tragen hier 20 ein. Dann werden beim Hochladen so viel St&uuml;ck eingestellt wie im Shop vorhanden, aber nicht mehr als 20. Die Lagersynchronisierung (wenn aktiviert) gleicht die Hood.de-St&uuml;ckzahl an den Shopbestand an, solange der Shopbestand unter 20 St&uuml;ck ist. Wenn im Shop mehr als 20 St&uuml;ck auf Lager sind, wird die Hood.de-St&uuml;ckzahl auf 20 gesetzt.<br /><br />' .
+            'help' => 'Hier k&ouml;nnen Sie die St&uuml;ckzahlen der auf Hood eingestellten Artikel begrenzen.<br /><br />' .
+            '<strong>Beispiel:</strong> Sie stellen bei "St&uuml;ckzahl" ein "Shop-Lagerbestand &uuml;bernehmen", und tragen hier 20 ein. Dann werden beim Hochladen so viel St&uuml;ck eingestellt wie im Shop vorhanden, aber nicht mehr als 20. Die Lagersynchronisierung (wenn aktiviert) gleicht die Hood-St&uuml;ckzahl an den Shopbestand an, solange der Shopbestand unter 20 St&uuml;ck ist. Wenn im Shop mehr als 20 St&uuml;ck auf Lager sind, wird die Hood-St&uuml;ckzahl auf 20 gesetzt.<br /><br />' .
             'Lassen Sie dieses Feld leer oder tragen Sie 0 ein, wenn Sie keine Begrenzung w&uuml;nschen.<br /><br />' .
             '<strong>Hinweis:</strong> Wenn die "St&uuml;ckzahl"-Einstellung "Pauschal (aus rechtem Feld)" ist, hat die Begrenzung keine Wirkung.',
         ),
         'chinese.quantity' => array(
             'label' => 'St&uuml;ckzahl',
+            'help' => 'Geben Sie hier an, wie viel Lagermenge eines Artikels auf dem Marktplatz verf&uuml;gbar sein soll.<br/>' .
+                '<br/>' .
+                'Um &Uuml;berverk&auml;ufe zu vermeiden, k&ouml;nnen Sie den Wert<br/>' .
+                '"Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld" aktivieren.<br/>' .
+                '<br/>' .
+                '<strong>Beispiel:</strong> Wert auf "2" setzen. Ergibt &#8594; Shoplager: 10 &#8594; Hood-Lager: 8<br/>' .
+                '<br/>' .
+                '<strong>Hinweis:</strong> Wenn Sie Angebote zu Artikeln, die im Shop inaktiv gesetzt werden,<br/>' .
+                'unabh&auml;ngig der verwendeten Lagermengen auch auf Hood beenden wollen, gehen Sie bitte wie folgt vor:<br/>' .
+                '<ul>' .
+                '<li>"Synchronisation" > "Synchronisation des Inventars" > "Lagerver&auml;nderung Shop" auf "automatische Synchronisation per CronJob" einstellen</li>' .
+                '<li>"Globale Konfiguration" > "Produktstatus" > "Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt" aktivieren</li>' .
+                '</ul>',
         ),
         'fixed.duration' => array(
             'label' => 'Dauer des Listings',
@@ -476,7 +490,7 @@ MLI18n::gi()->add('hood_config_price', array(
             'label' => 'Nachkommastelle',
             'hint' => 'Nachkommastelle',
             'help' => '
-                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood.de als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
+                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
                 <strong>Beispiel:</strong> <br />
                 Wert im Textfeld: 99 <br />
                 Preis-Ursprung: 5.58 <br />
@@ -487,7 +501,7 @@ MLI18n::gi()->add('hood_config_price', array(
             '
         ),
         'fixed.priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
             'help' => '{#i18n:configform_price_field_priceoptions_help#}',
             'hint' => '',
         ),
@@ -515,7 +529,7 @@ MLI18n::gi()->add('hood_config_price', array(
             'label' => 'Nachkommastelle',
             'hint' => 'Nachkommastelle',
             'help' => '
-                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood.de als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
+                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
                 <strong>Beispiel:</strong> <br />
                 Wert im Textfeld: 99 <br />
                 Preis-Ursprung: 5.58 <br />
@@ -526,7 +540,7 @@ MLI18n::gi()->add('hood_config_price', array(
             '
         ),
         'chinese.priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
             'help' => '{#i18n:configform_price_field_priceoptions_help#}',
             'hint' => '',
         ),
@@ -537,7 +551,7 @@ MLI18n::gi()->add('hood_config_price', array(
         'chinese.buyitnow.price' => array(
             'label' => 'Sofortkauf-Preis',
             'help' => 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen.<br/>
-						Der Sofort-Kaufen Preis muss mindestens 40&#37; h&ouml;her sein, als der Startpreis.',
+						Der Sofortkaufen-Preis muss mindestens 40&#37; h&ouml;her sein, als der Startpreis.',
         ),
         'chinese.buyitnow.price.addkind' => array(
             'label' => '',
@@ -551,7 +565,7 @@ MLI18n::gi()->add('hood_config_price', array(
             'label' => 'Nachkommastelle',
             'hint' => 'Nachkommastelle',
             'help' => '
-                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood.de als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
+                Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu Hood als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
                 <strong>Beispiel:</strong> <br />
                 Wert im Textfeld: 99 <br />
                 Preis-Ursprung: 5.58 <br />
@@ -598,7 +612,7 @@ MLI18n::gi()->add('hood_config_sync', array(
         'syncchinese' => '<b>Einstellungen f&uuml;r Steigerungsauktionen</b>',
         'sync' => array(
             'title' => 'Synchronisation des Inventars',
-            'info' => 'Legt fest, welche Produkteigenschaften des Produktes in diesem Shop ebenfalls bei Hood.de automatisch aktualisiert werden sollen.<br /><br /><b>Einstellungen f&uuml;r Festpreis-Listings</b>',
+            'info' => 'Legt fest, welche Produkteigenschaften des Produktes in diesem Shop ebenfalls bei Hood automatisch aktualisiert werden sollen.<br /><br /><b>Einstellungen f&uuml;r Festpreis-Listings</b>',
         ),
         'stocksync' => array(
             'title' => 'Hood zu Shop Synchronisation',
@@ -608,21 +622,21 @@ MLI18n::gi()->add('hood_config_sync', array(
     'field' => array(
         'synczerostock' => array(
             'label' => 'Nullbest&auml;nde synchronisieren',
-            'help' => 'Ausverkaufte Angebote werden bei Hood.de normalerweise beendet. Durch das Neueinstellen und Vergabe einer neuen Hood.de Angebotsnummer geht dann Ihr Produkt-Ranking verloren.
+            'help' => 'Ausverkaufte Angebote werden bei Hood normalerweise beendet. Durch das Neueinstellen und Vergabe einer neuen Hood Angebotsnummer geht dann Ihr Produkt-Ranking verloren.
 <br /><br />
-Damit Ihre ausverkauften Artikel auf Hood.de automatisch beendet und nach Lagerauff&uuml;llung erneut angeboten werden, ohne dass Ihr Produkt-Ranking verloren geht, unterst&uuml;tzt magnalister mit diesem Feature die Hood.de Option „Nicht mehr vorr&auml;tig“ f&uuml;r „G&uuml;ltig bis auf Widerruf“-Angebote.
+Damit Ihre ausverkauften Artikel auf Hood automatisch beendet und nach Lagerauff&uuml;llung erneut angeboten werden, ohne dass Ihr Produkt-Ranking verloren geht, unterst&uuml;tzt magnalister mit diesem Feature die Hood Option „Nicht mehr vorr&auml;tig“ f&uuml;r „G&uuml;ltig bis auf Widerruf“-Angebote.
 <br /><br />
-Aktivieren Sie zus&auml;tzlich zu dieser Funktion bitte direkt in Ihrem Hood.de.de-Account die Option „Nicht mehr vorr&auml;tig“ in "Mein Hood.de" > "Verk&auml;ufereinstellungen".
+Aktivieren Sie zus&auml;tzlich zu dieser Funktion bitte direkt in Ihrem Hood-Account die Option „Nicht mehr vorr&auml;tig“ in "Mein Hood" > "Verk&auml;ufereinstellungen".
 <br /><br />
 Beachten Sie, dass die Funktion nur f&uuml;r "G&uuml;ltig bis auf Widerruf“-Angebote" Auswirkungen hat.
 <br /><br />
-Lesen Sie weitere Hinweise zum dem Thema auf den Hood.de Hilfeseiten (Suchbegriff “Nicht mehr vorr&auml;tig”).
+Lesen Sie weitere Hinweise zum dem Thema auf den Hood Hilfeseiten (Suchbegriff “Nicht mehr vorr&auml;tig”).
 ',
             'valuehint' => 'Nullbest&auml;nde synchronisieren aktiv',
         ),
         'syncrelisting' => array(
             'label' => 'Auto-Relisting',
-            'help' => 'Mit Aktivierung dieser Funktion werden Ihre Artikel auf Hood.de vollautomatisch wieder eingestellt, wenn:
+            'help' => 'Mit Aktivierung dieser Funktion werden Ihre Artikel auf Hood vollautomatisch wieder eingestellt, wenn:
 <ul>
 <li>Ihr Angebot endet, ohne dass ein Gebot vorliegt</li>
 <li>Sie die Transaktion abbrechen</li>
@@ -631,29 +645,29 @@ Lesen Sie weitere Hinweise zum dem Thema auf den Hood.de Hilfeseiten (Suchbegrif
 <li>der K&auml;ufer den Artikel nicht bezahlt hat.</li>
 </ul>
 
-Beachten Sie, dass Hood.de maximal 2 Re-Listings zul&auml;sst. 
+Beachten Sie, dass Hood maximal 2 Re-Listings zul&auml;sst. 
 <br />
-Lesen Sie weitere Hinweise zum dem Thema auf den Hood.de Hilfeseiten (Suchbegriff “Artikel wiedereinstellen”).
+Lesen Sie weitere Hinweise zum dem Thema auf den Hood Hilfeseiten (Suchbegriff “Artikel wiedereinstellen”).
 ',
             'valuehint' => 'Auto-Relisting aktiv',
         ),
         'syncproperties' => array(
             'label' => 'EAN, MPN & Hersteller Synchronisation',
-            'help' => '<p>Hood.de verlangt in vielen Kategorien f&uuml;r Ihre Artikel die Produktkennzeichnung durch EAN*, MPN (Herstellerartikelnummer) und den Hersteller (Marke). Wenn diese Attribute nicht &uuml;bermittelt werden, hat das Auswirkungen auf Ihr Hood.de-Produkt-Ranking. Auch werden &Auml;nderungen wie Preis- und Lagersynchronisationen f&uuml;r bestehende Angebote seitens Hood.de zur&uuml;ckgewiesen.  
-<br /><br />Durch Aktivierung der EAN, MPN und Hersteller Synchronisation k&ouml;nnen Sie entsprechenden Werte per Knopfdruck zu Hood.de &uuml;bermitteln. Verwenden Sie daf&uuml;r den neuen Synchro-Button (erscheint wenn die EAN &amp; MPN Synchronisation gebucht ist) links vom Bestellimport-Button.  
-<br /><br />Dabei werden auch Artikel synchronisiert, die nicht &uuml;ber magnalister gelistet wurden und deren Hood.de-Bestandseinheit &uumlber die Artikelnummer sowohl auf Hood.de als auch im Web-Shop identisch ist und damit erkannt werden (vgl. “magnalister” > “Hood.de” > “Inventar”). Die allererste Synchronisation kann dabei bis zu 24 Stunden dauern.
+            'help' => '<p>Hood verlangt in vielen Kategorien f&uuml;r Ihre Artikel die Produktkennzeichnung durch EAN*, MPN (Herstellerartikelnummer) und den Hersteller (Marke). Wenn diese Attribute nicht &uuml;bermittelt werden, hat das Auswirkungen auf Ihr Hood-Produkt-Ranking. Auch werden &Auml;nderungen wie Preis- und Lagersynchronisationen f&uuml;r bestehende Angebote seitens Hood zur&uuml;ckgewiesen.  
+<br /><br />Durch Aktivierung der EAN, MPN und Hersteller Synchronisation k&ouml;nnen Sie entsprechenden Werte per Knopfdruck zu Hood &uuml;bermitteln. Verwenden Sie daf&uuml;r den neuen Synchro-Button (erscheint wenn die EAN &amp; MPN Synchronisation gebucht ist) links vom Bestellimport-Button.  
+<br /><br />Dabei werden auch Artikel synchronisiert, die nicht &uuml;ber magnalister gelistet wurden und deren Hood-Bestandseinheit &uumlber die Artikelnummer sowohl auf Hood als auch im Web-Shop identisch ist und damit erkannt werden (vgl. “magnalister” > “Hood” > “Inventar”). Die allererste Synchronisation kann dabei bis zu 24 Stunden dauern.
 </p><p>
 Bei <b>Varianten</b> wird, wenn an der Variante keine EAN hinterlegt ist, die EAN des Hauptartikels verwendet. Falls die EAN an einem Teil der Varianten hinterlegt ist, und die Hauptartikel-EAN nicht, wird eine der hinterlegten EANs genommen und f&uuml;r die restlichen Varianten des Artikels mit verwendet. Die Werte werden auch bei der &quot;normalen&quot; Preis- und Lagersynchronisation nachgetragen, sofern Sie das &quot;EAN &amp; MPN Synchronisation&quot; AddOn gebucht haben.<br />
 </p><p>
-*Sie k&ouml;nnen &uumlber das EAN-Feld auch ISBN oder UPC &uuml;bermitteln. Der magnalister-Server erkennt automatisch, welcher Bezeichner von Hood.de vorausgesetzt wird.
+*Sie k&ouml;nnen &uumlber das EAN-Feld auch ISBN oder UPC &uuml;bermitteln. Der magnalister-Server erkennt automatisch, welcher Bezeichner von Hood vorausgesetzt wird.
   </p><p>
   {#i18n:sAddAewShopAttributeInstruction#}
  </p><p>
 <strong>Weitere wichtige Hinweise: </strong><br /><br />
 
-Hood.de erlaubt das &uuml;bermitteln von Platzhaltern f&uuml;r EAN und MPN (“Nicht zutreffend”) anstelle der echten Werte. Diese Produkte werden jedoch schlechter auf Hood.de gerankt und daher weniger gut gefunden!  
+Hood erlaubt das &uuml;bermitteln von Platzhaltern f&uuml;r EAN und MPN (“Nicht zutreffend”) anstelle der echten Werte. Diese Produkte werden jedoch schlechter auf Hood gerankt und daher weniger gut gefunden!  
 <br /><br />
-magnalister sendet diese Hood.de-Platzhalter f&uuml;r Artikel, an denen keine EAN oder MPN gefunden werden, um zumindest die &Auml;nderung von bestehenden Angeboten zu erm&ouml;glichen.
+magnalister sendet diese Hood-Platzhalter f&uuml;r Artikel, an denen keine EAN oder MPN gefunden werden, um zumindest die &Auml;nderung von bestehenden Angeboten zu erm&ouml;glichen.
 
 </p>',
             'valuehint' => 'EAN & MPN Synchronisation aktiv',
@@ -661,28 +675,12 @@ magnalister sendet diese Hood.de-Platzhalter f&uuml;r Artikel, an denen keine EA
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
             'hint' => '',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
-            'label' => 'Lagerver&auml;nderung Hood.de',
+            'label' => 'Lagerver&auml;nderung Hood',
             'hint' => '',
-            'help' => 'Wenn z. B. bei Hood.de ein Artikel 3 mal gekauft wurde, wird der Lagerbestand im Shop um 3 reduziert.<br /><br />
+            'help' => 'Wenn z. B. bei Hood ein Artikel 3 mal gekauft wurde, wird der Lagerbestand im Shop um 3 reduziert.<br /><br />
 				           <strong>Wichtig:</strong> Diese Funktion l&auml;uft nur, wenn Sie den Bestellimport aktiviert haben!',
         ),
         'inventorysync.price' => array(
@@ -699,7 +697,7 @@ magnalister sendet diese Hood.de-Platzhalter f&uuml;r Artikel, an denen keine EA
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -709,40 +707,21 @@ magnalister sendet diese Hood.de-Platzhalter f&uuml;r Artikel, an denen keine EA
         'inventory.import' => array(
             'label' => 'Fremdartikel synchronisieren',
             'help' => 'Sollen Artikel, die nicht &uuml;ber magnalister eingestellt wurden, mit angezeigt und synchronisiert werden? <br/><br/>' .
-            'Wenn die Funktion aktiviert ist, werden alle Artikel, die f&uuml;r diesen Hood.de Account bei Hood.de angeboten werden, jede Nacht in die magnalister Datenbank geladen und im Plugin unter \'Listings\' angezeigt.<br/><br/>' .
-            'Die Preis- und Lagersynchronisierung funktioniert f&uuml;r diese Artikel auch, soweit die SKU (Bestandseinheit) auf Hood.de mit einer Artikelnummer im Shop &uuml;bereinstimmt.<br/><br/>' .
+            'Wenn die Funktion aktiviert ist, werden alle Artikel, die f&uuml;r diesen Hood Account bei Hood angeboten werden, jede Nacht in die magnalister Datenbank geladen und im Plugin unter \'Listings\' angezeigt.<br/><br/>' .
+            'Die Preis- und Lagersynchronisierung funktioniert f&uuml;r diese Artikel auch, soweit die SKU (Bestandseinheit) auf Hood mit einer Artikelnummer im Shop &uuml;bereinstimmt.<br/><br/>' .
             'Ausserdem m&uuml;ssen Sie unter "Globaler Konfiguration" > "Synchronisation Nummernkreise" > "Artikelnummer (Shop) = SKU (Marketplace)" eingestellt haben.<br/>' .
             'Bitte achten Sie darauf, dass wenn Sie die Nummernkreise &auml;ndern, diese auf den Marktpl&auml;tzen komplett erneuert werden m&uuml;ssen, um eine korrekte Synchronisation sicher zu stellen.<br/>' .
             'Lassen Sie sich hier ggf. beraten.<br/><br/>' .
             'Diese Funktionalit&auml;t ist momentan nicht f&uuml;r Fremdartikel mit Varianten verf&uuml;gbar.<br/><br/>' .
-            '<b>Achtung:</b> Artikel, die zwar &uuml;ber magnalister eingestellt, aber sp&auml;ter auf Hood.de ge-re-listed wurden, erkennt magnalister durch die Vergabe einer neuen Hood.de Angebotsnummer nur noch als Fremdartikel. Schalten Sie diese Funktion also nicht! aus, wenn Sie ge-re-listete Artikel auch automatisch synchronisieren lassen wollen!',
+            '<b>Achtung:</b> Artikel, die zwar &uuml;ber magnalister eingestellt, aber sp&auml;ter auf Hood ge-re-listed wurden, erkennt magnalister durch die Vergabe einer neuen Hood Angebotsnummer nur noch als Fremdartikel. Schalten Sie diese Funktion also nicht! aus, wenn Sie ge-re-listete Artikel auch automatisch synchronisieren lassen wollen!',
         ),
         'chinese.stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
-            'help' => '<dl>
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong>
-                <ul>
-                    <li>Sobald auf die Auktion geboten wurde, kann sie nicht mehr gel&ouml;scht werden.</li>
-                </ul>
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'chinese.stocksync.frommarketplace' => array(
-            'label' => 'Lagerver&auml;nderung Hood.de',
-            'help' => 'Wenn z. B. bei Hood.de ein Artikel 3 mal gekauft wurde, wird der Lagerbestand im Shop um 3 reduziert.',
+            'label' => 'Lagerver&auml;nderung Hood',
+            'help' => 'Wenn z. B. bei Hood ein Artikel 3 mal gekauft wurde, wird der Lagerbestand im Shop um 3 reduziert.',
         ),
         'chinese.inventorysync.price' => array(
             'label' => 'Artikelpreis',
@@ -757,7 +736,7 @@ magnalister sendet diese Hood.de-Platzhalter f&uuml;r Artikel, an denen keine EA
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -779,22 +758,24 @@ MLI18n::gi()->add('hood_config_orderimport', array(
             'title' => 'Bestellstatus Synchronisation',
             'info' => '',
         ),
-        'orderstatus' => 'Synchronisation des Bestell-Status vom Shop zu Hood.de',
+        'orderstatus' => 'Synchronisation des Bestell-Status vom Shop zu Hood',
     ),
     'field' => array(
         'orderstatus.shipped' => array(
             'label' => 'Versand best&auml;tigen mit',
             'hint' => '',
-            'help' => 'Setzen Sie hier den Shop-Status, der auf Hood.de automatisch den Status "Versand best&auml;tigen" setzen soll.',
+            'help' => 'Setzen Sie hier den Shop-Status, der auf Hood automatisch den Status "Versand best&auml;tigen" setzen soll.',
         ),
         'orderstatus.canceled.nostock' => array(
             'label' => 'Stornieren (nicht lieferbar)',
             'hint' => '',
             'help' => '
-                Stornierungsgrund: Der Artikel ist nicht lieferbar oder nicht auf Lager.<br />
-                Wählen Sie in diesem Dropdown-Feld den passenden Status (einstellbar in Ihrem Shopsystem). Dieser Status wird dann im Hood-Account Ihrer Käufer angezeigt.<br /> 
-                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.de.  
-            ',
+                <p>Stornierungsgrund: Der Artikel ist nicht lieferbar oder nicht auf Lager.<br />
+                   Wählen Sie in diesem Dropdown-Feld den passenden Status (einstellbar in Ihrem Shopsystem). Dieser Status wird dann im Hood-Account Ihrer Käufer angezeigt.<br /> 
+                   Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.          
+                </p>
+                <p><strong>Hinweis</strong>: Wenn das Shopsystem nicht genügend Status zur Verfügung stellt, um jedem Bestellstatus einen eindeutigen Bearbeitungsstatus zuzuweisen, werden die übrigen Bestellstatus auf \'Nicht verwendet\' gesetzt.</p>
+                ',
         ),
         'orderstatus.canceled.revoked' => array(
             'label' => 'Stornieren (Widerruf durch Käufer)',
@@ -802,7 +783,7 @@ MLI18n::gi()->add('hood_config_orderimport', array(
             'help' => '
                 Stornierungsgrund: Der Käufer hat den Artikel storniert oder möchte ihn nicht mehr kaufen.<br /> 
                 Wählen Sie in diesem Dropdown-Feld den passenden Status (einstellbar in Ihrem Shopsystem). Dieser Status wird dann im Hood-Account Ihrer Käufer angezeigt.<br />
-                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.de. 
+                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood. 
             ',
         ),
         'orderstatus.canceled.nopayment' => array(
@@ -811,7 +792,7 @@ MLI18n::gi()->add('hood_config_orderimport', array(
             'help' => '
                 Stornierungsgrund: Der Käufer bezahlt den Artikel nicht.<br />
                 Wählen Sie in diesem Dropdown-Feld den passenden Status (einstellbar in Ihrem Shopsystem). Dieser Status wird dann im Hood-Account Ihrer Käufer angezeigt.<br />
-                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.de.
+                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.
             ',
         ),
         'orderstatus.canceled.defect' => array(
@@ -820,7 +801,7 @@ MLI18n::gi()->add('hood_config_orderimport', array(
             'help' => '
                 Stornierungsgrund: Der Artikel ist mangelhaft oder defekt.<br /> 
                 Wählen Sie in diesem Dropdown-Feld den passenden Status (einstellbar in Ihrem Shopsystem). Dieser Status wird dann im Hood-Account Ihrer Käufer angezeigt.<br />
-                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.de.
+                Die Bestellstatus-Änderung wird ausgelöst, wenn Sie im Shop-Produkt den Status ändern. magnalister synchronisiert den geänderten Status dann automatisch mit Hood.
             ',
         ),
         'importonlypaid' => array(
@@ -853,18 +834,18 @@ MLI18n::gi()->add('hood_config_orderimport', array(
         ),
         'orderimport.paymentmethod' => array(
             'label' => 'Zahlart der Bestellungen',
-            'help' => '<p>Zahlart, die allen Hood.de-Bestellungen beim Bestellimport zugeordnet wird. 
-Standard: "Vom Marktplatz übernehmen"</p>
+            'help' => '<p>Zahlart, die allen Hood-Bestellungen beim Bestellimport zugeordnet wird. 
+Standard: "Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen"</p>
 <p>
-Wenn Sie „Vom Marktplatz übernehmen" w&auml;hlen, &uuml;bernimmt magnalister die Zahlart, die der K&auml;ufer auf hood.de gew&auml;hlt hat.</p>
+Wenn Sie „Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen" w&auml;hlen, &uuml;bernimmt magnalister die Zahlart, die der K&auml;ufer auf hood.de gew&auml;hlt hat.</p>
 <p>
 Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck, und f&uuml;r die nachtr&auml;gliche Bearbeitung der Bestellung im Shop, sowie in Warenwirtschaften.</p>',
             'hint' => '',
         ),
         'orderimport.shippingmethod' => array(
             'label' => 'Versandart der Bestellungen',
-            'help' => 'Versandart, die allen Hood.de-Bestellungen zugeordnet wird. Standard: "Vom Marktplatz übernehmen".<br><br>
-Wenn Sie „Vom Marktplatz übernehmen" w&auml;hlen, &uuml;bernimmt magnalister die Versandart, die der K&auml;ufer auf hood.de gew&auml;hlt hat.<br><br>
+            'help' => 'Versandart, die allen Hood-Bestellungen zugeordnet wird. Standard: "Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen".<br><br>
+Wenn Sie „Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen" w&auml;hlen, &uuml;bernimmt magnalister die Versandart, die der K&auml;ufer auf hood.de gew&auml;hlt hat.<br><br>
 Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck und f&uuml;r die nachtr&auml;gliche
 Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
             'hint' => '',
@@ -874,7 +855,7 @@ Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
             'hint' => 'Steuersatz, der f&uuml;r Shop-fremde Artikel bei Bestellimport verwendet wird in %.',
             'help' => '
                 Wenn der Artikel nicht &uuml;ber magnalister eingestellt wurde, kann die Mehrwertsteuer nicht ermittelt werden.<br />
-                Als L&ouml;sung wird der hier angegebene Wert in Prozent bei allen Produkten hinterlegt, deren Mehrwertsteuersatz beim Bestellimport aus Hood.de nicht bekannt ist
+                Als L&ouml;sung wird der hier angegebene Wert in Prozent bei allen Produkten hinterlegt, deren Mehrwertsteuersatz beim Bestellimport aus Hood nicht bekannt ist
             ',
         ),
         /* //{search: 1427198983}
@@ -882,7 +863,7 @@ Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
           'label' => 'MwSt. Versandkosten',
           'hint' => 'Steuersatz f&uuml;r Versandkosten in %.',
           'help' => '
-          Hood.de &uuml;bermittelt nicht den Steuersatz der Versandkosten, sondern nur die Brutto-Preise. Daher muss der Steuersatz zur korrekten Berechnung der Mehrwertsteuer f&uuml;r die Versandkosten hier angegeben werden. Falls Sie mehrwertsteuerbefreit sind, tragen Sie in das Feld 0 ein.
+          Hood &uuml;bermittelt nicht den Steuersatz der Versandkosten, sondern nur die Brutto-Preise. Daher muss der Steuersatz zur korrekten Berechnung der Mehrwertsteuer f&uuml;r die Versandkosten hier angegeben werden. Falls Sie mehrwertsteuerbefreit sind, tragen Sie in das Feld 0 ein.
           ',
           ),
           // */
@@ -901,9 +882,9 @@ Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
         ),
         'updateableorderstatus' => array(
             'label' => 'Bestell-&Auml;nderung zulassen wenn',
-            'help' => 'Status der Bestellungen, die bei Hood.de-Zahlungen ge&auml;ndert werden d&uuml;rfen.
-			                Wenn die Bestellung einen anderen Status hat, wird er bei Hood.de-Zahlungen nicht ge&auml;ndert.<br /><br />
-			                Wenn Sie gar keine &Auml;nderung des Bestellstatus bei Hood.de-Zahlung w&uuml;nschen, deaktivieren Sie die Checkbox.',
+            'help' => 'Status der Bestellungen, die bei Hood-Zahlungen ge&auml;ndert werden d&uuml;rfen.
+			                Wenn die Bestellung einen anderen Status hat, wird er bei Hood-Zahlungen nicht ge&auml;ndert.<br /><br />
+			                Wenn Sie gar keine &Auml;nderung des Bestellstatus bei Hood-Zahlung w&uuml;nschen, deaktivieren Sie die Checkbox.',
         ),
         'updateable.orderstatus' => array(
             'label' => '',
@@ -919,7 +900,7 @@ Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
         'preimport.start' => array(
             'label' => 'erstmalig ab Zeitpunkt',
             'hint' => 'Startzeitpunkt',
-            'help' => 'Startzeitpunkt, ab dem die Bestellungen erstmalig importiert werden sollen. Bitte beachten Sie, dass dies nicht beliebig weit in die Vergangenheit m&ouml;glich ist, da die Daten bei Hood.de h&ouml;chstens einige Wochen lang vorliegen.',
+            'help' => 'Startzeitpunkt, ab dem die Bestellungen erstmalig importiert werden sollen. Bitte beachten Sie, dass dies nicht beliebig weit in die Vergangenheit m&ouml;glich ist, da die Daten bei Hood h&ouml;chstens einige Wochen lang vorliegen.',
         ),
         'customergroup' => array(
             'label' => 'Kundengruppe',
@@ -930,23 +911,23 @@ Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
             'label' => 'Bestellstatus im Shop',
             'hint' => '',
             'help' => '
-                Der Status, den eine von Hood.de neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
+                Der Status, den eine von Hood neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
                 Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen (Konfiguration → Bestellstatus).
             ',
         ),
         'orderstatus.paid' => array(
-            'label' => 'Hood.de Bezahlt-Status im Shop',
-            'help' => 'Der Status, den Bestellung im Shop bekommt, wenn sie bei Hood.de bezahlt wird.<br /><br />
+            'label' => 'Hood Bezahlt-Status im Shop',
+            'help' => 'Der Status, den Bestellung im Shop bekommt, wenn sie bei Hood bezahlt wird.<br /><br />
                     <b>Hinweis:</b> Der Status von zusammengefa&szlig;ten Bestellungen wird nur dann ge&auml;ndert, wenn alle Teile bezahlt sind.',
         ),
         'orderstatus.carrier.default' => array(
             'label' => 'Spediteur',
-            'help' => 'Vorausgew&auml;hlter Spediteur beim Best&auml;tigen des Versandes nach Hood.de. <br /><br />
-                    Damit der Trackingcode zu Hood.de übergeben wird muss ein Spediteur hinterlegt sein.',
+            'help' => 'Vorausgew&auml;hlter Spediteur beim Best&auml;tigen des Versandes nach Hood. <br /><br />
+                    Damit der Trackingcode zu Hood übergeben wird muss ein Spediteur hinterlegt sein.',
         ),
         'orderstatus.sendmail' => array(
             'label' => 'E-Mail Versand',
-            'help' => 'Wenn Sie diese Option aktivieren wird der Käufer durch Hood.de per E-Mal über die Statusänderung informiert.',
+            'help' => 'Wenn Sie diese Option aktivieren wird der Käufer durch Hood per E-Mal über die Statusänderung informiert.',
         ),
         
     ),
@@ -1002,7 +983,7 @@ MLI18n::gi()->add('hood_config_producttemplate', array(
     'legend' => array(
         'product' => array(
             'title' => 'Produkt-Template',
-            'info' => 'Template f&uuml;r die Produktbeschreibung auf Hood.de. (Sie k&ouml;nnen den Editor unter "Globale Konfiguration" > "Experteneinstellungen" umschalten.)',
+            'info' => 'Template f&uuml;r die Produktbeschreibung auf Hood. (Sie k&ouml;nnen den Editor unter "Globale Konfiguration" > "Experteneinstellungen" umschalten.)',
         )
     ),
     'field' => array(
@@ -1010,19 +991,19 @@ MLI18n::gi()->add('hood_config_producttemplate', array(
             'label' => 'Template Produktname',
             // For shopify this help is overwritten, if you change something here, also change it in 60_ShopModule_Shopify/ShopifyHood/I18n/De/configForm.php
             'help' => '<dl>
-							<dt>Name des Produkts auf Hood.de</dt>
-							 <dd>Einstellung, wie das Produkt auf Hood.de hei&szlig;en soll.
+							<dt>Name des Produkts auf Hood</dt>
+							 <dd>Einstellung, wie das Produkt auf Hood hei&szlig;en soll.
 							     Der Platzhalter <b>#TITLE#</b> wird automatisch durch den Produktnamen aus dem Shop ersetzt,
 						  		 <b>#BASEPRICE#</b> durch Preis pro Einheit, soweit f&uuml;r das betreffende Produkt im Shop hinterlegt.</dd>
 							<dt>Bitte beachten Sie:</dt>
-							 <dd>Der Platzhalter <b>#BASEPRICE#</b> ist normalerweise nicht n&ouml;tig, da magnalister die im Shop hinterlegten Grundpreise automatisch &uuml;bertr&auml;gt, soweit die Hood.de Kategorie das vorsieht (vgl. &quot;Produkte vorbereiten&quot; &gt; &quot;Attribute f&uuml;r Prim&auml;r-Kategorie&quot;).</dd>
-							 <dd>Wenn Sie den Grundpreis nachtr&auml;glich im Web-Shop hinterlegen, laden Sie den Artikel bitte nochmals hoch, damit die &Auml;nderungen auf Hood.de &uuml;bernommen werden. Die so hochgeladenen Grundpreise werden &uuml;ber die Preisaktualisierung synchron gehalten.</dd>
-							 <dd>Nutzen Sie den Platzhalter <b>#BASEPRICE#</b>, wenn Sie nicht-metrische Einheiten verwenden (die Hood.de nicht akzeptiert), oder Grundpreise auch in Kategorien anzeigen wollen, wo Hood.de es nicht vorsieht (und der Gesetzgeber es nicht vorschreibt).</dd>
-							 <dd>Falls Sie den Platzhalter <b>#BASEPRICE#</b> verwenden, <b>schalten Sie bitte die Preissynchronisation ab</b>. Der Titel kann auf Hood.de nicht ge&auml;ndert werden, und bei Preis&auml;nderungen w&uuml;rde die Grundpreis-Angabe im Titel dann nicht mehr stimmen.</dd>
-							 <dd><b>#BASEPRICE#</b> wird beim Hochladen zu Hood.de ersetzt.</dd>
-							 <dd>F&uuml;r <b>Artikel-Varianten</b> unterst&uuml;tzt Hood.de die Grundpreise nicht. Daher h&auml;ngen wir die Grundpreise an Varianten-Titel an.</dd>
+							 <dd>Der Platzhalter <b>#BASEPRICE#</b> ist normalerweise nicht n&ouml;tig, da magnalister die im Shop hinterlegten Grundpreise automatisch &uuml;bertr&auml;gt, soweit die Hood Kategorie das vorsieht (vgl. &quot;Produkte vorbereiten&quot; &gt; &quot;Attribute f&uuml;r Prim&auml;r-Kategorie&quot;).</dd>
+							 <dd>Wenn Sie den Grundpreis nachtr&auml;glich im Web-Shop hinterlegen, laden Sie den Artikel bitte nochmals hoch, damit die &Auml;nderungen auf Hood &uuml;bernommen werden. Die so hochgeladenen Grundpreise werden &uuml;ber die Preisaktualisierung synchron gehalten.</dd>
+							 <dd>Nutzen Sie den Platzhalter <b>#BASEPRICE#</b>, wenn Sie nicht-metrische Einheiten verwenden (die Hood nicht akzeptiert), oder Grundpreise auch in Kategorien anzeigen wollen, wo Hood es nicht vorsieht (und der Gesetzgeber es nicht vorschreibt).</dd>
+							 <dd>Falls Sie den Platzhalter <b>#BASEPRICE#</b> verwenden, <b>schalten Sie bitte die Preissynchronisation ab</b>. Der Titel kann auf Hood nicht ge&auml;ndert werden, und bei Preis&auml;nderungen w&uuml;rde die Grundpreis-Angabe im Titel dann nicht mehr stimmen.</dd>
+							 <dd><b>#BASEPRICE#</b> wird beim Hochladen zu Hood ersetzt.</dd>
+							 <dd>F&uuml;r <b>Artikel-Varianten</b> unterst&uuml;tzt Hood die Grundpreise nicht. Daher h&auml;ngen wir die Grundpreise an Varianten-Titel an.</dd>
 							 <dd>Beispiel: <br />&nbsp;Variantengruppe: F&uuml;llmenge<ul><li>Variante: 0,33 l (3 EUR / Liter)</li><li>Variante: 0,5 l (2,50 EUR / Liter)</li><li>usw.</li></ul></dd>
-							<dd>In diesem Fall schalten Sie bitte ebenfalls <b>die Preissynchronisation ab</b>,  da Varianten-Titel bei Hood.de nicht ge&auml;ndert werden k&ouml;nnen.</dd>
+							<dd>In diesem Fall schalten Sie bitte ebenfalls <b>die Preissynchronisation ab</b>,  da Varianten-Titel bei Hood nicht ge&auml;ndert werden k&ouml;nnen.</dd>
 							</dl>',
             // For shopify this hint is overwritten, if you change something here, also change it in 60_ShopModule_Shopify/ShopifyHood/I18n/De/configForm.php
             'hint' => 'Platzhalter: #TITLE# - Produktname; #BASEPRICE# - Grundpreis',
@@ -1051,7 +1032,15 @@ MLI18n::gi()->add('hood_config_producttemplate', array(
                         <dt>#PICTURE2# usw.</dt>
                                 <dd>zweites Produktbild; mit #PICTURE3#, #PICTURE4# usw. k&ouml;nnen weitere Bilder &uuml;bermittelt werden, so viele wie im Shop vorhanden.</dd>
                 </dl>
+                <br/>
+                <b>Platzhalter-Modifikatoren:</b> An jeden Platzhalter kann nach einem Doppelpunkt ein Modifikator angeh&auml;ngt werden.<br/>
+                <i>Datumsformatierung:</i><br/>
+                <code>#PLATZHALTER:date:d.m.Y#</code> &rarr; 15.03.2024<br/>
+                <code>#PLATZHALTER:date:m/d/Y#</code> &rarr; 03/15/2024<br/>
+                <code>#PLATZHALTER:date:d/m/Y#</code> &rarr; 15/03/2024
                 ',
         ),
     ),
 ), false);
+
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '<li>Sobald auf die Auktion geboten wurde, kann sie nicht mehr gel&ouml;scht werden.</li>';

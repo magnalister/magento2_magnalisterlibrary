@@ -44,4 +44,18 @@ class ML_Cdiscount_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Hel
         return MLModule::gi()->getMarketPlaceName();
     }
 
+    /**
+     * Preserve DatePurchased, because the API already provides a UTC formatted datetime string.
+     *
+     * @return self
+     */
+    protected function normalizeOrder()
+    {
+        $backup = $this->aOrder['Order']['DatePurchased'];
+        parent::normalizeOrder();
+        $this->aOrder['Order']['DatePurchased'] = $backup;
+
+        return $this;
+    }
+
 }

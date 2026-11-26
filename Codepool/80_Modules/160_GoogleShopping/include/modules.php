@@ -28,6 +28,10 @@ MLSetting::gi()->add('aModules', array(
             'lang',
             'googleshopping.language'
         ),
+        'configKeysNeedsShopValidation' => array(
+            'orderimport.paymentmethod',
+            'orderimport.shippingmethod',
+        ),
         'authKeys' => array(
         ),
         'settings' => array(

@@ -40,35 +40,24 @@ class ML_Amazon_Model_OrderLogo
             $suffix = '';
             if ($fulfillment === 'MFN-Prime') {
                 $suffix = '_prime';
-                if (isset($aData['ShipServiceLevel'])) {
-                    $sShipServiceLevel = $aData['ShipServiceLevel'];
-                    if ($sShipServiceLevel === 'NextDay') {
-                        $suffix .= '_nextday';
-                    } else if ($sShipServiceLevel === 'SameDay') {
-                        $suffix .= '_sameday';
-                    } else if ($sShipServiceLevel === 'SecondDay') {
-                        $suffix .= '_secondday';
-                    }
-                }
             } elseif ($fulfillment === 'Business') {
                 $suffix = '_business';
             } elseif ($fulfillment === 'Bopis') {
                 $suffix = '_bopis';
             }
 
+            $sShipServiceLevel = isset($aData['ShipServiceLevel']) ? $aData['ShipServiceLevel'] : null;
+            $sLevel = self::getShipServiceLevelSuffix($fulfillment, $sShipServiceLevel);
+
             $sStatus = $oModel->get('status');
             if (false) {//todo
                 $sLogo = 'amazon_orderview_error';
+            } elseif ($sLevel !== '') {
+                // the delivery speed logo stays regardless of the order status
+                $sLogo = 'amazon_orderview'.$suffix.$sLevel;
             } elseif ($sCancelledStatus == $sStatus) {
                 $sLogo = 'amazon_orderview_cancelled'.$suffix;
-            } elseif (in_array($sStatus, $sShippedStatus)) {
-                if ( strpos($suffix, '_nextday') ) {
-                    $suffix = substr($suffix, strlen('_nextday'), 0);
-                } elseif ( strpos($suffix, '_sameday') ) {
-                    $suffix = substr($suffix, strlen('_sameday'), 0);
-                } elseif ( strpos($suffix, '_secondday') ) {
-                    $suffix = substr($suffix, strlen('_secondday'), 0);
-                }
+            } elseif (in_array($sStatus, is_array($sShippedStatus) ? $sShippedStatus : array())) {
                 $sLogo = 'amazon_orderview_shipped'.$suffix;
             } else {
                 $sLogo = 'amazon_orderview'.$suffix;
@@ -76,5 +65,27 @@ class ML_Amazon_Model_OrderLogo
         }
 
         return $sLogo . '.png';
+    }
+
+    /**
+     * Logo suffix for the delivery speed of merchant fulfilled orders, used by the order list too
+     *
+     * @param string $sFulfillmentChannel
+     * @param string|null $sShipServiceLevel
+     * @return string e.g. "_nextday", empty for standard shipping
+     */
+    public static function getShipServiceLevelSuffix($sFulfillmentChannel, $sShipServiceLevel)
+    {
+        $aLevels = array(
+            'NextDay'   => '_nextday',
+            'SameDay'   => '_sameday',
+            'SecondDay' => '_secondday',
+            'Priority'  => '_priority',
+            'Expedited' => '_expedited',
+        );
+        if (!in_array($sFulfillmentChannel, array('MFN', 'MFN-Prime', 'Business')) || !isset($aLevels[$sShipServiceLevel])) {
+            return '';
+        }
+        return $aLevels[$sShipServiceLevel];
     }
 }

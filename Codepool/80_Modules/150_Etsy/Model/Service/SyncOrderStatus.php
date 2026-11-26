@@ -19,20 +19,15 @@
 class ML_Etsy_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncOrderStatus_Abstract {
 
     protected function getCarrier($oOrder) {
-        $oModule = MLModul::gi();
+        $oModule = MLModule::gi();
         $selectValue = $oModule->getConfig('orderstatus.shipping.select');
         $carrierValue = null;
 
         if ($selectValue === 'sendCarrierMatching') {
-            // checks if carrier is set as matching
-            $sCarrier = $oOrder->getShopOrderCarrierOrShippingMethodId();
-
             $carrierMatches = $oModule->getConfig('orderstatus.shipping.matching');
-            foreach ($carrierMatches as $carrierMatch) {
-                if ($carrierMatch['shopCarrier'] == $sCarrier) {
-                    $carrierValue = $carrierMatch['marketplaceCarrier'];
-                    break;
-                }
+            $sMatchedKey = $this->findMatchingConfigKey($carrierMatches, $oOrder);
+            if ($sMatchedKey !== null) {
+                $carrierValue = $carrierMatches[$sMatchedKey]['marketplaceCarrier'];
             }
         } else {
             //checks if carrier is set as marketplace value
@@ -47,6 +42,8 @@ class ML_Etsy_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         return $carrierValue;
     }
 
+
+
     /**
      * Returns marketplace carrier value based on predefined carrier list provided by Etsy
      *
@@ -56,7 +53,7 @@ class ML_Etsy_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
      */
     private function getMarketplaceCarrier($value) {
         $carrierValue = null;
-        $apiMarketplaceCarriers = MLModul::gi()->getEtsyShippingSettings();
+        $apiMarketplaceCarriers = MLModule::gi()->getEtsyShippingSettings();
         foreach ($apiMarketplaceCarriers as $key => $marketplaceCarrier) {
             if ($value === $key) {
                 $carrierValue = $key;
@@ -75,5 +72,13 @@ class ML_Etsy_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
      */
     protected function isCancelled($sShopStatus) {
         return false;
+    }
+
+    /**
+     * @return array|mixed|string|null
+     */
+    public function getOrderstatusCarrier() {
+        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.shipping.select');
+        return $sConfigCarrier;
     }
 }

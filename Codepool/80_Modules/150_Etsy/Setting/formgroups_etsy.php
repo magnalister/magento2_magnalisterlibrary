@@ -36,6 +36,9 @@ MLSetting::gi()->add('formgroups_etsy', array(
             'whomade' => '{#setting:formfields_etsy__prepare.whomade#}',
             'whenmade' => '{#setting:formfields_etsy__prepare.whenmade#}',
             'issupply' => '{#setting:formfields_etsy__prepare.issupply#}',
+            'productionpartner' => '{#setting:formfields_etsy__productionpartner#}',
+            'gpsrmanufacturer' => '{#setting:formfields_etsy__gpsrmanufacturer#}',
+            'gpsrresponsibleperson' => '{#setting:formfields_etsy__gpsrresponsibleperson#}',
             'language' => '{#setting:formfields_etsy__prepare.language#}',
             'imagesize' => '{#setting:formfields_etsy__prepare.imagesize#}',
         ),
@@ -44,6 +47,23 @@ MLSetting::gi()->add('formgroups_etsy', array(
         'legend' => array('i18n' => '{#i18n:formgroups_etsy__shipping#}'),
         'fields' => array(
             'shippingprofile' => '{#setting:formfields_etsy__shippingprofile#}',
+            'returnpolicy' => '{#setting:formfields_etsy__returnpolicy#}',
+        ),
+    ),
+    'processing' => array(
+        'legend' => array('i18n' => '{#i18n:formgroups_etsy__processing#}'),
+        'fields' => array(
+            'processingprofile' => '{#setting:formfields_etsy__processingprofile#}',
+        ),
+    ),
+
+    'processingprofile' => array(
+        'legend' => array('i18n' => '{#i18n:formgroups_etsy__processingprofile#}'),
+        'fields' => array(
+            'processingprofilereadinessstate' => '{#setting:formfields_etsy__processingprofilereadinessstate#}',
+            'processingprofileminprocessingtime' => '{#setting:formfields_etsy__processingprofileminprocessingtime#}',
+            'processingprofilemaxprocessingtime' => '{#setting:formfields_etsy__processingprofilemaxprocessingtime#}',
+            'processingprofilesend'              => '{#setting:formfields_etsy__processingprofilesend#}',
         ),
     ),
     'upload' => array(
@@ -69,6 +89,18 @@ MLSetting::gi()->add('formgroups_etsy', array(
             'shippingprofilemaxdeliverydays'   => '{#setting:formfields_etsy__shippingprofilemaxdeliverydays#}',
             'shippingprofileoriginpostalcode'  => '{#setting:formfields_etsy__shippingprofileoriginpostalcode#}',
             'shippingprofilesend'              => '{#setting:formfields_etsy__shippingprofilesend#}',
+        ),
+    ),
+    'orderimport' => array(
+        'legend' => array('i18n' => '{#i18n:formgroups__orderimport#}'),
+        'fields' => array(
+            'importactive' => '{#setting:formfields__importactive#}',
+            'orderimport.usedummydata' => '{#setting:formfields_etsy__orderimport.usedummydata#}',
+            'customergroup' => '{#setting:formfields__customergroup#}',
+            'orderimport.shop' => '{#setting:formfields__orderimport.shop#}',
+            'orderstatus.open' => '{#setting:formfields__orderstatus.open#}',
+            'orderimport.shippingmethod' => '{#setting:formfields_etsy__orderimport.shippingmethod#}',
+            'orderimport.paymentmethod' => '{#setting:formfields_etsy__orderimport.paymentmethod#}',
         ),
     ),
     'orderstatus' => array(
@@ -100,9 +132,14 @@ MLSetting::gi()->add('formgroups_etsy', array(
             'whomade' => '{#setting:formfields_etsy__prepare.whomade#}',
             'whenmade' => '{#setting:formfields_etsy__prepare.whenmade#}',
             'issupply' => '{#setting:formfields_etsy__prepare.issupply#}',
+            'productionpartner' => '{#setting:formfields_etsy__productionpartner#}',
+            'gpsrmanufacturer' => '{#setting:formfields_etsy__gpsrmanufacturer#}',
+            'gpsrresponsibleperson' => '{#setting:formfields_etsy__gpsrresponsibleperson#}',
             'price' => '{#setting:formfields_etsy__prepare_price#}',
             'quantity' => '{#setting:formfields_etsy__prepare_quantity#}',
             'shippingprofile' => '{#setting:formfields_etsy__shippingprofile#}',
+            'returnpolicy' => '{#setting:formfields_etsy__returnpolicy#}',
+            'processingprofile' => '{#setting:formfields_etsy__processingprofile#}',
         ),
     ),
     'prepare_shippingprofile' => array(
@@ -121,6 +158,15 @@ MLSetting::gi()->add('formgroups_etsy', array(
             'shippingprofilemaxdeliverydays'   => '{#setting:formfields_etsy__shippingprofilemaxdeliverydays#}',
             'shippingprofileoriginpostalcode'  => '{#setting:formfields_etsy__shippingprofileoriginpostalcode#}',
             'shippingprofilesend'              => '{#setting:formfields_etsy__shippingprofilesend#}',
+        ),
+    ),
+    'prepare_processingprofile' => array(
+        'legend' => array('i18n' => '{#i18n:formgroups_etsy__processingprofile#}'),
+        'fields' => array(
+            'processingprofilereadinessstate'    => '{#setting:formfields_etsy__processingprofilereadinessstate#}',
+            'processingprofileminprocessingtime' => '{#setting:formfields_etsy__processingprofileminprocessingtime#}',
+            'processingprofilemaxprocessingtime' => '{#setting:formfields_etsy__processingprofilemaxprocessingtime#}',
+            'processingprofilesend'              => '{#setting:formfields_etsy__processingprofilesend#}',
         ),
     ),
     'prepare_variations' => array(

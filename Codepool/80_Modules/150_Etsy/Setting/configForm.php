@@ -30,6 +30,8 @@ MLSetting::gi()->add('etsy_config_prepare', array(
     'prepare' => '{#setting:formgroups_etsy__prepare#}',
     'shipping' => '{#setting:formgroups_etsy__shipping#}',
     'shippingprofile' => '{#setting:formgroups_etsy__shippingprofile#}',
+    'processing' => '{#setting:formgroups_etsy__processing#}',
+    'processingprofile' => '{#setting:formgroups_etsy__processingprofile#}',
     'upload' => '{#setting:formgroups_etsy__upload#}',
 ), false);
 
@@ -38,7 +40,7 @@ MLSetting::gi()->add('etsy_config_price', array(
 ), false);
 
 MLSetting::gi()->add('etsy_config_orderimport', array(
-    'orderimport' => '{#setting:formgroups__orderimport#}',
+    'orderimport' => '{#setting:formgroups_etsy__orderimport#}',
     'mwst' => '{#setting:formgroups__mwst#}',
     'orderstatus' => '{#setting:formgroups_etsy__orderstatus#}',
 ), false);

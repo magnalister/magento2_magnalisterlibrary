@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -55,6 +55,7 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
      * @var array of stored database models during runtime
      */
     protected $databaseModel = array();
+    protected $aVariationThemeError = false;
     
     /**
      * field names, for save in config which are optional
@@ -117,7 +118,7 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
     }
 
     /**
-     * @param ML_Database_Model_List $oPrepareList
+     * @param ML_Database_Model_List|null $oPrepareList use null to reset the property
      * @return $this
      */
     public function setPrepareList($oPrepareList) {
@@ -162,8 +163,29 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
         } else {
             return isset($aFields[$sName]) ? $aFields[$sName] : null;
         }
-    } 
-    
+    }
+
+    /**
+     * @return array
+     * This function doesn't consider configuration or product data, and it gets data directly from the prepare-table of the marketplace
+     */
+    public function getOnlyPreparedDate($aFields) {
+        $aFieldsPreparedValue = array();
+        $oPrepareList = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_prepare')->getList();
+        $oPrepareList->getQueryObject()->where($this->getPrepareTableProductsIdField() . " = '" . $this->oProduct->get('id') . "'");
+        foreach ($aFields as $sField) {
+            $aPrepared = $oPrepareList->get($sField, true);
+            // No row yet (first prepare-save calls this before save()): list is empty.
+            // current([]) returns boolean false in PHP, which downstream code mistakes
+            // for a real prepared value and uses to overwrite the master defaults —
+            // normalize to null so callers' `!== null` checks behave correctly.
+            if (is_array($aPrepared)) {
+                $aPrepared = empty($aPrepared) ? null : current($aPrepared);
+            }
+            $aFieldsPreparedValue[$sField] = $aPrepared;
+        }
+        return $aFieldsPreparedValue;
+    }
     /**
      * @param array $aFields eg.
      *   array(
@@ -191,7 +213,7 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
             } else {
                 $aField = array('name' => $sField);
             }
-            
+
             if ($sIndex === 'value' && !$this->optionalIsActive($aField)) {// performance dont need any information
                 $aField['value'] = null;
             } else {
@@ -203,7 +225,7 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
             if (array_key_exists('value', $aField)) {
                 $aRow[$aField['name']] = $aField;
             }
-            
+
         }
         if ($sIndex === null) {
             return $aRow;
@@ -215,7 +237,7 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
             }
             return $aOut;
         }
-    }  
+    }
     
     public function getFromConfig($sField, $blOptional = false) {
         if (!array_key_exists('preparedefaults', $this->databaseModel)) {
@@ -304,7 +326,19 @@ abstract class ML_Form_Helper_Model_Table_PrepareData_Abstract{
         }
         return $blActive;
     }
-    
+
+    public function getVariationThemeError() {
+        return $this->aVariationThemeError;
+    }
+
+    /**
+     * @param bool $variationThemeError
+     * @return void
+     */
+    public function setVariationThemeError($variationThemeError) {
+        $this->aVariationThemeError = $variationThemeError;
+    }
+
     /**
      * Get value based on priority
      *  Second and following parameters will allow you fallback values
@@ -507,5 +541,69 @@ MLMessage::gi()->addInfo(basename(__FILE__), get_defined_vars());</pre>
     public function resetFields() {
         $this->aFields = array();
         return $this;
+    }
+
+    /**
+     * @param $error string
+     * @return void
+     */
+    protected function setError($error, $data = array()){
+        MLMessage::gi()->addDebug($error, $data);
+        $this->aErrors[] = $error;
+    }
+
+    /**
+     * Replaces placeholders that have a modifier suffix (e.g. #placeholder:date:d.m.Y#).
+     * Must be called BEFORE the normal str_replace for plain placeholders.
+     *
+     * Currently supported modifiers:
+     * - date:<format> (PHP date format, e.g. #placeholder:date:d.m.Y#)
+     *
+     * @param string $sText template text (modified in place)
+     * @param array $aReplace placeholder => value pairs from getReplaceProperty()
+     */
+    protected function replacePlaceholderWithModifier(&$sText, $aReplace) {
+        foreach ($aReplace as $sPlaceholder => $sValue) {
+            $sKey = trim($sPlaceholder, '#');
+            $sPattern = '/#' . preg_quote($sKey, '/') . ':([^#]+)#/';
+            if (preg_match_all($sPattern, $sText, $aMatches, PREG_SET_ORDER)) {
+                foreach ($aMatches as $aMatch) {
+                    $sFormatted = $this->applyPlaceholderModifier($sValue, $aMatch[1]);
+                    $sText = str_replace($aMatch[0], $sFormatted, $sText);
+                }
+            }
+        }
+    }
+
+    /**
+     * Applies a modifier to a placeholder value.
+     *
+     * Supported modifiers:
+     * - date:<format>  e.g. "date:d.m.Y"
+     *
+     * @param mixed $sValue raw placeholder value
+     * @param string $sModifier modifier string from the placeholder (e.g. "date:d.m.Y")
+     * @return string formatted value
+     */
+    protected function applyPlaceholderModifier($sValue, $sModifier) {
+        if (!is_string($sValue) || $sValue === '') {
+            return $sValue;
+        }
+        $aParts = explode(':', $sModifier, 2);
+        $sType = strtolower($aParts[0]);
+        $sParam = isset($aParts[1]) ? $aParts[1] : '';
+        switch ($sType) {
+            case 'date':
+                if ($sParam === '') {
+                    return $sValue;
+                }
+                $timestamp = strtotime($sValue);
+                if ($timestamp === false) {
+                    return $sValue;
+                }
+                return date($sParam, $timestamp);
+            default:
+                return $sValue;
+        }
     }
 }

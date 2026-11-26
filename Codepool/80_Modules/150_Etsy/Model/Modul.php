@@ -18,6 +18,11 @@
 
 class ML_Etsy_Model_Modul extends ML_Modul_Model_Modul_Abstract {
 
+    /** GPSR prepare value "do not submit" (the empty value means "default of the configuration") */
+    const GPSR_VALUE_NONE = 'none';
+    /** GPSR value "the seller is the manufacturer / responsible person" */
+    const GPSR_VALUE_SELLER = 'seller';
+
     public function getMarketPlaceName($blIntern = true) {
         return $blIntern ? 'etsy' : MLI18n::gi()->get('sModuleNameEtsy');
     }
@@ -63,6 +68,7 @@ class ML_Etsy_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         return array(
             'import' => array('api' => 'Orders.Import', 'value' => ($this->getConfig('import') ? 'true' : 'false')),
             'preimport.start' => array('api' => 'Orders.Import.Start', 'value' => $sDate),
+            'orderimport.usedummydata' => array('api' => 'Orders.Import.UseDummyData', 'value' => ($this->getConfig('orderimport.usedummydata') ? 'true' : 'false')),
             'stocksync.tomarketplace' => array('api' => 'Callback.SyncInventory', 'value' => isset($sSync) ? $sSync : 'no'),
         );
     }
@@ -105,8 +111,12 @@ class ML_Etsy_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     }
 
     public function isAuthed($blResetCache = false) {
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            return true;
+        }
+        $isAuthed = parent::isAuthed($blResetCache) && $this->tokenAvailable();
 
-        return parent::isAuthed($blResetCache) && $this->tokenAvailable();
+        return $isAuthed;
     }
 
     public function tokenAvailable($blResetCache = false) {
@@ -147,11 +157,159 @@ class ML_Etsy_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                 )
             ), 60 * 60 * 24
         );
-        foreach ($aCategoryDetails['DATA']['attributes'] as &$aAttribute) {
+
+        $attributesCopy = $aCategoryDetails['DATA']['attributes'];
+        foreach ($attributesCopy as $key => $aAttribute) {
             if (empty($aAttribute['values'])) {
-                $aAttribute['type'] = 'text';
+                $aCategoryDetails['DATA']['attributes'][$key]['type'] = 'text';
+            }
+            if (isset($aAttribute['supportsVariations']) && isset($aAttribute['supportsAttributes'])) {
+                if ($aAttribute['supportsAttributes']) {
+                    $aCategoryDetails['DATA']['attributes']['Extra_'.$key] = $aAttribute;
+                }
+                if (!$aAttribute['supportsVariations']) {
+                    unset($aCategoryDetails['DATA']['attributes'][$key]);
+                }
+            }
+            if ($key === 'Custom1' || $key === 'Custom2') {
+                $aCategoryDetails['DATA']['attributes'][$key]['editableName'] = true;
             }
         }
         return $aCategoryDetails;
+    }
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'lang' => 'config_prepare',
+        );
+    }
+
+    /**
+     * Select values for the production partner field (config + prepare form).
+     * Partners can only be created in the Etsy Shop Manager.
+     *
+     * @return array
+     */
+    public function getProductionPartnerValues() {
+        // Multi select: nothing selected = no partner. Etsy allows several partners per listing.
+        $aValues = array();
+        try {
+            $aResponse = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'GetProductionPartners'), 5 * 60);
+        } catch (MagnaException $oEx) {
+            $aResponse = array();
+        }
+        if (!empty($aResponse['DATA']['ProductionPartners']) && is_array($aResponse['DATA']['ProductionPartners'])) {
+            foreach ($aResponse['DATA']['ProductionPartners'] as $aPartner) {
+                $sLabel = $aPartner['partnerName'];
+                if (!empty($aPartner['location'])) {
+                    $sLabel .= ' ('.$aPartner['location'].')';
+                }
+                $aValues[$aPartner['productionPartnerId'].''] = $sLabel;
+            }
+        }
+        return $aValues;
+    }
+
+    /**
+     * Select values for the GPSR fields "manufacturer" and "EU responsible person":
+     * nothing, the seller or one of the shop's economic operators. Operators are
+     * created at Etsy.
+     *
+     * The prepare form additionally offers "default of the configuration" as the
+     * empty value. That is also what products prepared before these fields
+     * existed have stored, so they follow the configuration without being
+     * prepared again. "Do not submit" is the explicit value "none" there.
+     *
+     * Whether an operator may be the responsible person (address in the EU) is
+     * checked by Etsy; the country is shown so the merchant can tell.
+     *
+     * @param mixed $mCurrentValue the stored value of the field; kept selectable when Etsy does not list it
+     * @param bool $blPrepareForm true for the prepare form, false for the configuration
+     * @return array
+     */
+    public function getEconomicOperatorValues($mCurrentValue = null, $blPrepareForm = false) {
+        if ($blPrepareForm) {
+            $aValues = array(
+                ''                    => MLI18n::gi()->{'formfields_etsy__gpsr__values__default'},
+                self::GPSR_VALUE_NONE => MLI18n::gi()->{'formfields_etsy__gpsr__values__none'},
+            );
+        } else {
+            $aValues = array(
+                '' => MLI18n::gi()->{'formfields_etsy__gpsr__values__none'},
+            );
+        }
+        $aValues[self::GPSR_VALUE_SELLER] = MLI18n::gi()->{'formfields_etsy__gpsr__values__seller'};
+        try {
+            $aResponse = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'GetEconomicOperators'), 5 * 60);
+        } catch (MagnaException $oEx) {
+            $aResponse = array();
+        }
+        if (!empty($aResponse['DATA']['EconomicOperators']) && is_array($aResponse['DATA']['EconomicOperators'])) {
+            foreach ($aResponse['DATA']['EconomicOperators'] as $aOperator) {
+                if (empty($aOperator['economicOperatorId'])) {
+                    continue;
+                }
+                $sLabel = isset($aOperator['operatorName']) ? $aOperator['operatorName'] : '';
+                if ($sLabel === '') {
+                    $sLabel = $aOperator['economicOperatorId'].'';
+                }
+                $aLocation = array();
+                foreach (array('city', 'countryIso') as $sKey) {
+                    if (!empty($aOperator[$sKey])) {
+                        $aLocation[] = $aOperator[$sKey];
+                    }
+                }
+                if (!empty($aLocation)) {
+                    $sLabel .= ' ('.implode(', ', $aLocation).')';
+                }
+                $aValues[$aOperator['economicOperatorId'].''] = $sLabel;
+            }
+        }
+        // The list can be incomplete: Etsy or the token may fail, or the operator
+        // was removed at Etsy. Without its option the browser would show the first
+        // entry and the next save would silently overwrite the stored operator.
+        $sCurrentValue = is_scalar($mCurrentValue) ? trim((string)$mCurrentValue) : '';
+        if ($sCurrentValue !== '' && ctype_digit($sCurrentValue) && !isset($aValues[$sCurrentValue])) {
+            $aValues[$sCurrentValue] = sprintf(MLI18n::gi()->{'formfields_etsy__gpsr__values__unknown'}, $sCurrentValue);
+        }
+        return $aValues;
+    }
+
+    /**
+     * The GPSR value that goes to Etsy for a prepared product.
+     *
+     * @param mixed $mPreparedValue value of the prepare table: empty = default of the configuration,
+     *                              "none" = do not submit, "seller" or an economic operator id
+     * @param string $sConfigKey "gpsrmanufacturer" or "gpsrresponsibleperson"
+     * @return string empty (nothing is sent), "seller" or an economic operator id
+     */
+    public function resolveGpsrValue($mPreparedValue, $sConfigKey) {
+        $sValue = is_scalar($mPreparedValue) ? trim((string)$mPreparedValue) : '';
+        if ($sValue === '') {
+            $mConfigValue = $this->getConfig($sConfigKey);
+            $sValue = is_scalar($mConfigValue) ? trim((string)$mConfigValue) : '';
+        }
+        return $sValue === self::GPSR_VALUE_NONE ? '' : $sValue;
+    }
+
+    public function getListOfReadinessStates() {
+        return array(
+            'ready_to_ship' => MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_ready_to_ship'},
+            'made_to_order' => MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_made_to_order'}
+        );
+    }
+
+    public function saveProcessingProfile() {
+        $aData = MLRequest::gi()->data();
+        $results = array(
+            'readiness_state'     => $aData['readinessState'],
+            'min_processing_time' => $aData['minProcessingTime'],
+            'max_processing_time' => $aData['maxProcessingTime']
+        );
+        MagnaConnector::gi()->submitRequest(array(
+            'ACTION' => 'SaveProcessingProfile',
+            'DATA'   => $results
+        ));
     }
 }

@@ -17,26 +17,35 @@
  */
 if (!class_exists('ML', false))
     throw new Exception();
-
-$display = isset($aField['breakbefore']) && $aField['breakbefore'] == 'true' ? '' : 'display:table-cell;';
-$padding = $aField['type'] == 'bool' ? '.2' : (isset($aField['padding-right']) ? $aField['padding-right'] : '1.35');
-$float = (isset($aField['float']) ? $aField['float'] : 'none');
-if (!empty($aField['i18n']['label']) && $aField['type'] != 'bool') { ?>
-    <span style="<?php echo $display; ?>"><label style="margin-right: 5px;" for="<?php echo $aField['id']; ?>"><?php echo $aField['i18n']['label']; ?><lable></span>
-<?php }
-if (!empty($aField['i18n']['help'])) { ?>
-    <span style="<?php echo $display; ?>" class="mlhelp ml-js-noBlockUi">
-		<a style="display:inline-block;" data-ml-modal="#modal-<?php echo $aField['id']; ?>">&nbsp;&nbsp;</a>
-		<div class="ml-modal" id="modal-<?php echo $aField['id']; ?>"
-             title="<?php echo isset($aField['i18n']['hint']) ? $aField['i18n']['hint'] : ''; ?>"><?php echo $aField['i18n']['help'] ?></div>
-	</span>
-<?php }
-if (!empty($aField['i18n']['label']) && $aField['type'] != 'bool') { ?>
-    <span style="<?php echo $display; ?>padding-right:1em;"></span>
-<?php } ?>
-<span style="<?php echo $display;?>padding-right:<?php echo $padding; ?>em;float:<?php echo $float; ?>">
-	<?php $this->includeType($aField, array('iValue' => $iValue)); ?>
-</span>
-<?php if (!empty($aField['i18n']['label']) && $aField['type'] == 'bool') { ?>
-    <span style="<?php echo $display; ?>padding-right:1.2em;"><?php echo $aField['i18n']['label']; ?></span>
-<?php }
+?>
+<?php
+ /** @var ML_Form_Controller_Widget_Form_Abstract $this */
+$display = '';
+$padding = !empty($aField['type']) && $aField['type'] == 'bool' ? '.2' : (isset($aField['padding-right']) ? $aField['padding-right'] : '1.35');
+$float = (isset($aField['float']) ? $aField['float'] : 'none'); ?>
+<div class="ml-subfield-field-container">
+    <?php
+    if (!empty($aField['i18n']['label']) && $aField['type'] != 'bool') { ?>
+        <span style="<?php echo $display; ?>"><label
+                for="<?php echo $aField['id']; ?>"><?php echo $aField['i18n']['label']; ?>
+                <lable></span>
+    <?php }
+    if (!empty($aField['i18n']['help'])) { ?>
+        <span style="<?php echo $display; ?>" class="mlhelp ml-js-noBlockUi">
+            <a style="display:inline-block;" data-ml-modal="#modal-<?php echo $aField['id']; ?>">&nbsp;&nbsp;</a>
+            <div class="ml-modal" id="modal-<?php echo $aField['id']; ?>"
+                title="<?php echo isset($aField['i18n']['hint']) ? $aField['i18n']['hint'] : ''; ?>">
+                <?php echo $aField['i18n']['help'] ?></div>
+        </span>
+    <?php }
+    if (!empty($aField['i18n']['label']) && $aField['type'] != 'bool') { ?>
+        <span style="<?php echo $display; ?>padding-right:1em;"></span>
+    <?php } ?>
+    <span>
+        <?php
+        if (!empty($aField['i18n']['label']) && $aField['type'] == 'bool' && !strpos($aField['name'], '___placeholder')) {
+            $aField['i18n']['valuehint'] = $aField['i18n']['label'];
+        } ?>
+        <?php $this->includeType($aField, array('iValue' => $iValue)); ?>
+    </span>
+</div>

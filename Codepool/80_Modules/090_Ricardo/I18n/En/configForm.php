@@ -167,17 +167,12 @@ MLI18n::gi()->{'ricardo_config_price__field__exchangerate_update__help'} = '{#i1
 MLI18n::gi()->{'ricardo_config_price__field__exchangerate_update__alert'} = '{#i18n:form_config_orderimport_exchangerate_update_alert#}';
 MLI18n::gi()->{'ricardo_config_sync__legend__sync'} = 'Inventory Synchronization';
 MLI18n::gi()->{'ricardo_config_sync__field__stocksync.tomarketplace__label'} = 'Stock Sync to Marketplace';
-MLI18n::gi()->{'ricardo_config_sync__field__stocksync.tomarketplace__help'} = '
-            With the function Automatic Synchronization via CronJob (recommended)
-                    Current Ricardo stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours.
-<br><br>
-                    <b>Note:<br>Ricardo has an availablity limit. Please make sure that the stock of each article you are offering on the Ricardo marketplace does not exceed 999 units</b><br> The settings in \'Configuration\' ,&rarr; ‘Article upload:preset’  &rarr; ‘Stock quantity’ will the taken into account.';
-MLI18n::gi()->{'ricardo_config_sync__field__stocksync.frommarketplace__label'} = 'Stocke change Ricardo';
+MLI18n::gi()->{'ricardo_config_sync__field__stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '
+    <li>Ricardo has an availability limit. Please make sure that the stock of each article you are offering on the Ricardo marketplace does not exceed 999 units.</li>
+    <li>Ricardo does not allow stock increases for running offers. To enable automatic stock adjustment, magnalister ends the running offer and relists it with the updated stock as soon as this function is activated. Select "reduction only" if you want to avoid automatic relisting.</li>
+';
+MLI18n::gi()->{'ricardo_config_sync__field__stocksync.frommarketplace__label'} = 'Stock Sync from Marketplace';
 MLI18n::gi()->{'ricardo_config_sync__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on Ricardo, the Shop inventory will be reduced by 3.<br /><br />
 <strong>Important:</strong>This function will only work if you have Order Imports activated!';
 MLI18n::gi()->{'ricardo_config_sync__field__inventorysync.price__label'} = 'Item Price';
@@ -196,7 +191,7 @@ MLI18n::gi()->{'ricardo_config_orderimport__field__orderimport.shop__hint'} = ''
 MLI18n::gi()->{'ricardo_config_orderimport__field__orderimport.shop__help'} = '{#i18n:form_config_orderimport_shop_help#}';
 MLI18n::gi()->{'ricardo_config_orderimport__field__orderstatus.shipped__label'} = 'Confirm Shipping With';
 MLI18n::gi()->{'ricardo_config_orderimport__field__orderstatus.shipped__help'} = 'Select the shop status that will automatically set the Ricardo status to "confirm shipment".';
-MLI18n::gi()->{'ricardo_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop*** Items';
+MLI18n::gi()->{'ricardo_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop Items';
 MLI18n::gi()->{'ricardo_config_orderimport__field__mwst.fallback__hint'} = 'The tax rate to apply to non-Shop items on order imports, in %.';
 MLI18n::gi()->{'ricardo_config_orderimport__field__mwst.fallback__help'} = 'If an item is not entered in the web-shop, magnalister uses the VAT from here since marketplaces give no details to VAT within the order import.<br />
 <br />

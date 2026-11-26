@@ -56,6 +56,34 @@ class MLHelper {
         return ML::gi()->instance('helper_array');
     }
 
+    /**
+     * Returns the instance of the credential masking helper.
+     *
+     * Deliberately survives a stale class map. MLLog::add(), MLMessage::add(), MagnaException
+     * and the request loggers all mask through this helper, so if the cached MLFILESYSTEM
+     * index predates Secret.php - a file swap without a cache flush - a plain instance() call
+     * would turn every log write into an exception. The helper has no load dependencies, so
+     * it is required directly in that case. The failure is not reported through MLLog or
+     * MLMessage, both of which would come straight back here.
+     *
+     * @return ML_Core_Helper_Secret|object
+     */
+    public static function getSecretInstance() {
+        static $oFallback = null;
+        if ($oFallback !== null) {
+            return $oFallback;
+        }
+        try {
+            return ML::gi()->instance('helper_secret');
+        } catch (Exception $oEx) {
+            if (!class_exists('ML_Core_Helper_Secret', false)) {
+                require_once dirname(__FILE__).'/../Codepool/90_System/Core/Helper/Secret.php';
+            }
+            $oFallback = new ML_Core_Helper_Secret();
+            return $oFallback;
+        }
+    }
+
 
     /**
      * Returns the instance of the array helper class.

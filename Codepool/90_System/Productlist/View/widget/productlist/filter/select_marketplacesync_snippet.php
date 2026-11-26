@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -36,7 +36,7 @@ if (!class_exists('ML', false))
 
     <select name="<?php echo MLHttp::gi()->parseFormFieldName('filter['.$aFilter['name'].']') ?>">
         <?php foreach ($aFilter['values'] as $aValue) { ?>
-            <option <?php echo($aValue['steps'] == '' ? '' : 'data-ml-modal="#'.$oProgress->getId().'" data-marketplacefilter-steps="'.$aValue['steps'].'" '); ?>value="<?php echo $aValue['value'] ?>"<?php echo $aFilter['value'] === $aValue['value'] && empty($aValue['steps']) ? ' selected="selected"' : '' ?>><?php echo $aValue['label'] ?></option>
+            <option <?php echo($aValue['steps'] == '' ? '' : 'data-ml-modal="#'.$oProgress->getId().'" data-marketplacefilter-steps="'.$aValue['steps'].'" '); ?>value="<?php echo $aValue['value'] ?>"<?php echo $aFilter['value'] === $aValue['value'] ? ' selected="selected"' : '' ?>><?php echo $aValue['label'] ?></option>
         <?php } ?>
     </select>
     <script type="text/javascript">
@@ -44,6 +44,9 @@ if (!class_exists('ML', false))
             if (typeof self.data('marketplacefilter-steps') === "undefined") {
                 return true;
             } else {
+                if (typeof mlShowLoading === 'function') {
+                    mlShowLoading();
+                }
                 jqml.ajax({
                     url: "<?php echo $this->getCurrentURl(array('ajax' => 'true', 'method' => 'dependency', 'dependency' => 'marketplacesyncfilter')) ?>",
                     data: {
@@ -51,8 +54,20 @@ if (!class_exists('ML', false))
                     },
                     ml: {
                         triggerAfterSuccess: function () {
+                            if (typeof mlHideLoading === 'function') {
+                                mlHideLoading();
+                            }
                             self.parentsUntil('form').parent().trigger('submit');
                         }
+                    },
+                    error: function (jqXHR) {
+                        if (typeof mlHideLoading === 'function') {
+                            mlHideLoading();
+                        }
+                        var msg = window.ml_global_i18n && window.ml_global_i18n.global_error
+                            ? window.ml_global_i18n.global_error.replace(/<(?:.|\n)*?>/gm, '')
+                            : 'Sync error (HTTP ' + jqXHR.status + ')';
+                        alert(msg);
                     }
                 });
                 return false;

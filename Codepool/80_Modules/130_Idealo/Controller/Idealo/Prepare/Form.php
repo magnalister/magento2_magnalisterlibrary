@@ -35,7 +35,7 @@ class ML_Idealo_Controller_Idealo_Prepare_Form extends ML_Form_Controller_Widget
         // check if form was saved or if it was inital load
         if(isset($request['field']) && !isset($request['field']['paymentmethod'])) {
             $aField['required'] = true;
-            MLMessage::gi()->addError($this->__('ML_AMAZON_TEXT_APPLY_DATA_INCOMPLETE'));
+            MLMessage::gi()->addError($this->__('ML_AMAZON_TEXT_APPLY_DATA_INCOMPLETE'), null, false);
         }
     }
 
@@ -102,7 +102,7 @@ class ML_Idealo_Controller_Idealo_Prepare_Form extends ML_Form_Controller_Widget
                     </tbody>
                 </table>
             ';
-            MLMessage::gi()->addWarn($sMessage);
+            MLMessage::gi()->addWarn($sMessage, null, false);
         }
 
 
@@ -120,6 +120,26 @@ class ML_Idealo_Controller_Idealo_Prepare_Form extends ML_Form_Controller_Widget
     public function render() {
         $this->getFormWidget();
         return $this;
+    }
+
+    /**
+     * Resolve the saved value used to determine an optional field's active state.
+     *
+     * For the combined "Shipping Cost" field the form field realname ('shippingmethodandcost')
+     * is not a database column, so fall back to the optional checkbox name (optional.name,
+     * e.g. 'shippingcost') which does map to a column. This lets the "use from configuration"
+     * checkbox restore the correct state (unchecked when ShippingCost was saved as null).
+     *
+     * @param array $aField
+     * @return mixed
+     */
+    public function getSavedValue($aField) {
+        if (isset($aField['optional']['name'])) {
+            $sField = $aField['optional']['name'];
+            $aData = $this->oPrepareList->get(str_replace('.', '_', $sField), true);
+            return is_array($aData) ? current($aData) : $aData;
+        }
+        return parent::getSavedValue($aField);
     }
 
     protected function shippingTimeField(&$aField) {
@@ -143,7 +163,7 @@ class ML_Idealo_Controller_Idealo_Prepare_Form extends ML_Form_Controller_Widget
                 'ACTION'    => 'GetCountries',
                 'SUBSYSTEM' => 'Core',
                 'DATA'      => array(
-                    'Language' => MLModul::gi()->getConfig('marketplace.lang')
+                    'Language' => MLModule::gi()->getConfig('marketplace.lang')
                 )
             ), 60 * 60 * 24 * 30);
             if ($aData['STATUS'] == 'SUCCESS' && isset($aData['DATA'])) {

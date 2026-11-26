@@ -1,0 +1,154 @@
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
+ *
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
+ *
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
+ */
+
+/*
+ * The field is an input stacked on top of a backdrop. The input keeps the shop back end's own
+ * look but becomes transparent, so the coloured whitespace blocks rendered in the backdrop show
+ * through beneath the real characters. JS copies the input's computed font and box metrics onto
+ * the backdrop, which is what keeps the blocks aligned in any shop theme.
+ */
+.magnalisterForm .ml-separatorinput__field {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    max-width: 160px;
+}
+
+.magnalisterForm .ml-separatorinput__input {
+    position: relative;
+    width: 100%;
+    background-color: transparent;
+    font-family: Menlo, Consolas, monospace;
+}
+
+/*
+ * A browser centres the text of an <input> vertically inside its content box, while a plain
+ * block element starts it at the top — which is why the backdrop is a flex container: it centres
+ * its single line the same way and the blocks land on the input's own baseline.
+ */
+.magnalisterForm .ml-separatorinput__backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-style: solid;
+    border-color: transparent;
+    color: transparent;
+    pointer-events: none;
+    font-family: Menlo, Consolas, monospace;
+}
+
+.magnalisterForm .ml-separatorinput__backdrop-text {
+    display: block;
+    white-space: pre;
+}
+
+.magnalisterForm .ml-separatorinput__ws {
+    background-color: #ffd76e;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px #e0ad2a inset;
+}
+
+.magnalisterForm .ml-separatorinput__ws--nbsp {
+    background-color: #9fd0ff;
+    box-shadow: 0 0 0 1px #4a9ae0 inset;
+}
+
+.magnalisterForm .ml-separatorinput__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.magnalisterForm .ml-separatorinput__chips-label,
+.magnalisterForm .ml-separatorinput__preview-label {
+    color: #6b6b6b;
+    font-size: 0.9em;
+    margin-right: 4px;
+}
+
+/* Shop back ends style bare buttons very differently — reset explicitly. */
+.magnalisterForm button.ml-separatorinput__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 3px 8px;
+    background: #f5f5f5;
+    border: 1px solid #dadada;
+    border-radius: 3px;
+    color: #333;
+    font-size: 0.9em;
+    line-height: 1.4;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.magnalisterForm button.ml-separatorinput__chip:hover {
+    background: #ebebeb;
+    border-color: #b5b5b5;
+}
+
+.magnalisterForm button.ml-separatorinput__chip--recommended {
+    border-color: #7ab648;
+    background: #f1f8ea;
+}
+
+.magnalisterForm button.ml-separatorinput__chip--recommended:hover {
+    background: #e4f2d6;
+}
+
+.magnalisterForm .ml-separatorinput__chip-marker {
+    display: inline-block;
+    min-width: 1.2em;
+    padding: 0 3px;
+    background: #fff;
+    border: 1px solid #dadada;
+    border-radius: 2px;
+    font-family: Menlo, Consolas, monospace;
+    text-align: center;
+    white-space: pre;
+}
+
+.magnalisterForm .ml-separatorinput__preview {
+    margin-top: 10px;
+}
+
+.magnalisterForm ol.ml-separatorinput__preview-list {
+    margin: 4px 0 0 0;
+    padding-left: 22px;
+    list-style: decimal;
+}
+
+.magnalisterForm ol.ml-separatorinput__preview-list li {
+    color: #333;
+    font-size: 0.9em;
+    line-height: 1.5;
+    list-style: decimal;
+}
+
+.magnalisterForm ol.ml-separatorinput__preview-list li.ml-separatorinput__preview-empty {
+    color: #a0a0a0;
+}

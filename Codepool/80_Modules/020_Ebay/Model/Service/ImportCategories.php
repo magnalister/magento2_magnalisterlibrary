@@ -44,7 +44,10 @@ class ML_Ebay_Model_Service_ImportCategories extends ML_Modul_Model_Service_Impo
     }
 
     protected function deleteOldCategories($timestamp) {
+        // eBay categories
         MLDatabase::getDbInstance()->query('DELETE FROM `'.$this->sTableName.'` WHERE ImportOrUpdateTime < "'.$timestamp.'" AND SiteID = "'.MLModule::gi()->getEbaySiteId().'"');
+        // and eBay store categories (if any)
+        MLDatabase::getDbInstance()->query('DELETE FROM `'.$this->sTableName.'` WHERE ImportOrUpdateTime < "'.$timestamp.'" AND SiteID = "'.MLModule::gi()->getMarketPlaceId().'" AND StoreCategory = \'1\'');
     }
 
     protected function getGetCategoriesRequest() {

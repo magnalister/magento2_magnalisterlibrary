@@ -11,14 +11,19 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
 /**
  * @see formfiled.php
  */
 MLI18n::gi()->add('formfields_metro', array(
+    'mwst.frommarketplace' => array(
+        'label' => 'Steuersatz von METRO übernehmen',
+        'help'  => 'Wenn aktiv, wird jede Bestellposition mit dem Steuersatz angelegt, den METRO dem Käufer in Rechnung stellt. METRO berücksichtigt dabei das Reverse-Charge-Verfahren (0 % für Firmenkunden im EU-Ausland mit gültiger USt-IdNr.) und das OSS-Verfahren (Steuersatz des Ziellandes für Privatkunden im EU-Ausland).<br><br>Wenn nicht aktiv, wird wie bisher der Steuersatz des Artikels aus dem Shop verwendet.',
+    ),
     'prepare_title' => array(
         'label' => 'Titel<span class="bull">•</span>',
         'hint' => 'Maximal 150 Zeichen',
@@ -49,6 +54,19 @@ MLI18n::gi()->add('formfields_metro', array(
     'prepare_image' => array(
         'label' => 'Produktbilder<span class="bull">•</span>',
         'hint' => 'Maximal 10 Produktbilder',
+        'optional' => array(
+            'checkbox' => array(
+                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+            ),
+        )
+    ),
+    'prepare_mainimage' => array(
+        'label' => 'Produkt-Hauptbild<span class="bull">•</span>',
+        'help' => '<p>W&auml;hlen Sie hier das an Ihrem Shop-Produkt hinterlegte Bild, das als Hauptbild f&uuml;r METRO verwendet werden soll.</p>
+<p>Die &Uuml;bermittlung eines Produkt-Hauptbildes ist f&uuml;r METRO verpflichtend. Es muss freigestellt und mit wei&szlig;em Hintergrund &uuml;bermittelt werden.</p>
+<p>Wenn Sie die Option "Immer aktuell aus dem Web-Shop verwenden" w&auml;hlen, so wird das erste, an Ihrem Shop-Produkt hinterlegte Bild, an METRO &uuml;bermittelt.</p>
+<p>Bitte beachten Sie, dass Sie f&uuml;r bereits an METRO hochgeladene Produkte einen erneuten Produkt-Upload in magnalister durchf&uuml;hren m&uuml;ssen, damit die &Auml;nderungen zum Produkt-Hauptbild &uuml;bernommen werden.</p>',
+        'hint' => '',
         'optional' => array(
             'checkbox' => array(
                 'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
@@ -93,7 +111,7 @@ MLI18n::gi()->add('formfields_metro', array(
     ),
     'prepare_feature' => array(
         'label' => 'Wichtige Merkmale',
-        'hint' => 'Maximal 200 Zeichen je Merkmal',
+        'hint' => 'Maximal 200 Zeichen je Merkmal.<br>Das Feld wird automatisch mit der Produkt-Meta-Beschreibung vorbefüllt und per Komma in einzelne Aufzählungspunkte aufgetrennt.',
         'optional' => array(
             'checkbox' => array(
                 'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
@@ -142,7 +160,7 @@ MLI18n::gi()->add('formfields_metro', array(
     ),
     'orderstatus.carrier'            => array(
         'label' => 'Spediteur',
-        'help'  => 'Vorausgew&auml;hlter Spediteur beim Best&auml;tigen des Versandes nach METRO.',
+        'help'  => 'Beim Bestätigen des Versands wird der hier hinterlegte Spediteur an METRO übermittelt.<br><br>METRO akzeptiert ab dem 01.11.2026 nur noch Spediteure aus der eigenen Liste. Bei „Versandart aus dem Shop“, „Freitext“ oder einem Webshop-Freitextfeld muss der Wert daher exakt dem Namen oder der ID eines METRO-Transportunternehmens entsprechen (z. B. „DHL“; Groß-/Kleinschreibung egal).<br><br>Andere Werte werden als eigener Spediteur übertragen und von METRO nicht mehr akzeptiert.',
     ),
     'orderstatus.cancellationreason' => array(
         'label' => 'Bestellung stornieren - Grund',

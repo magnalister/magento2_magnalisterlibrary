@@ -89,9 +89,23 @@ class ML_Database_Model_Table_Config extends ML_Database_Model_Table_Abstract {
             $aGCKeys = array($sKey);
         }
         $blReturn = true;
-        if (isset($aRequest['controller'], $aRequest['field']) && $aRequest['controller'] === 'configuration') { // mangnalister is saving configuration don't need to get value from database
+        if (isset($aRequest['controller'], $aRequest['field']) && $aRequest['controller'] === 'configuration' && is_array($aRequest['field'])) { // mangnalister is saving configuration don't need to get value from database
             foreach ($aGCKeys as $sGCKey) {
-                $blReturn = $blReturn && !empty($aRequest['field'][$sGCKey]);
+                $blPosted = array_key_exists($sGCKey, $aRequest['field']);
+                if ($blPosted && $sGCKey === 'general.passphrase'
+                    && is_scalar($aRequest['field'][$sGCKey]) && trim($aRequest['field'][$sGCKey]) === ''
+                ) {
+                    // an emptied PassPhrase field is not stored, see Configuration::saveAction()
+                    $blPosted = false;
+                }
+                if ($blPosted) {
+                    $blReturn = $blReturn && !empty($aRequest['field'][$sGCKey]);
+                } else {
+                    // a field can be legitimately absent from the request, e.g. the passphrase
+                    // is only submitted when it was actually edited
+                    $sDBValue = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', $sGCKey)->get('value');
+                    $blReturn = $blReturn && !empty($sDBValue);
+                }
                 if (!$blReturn) {
                     break;
                 }

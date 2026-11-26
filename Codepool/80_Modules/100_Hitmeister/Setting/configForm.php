@@ -69,6 +69,10 @@ MLSetting::gi()->add('hitmeister_config_prepare', array(
                 'name' => 'lang',
                 'type' => 'select',
             ),
+            array(
+                'name' => 'prepare.descriptionsource',
+                'type' => 'am_attributesselect',
+            ),
              array(
                 'name' => 'imagepath',
                 'type' => 'string',
@@ -91,9 +95,38 @@ MLSetting::gi()->add('hitmeister_config_prepare', array(
                 'type' => 'select',
             ),
             array(
+                'name' => 'warehouse',
+                'type' => 'select',
+            ),
+            array(
                 'name' => 'itemsperpage',
                 'type' => 'string',
                 'default' => 10,
+            ),
+            array(
+                'name' => 'prepare.manufacturerfallback',
+                'type' => 'string',
+            ),
+            array(
+                'name' => 'manufacturerguaranteeyears',
+                'type' => 'selectwithtmatchingoption',
+                'subfields' => array(
+                    'select' => array(
+                        'name' => 'manufacturerguaranteeyears.type',
+                        'type' => 'am_attributesselect',
+                        'matching' => 'noMatching',
+                    ),
+                    // the widget requires a matching subfield; noMatching keeps it hidden
+                    'matching' => array(
+                        'name' => 'manufacturerguaranteeyears.matching',
+                        'type' => 'duplicate',
+                    ),
+                    'freetext' => array(
+                        'name' => 'manufacturerguaranteeyears.value',
+                        'type' => 'string',
+                        'placeholder' => '3',
+                    ),
+                ),
             ),
         )
     ),
@@ -198,7 +231,7 @@ MLSetting::gi()->add('hitmeister_config_priceandstock', array(
 MLSetting::gi()->add('hitmeister_config_orderimport', array(
     'importactive' => array(
         'fields' => array(
-            array(
+            'importactive' => array(
                 'name' => 'importactive',
                 'type' => 'subFieldsContainer',
                 'subfields' => array(
@@ -206,19 +239,20 @@ MLSetting::gi()->add('hitmeister_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
-            array(
-                'name' => 'orderstatus.open',
-                'type' => 'select',
-            ),
-            array(
-                'name' => 'orderstatus.fbk',
-                'type' => 'select',
-            ),
-            array(
+            'customergroup' => array(
+                'i18n' => '{#i18n:formfields__customergroup#}',
                 'name' => 'customergroup',
                 'type' => 'select',
             ),
-            array(
+            'orderstatus.open' => array(
+                'name' => 'orderstatus.open',
+                'type' => 'select',
+            ),
+            'orderstatus.fbk' => array(
+                'name' => 'orderstatus.fbk',
+                'type' => 'select',
+            ),
+            'orderimport.shop' => array(
                 'name' => 'orderimport.shop',
                 'type' => 'select',
             ),
@@ -230,6 +264,16 @@ MLSetting::gi()->add('hitmeister_config_orderimport', array(
                     'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => '{#setting:currentMarketplaceName#}',)
                 ),
                 'expert'    => true,
+            ),
+        ),
+    ),
+    'guidelines' => array(
+        'fields' => array(
+            'blacklisting' => array(
+                'i18n' => '{#i18n:formfields__orderimport.blacklisting#}',
+                'name' => 'orderimport.blacklisting',
+                'type' => 'bool',
+                'default' => false,
             ),
         ),
     ),
@@ -254,7 +298,34 @@ MLSetting::gi()->add('hitmeister_config_orderimport', array(
             ),
             array(
                 'name' => 'orderstatus.carrier',
-                'type' => 'select'
+                'type' => 'selectwithtmatchingoption',
+                'subfields' => array(
+                    'select' => array(
+                        'name' => 'orderstatus.carrier',
+                        'matching' => 'matchShopShippingOptions',
+                        'type' => 'am_attributesselect'),
+                    'matching' => array(
+                        'i18n' => array('label' => '',),
+                        'name' => 'orderstatus.carrier.duplicate',
+                        'type' => 'duplicate',
+                        'duplicate' => array(
+                            'field' => array(
+                                'type' => 'subFieldsContainer'
+                            )
+                        ),
+                        'subfields' => array(
+                            array(
+                                'i18n' => array('label' => ''),
+                                'name' => 'orderstatus.carrier.matching',
+                                'breakbefore' => true,
+                                'type' => 'matchingcarrier',
+                                'cssclasses' => array('tableHeadCarrierMatching')
+                            ),
+                        ),
+
+                    ),
+                ),
+
             ),
             array(
                 'name' => 'orderstatus.cancelled',

@@ -25,14 +25,13 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
     protected $aFields = array(
         'mpID'                     => array(
             'isKey' => true,
-            'Type'  => 'int(8) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => 'auto_increment', 'Comment' => 'marketplaceid'
+            'Type'  => 'int(8) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment' => 'marketplaceid'
         ),
         'ProductsID'               => array(
             'isKey' => true,
             'Type'  => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment' => 'magnalister_products.id'
         ),
         'PreparedTS'               => array(
-            'isInsertCurrentTime' => true,
             'Type'                => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
         ),
         'PrepareType'              => array(
@@ -77,22 +76,25 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
             'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply'
         ),
         'BrowseNodes'              => array(
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply'
+            'Type'=> 'text',      'Null'=> self::IS_NULLABLE_NO,     'Default' => '' ,'Extra'   => '', 'Comment' => 'only apply'
         ),
         'Attributes'               => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
         ),
         'ShopVariation'            => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply (legacy - contains JSON)'
+        ),
+        'ShopVariationId'          => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_amazon_prepare_longtext'
         ),
         'variation_theme'          => array(
-            'Type' => 'varchar(200)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '{"autodetect":[]}', 'Extra' => '', 'Comment' => ''
+            'Type' => 'varchar(500)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '{"autodetect":[]}', 'Extra' => '', 'Comment' => ''
         ),
         'ItemTitle'                => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
         ),
         'Manufacturer'             => array(
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
+            'Type' => 'varchar(100)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
         ),
         'Brand'                    => array(
             'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply'
@@ -122,10 +124,10 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
             'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply, for top-ten-categories'
         ),
         'TopBrowseNode1'           => array(
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply, for top-ten-categories'
+            'Type' => 'varchar(255)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply, for top-ten-categories'
         ),
         'TopBrowseNode2'           => array(
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply, for top-ten-categories'
+            'Type' => 'varchar(255)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'only apply, for top-ten-categories'
         ),
         'ApplyData'                => array(
             /** @deprecated */
@@ -171,26 +173,20 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
             'Type' => 'decimal(15,2)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0.00', 'Extra' => '', 'Comment' => ''
         ),
         'IsComplete'               => array(
-            'Type' => "enum('true','false')", 'Null' => self::IS_NULLABLE_NO, 'Default' => 'false', 'Extra' => '', 'Comment' => 'if matching, true'
+            'Type' => "enum('true','false','migration')", 'Null' => self::IS_NULLABLE_NO, 'Default' => 'false', 'Extra' => '', 'Comment' => 'if matching, true'
         ),
         'Verified'                 => array(
             'Type' => "enum('OK','ERROR','OPEN','EMPTY')", 'Null' => self::IS_NULLABLE_NO, 'Default' => 'OPEN', 'Extra' => '', 'Comment' => ''
         ),
         'ShippingTemplate'         => array(
-            'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
-        ),
-        'BopisStores' => array(
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
+            'Type' => 'varchar(255)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
         )
     );
 
     protected $aTableKeys = array(
         'UC_products_id'               => array('Non_unique' => '0', 'Column_name' => 'mpID, ProductsID'),
+        'UC_shopvariation_id'               => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
     );
-    
-    public function __construct() {
-        parent::__construct();
-    }
 
     protected function setDefaultValues() {
         try {
@@ -283,5 +279,34 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
 
     public function getPrimaryCategoryFieldName() {
         return 'MainCategory';
+    }
+
+    /**
+     * Fields that should be stored in PrepareLongText table
+     * Overrides parent's empty array to enable LongText support
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid'
+    );
+
+    /**
+     * Override load() to fetch long text fields from PrepareLongText table
+     * Uses common logic from parent class
+     * @return $this
+     */
+    public function load() {
+        $return = parent::load();
+        $this->loadLongTextFields();
+        return $return;
+    }
+
+    /**
+     * Override save() to save long text data to PrepareLongText table
+     * Uses common logic from parent class
+     * @return $this
+     */
+    public function save() {
+        return $this->saveLongTextFields();
     }
 }

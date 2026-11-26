@@ -33,10 +33,6 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
         'amazon' => 'productsid',
         'idealo' => 'products_id',
     );
-    public function __construct() {
-        $this->oList = MLProductList::gi('all');
-        parent::__construct();
-    }
 
     protected function getSku() {
         try {
@@ -66,14 +62,8 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
         }
         return $iPage;
     }
-
-    protected function getPlatform() {
-        try {
-            $sPlatform = MLRequest::gi()->get('platform');
-        } catch (Exception $ex) {
-            $sPlatform = null;
-        }
-        return $sPlatform;
+    protected function getRequestedMpid() {
+        return $this->getRequest('marketplaceId');
     }
     
     protected function getSizeValue() {
@@ -93,15 +83,63 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
         }
         return $blChecked;
     }
-    
-    protected function oldChecked() {
+
+    /**
+     * Check if force regenerate option is enabled
+     * @return bool
+     */
+    protected function getForceRegenerate() {
         try {
-            $blChecked = (MLRequest::gi()->get('oldimage') == 'old');
+            $blForce = (MLRequest::gi()->get('forceregenerate') == 'true');
         } catch (Exception $ex) {
-            $blChecked = false;
+            $blForce = false;
         }
-        return $blChecked;
+        return $blForce;
     }
+
+    /**
+     * Delete existing image records from database and remove physical files
+     * for a specific product's images
+     *
+     * @param array $aImages Array of image paths
+     * @param string $sType Image type (e.g., 'products')
+     * @param array $aSizes Array of size specifications
+     * @return void
+     */
+    protected function deleteExistingImagesForProduct($aImages, $sType, $aSizes) {
+        foreach ($aImages as $sImagePath) {
+            foreach ($aSizes as $sSize) {
+                try {
+                    list($iWidth, $iHeight) = $this->getSize($sSize);
+                    $sDst = MLImage::gi()->getDestinationPath($sImagePath, $sType, $iWidth, $iHeight);
+                    $sDestinationPath = MLHttp::gi()->getImagePath($sDst);
+
+                    // Delete from database by destination path MD5
+                    // Note: We use destinationMd5 as it uniquely identifies the generated image
+                    $sDestinationMd5 = md5($sDestinationPath);
+                    $aResult = MLDatabase::getDbInstance()->fetchArray("
+                        SELECT sourceMd5, destinationMd5
+                        FROM magnalister_image
+                        WHERE destinationMd5 = '" . MLDatabase::getDbInstance()->escape($sDestinationMd5)."'"
+                    );
+
+                    foreach ($aResult as $aRow) {
+                        MLDatabase::getDbInstance()->query("
+                            DELETE FROM magnalister_image
+                            WHERE sourceMd5 = '" . MLDatabase::getDbInstance()->escape($aRow['sourceMd5']) . "'
+                            AND destinationMd5 = '" . MLDatabase::getDbInstance()->escape($aRow['destinationMd5'])."'"
+                        );
+                    }
+                    MLImage::gi()->removeExistingImage($sDestinationPath);
+                    // Delete physical file if exists
+                } catch (Exception $oExc) {
+                    // Continue with next image/size combination
+                    MLMessage::gi()->addDebug('Error deleting existing image: ' . $oExc->getMessage());
+                }
+            }
+        }
+    }
+
 
     protected function getCreatedImage() {
         return $this->mReturnInfo;
@@ -112,8 +150,11 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
         $iCount = (int) $this->getChunksPerPage();
         $iFrom = $iPage * $iCount;
         MLSetting::gi()->add('aAjax', array('debuging' => array($iPage, $iCount, $iFrom)));
-        $this->oList->setLimit($iFrom, $iCount);
-        
+
+        if($this->getRequestedMpid() !== null){
+            ML::gi()->init(array('mp' => $this->getRequestedMpid()));
+        }
+
         if (MLCache::gi()->exists('Model_Image__BrokenImageResize')) {
             $aImage = MLCache::gi()->get('Model_Image__BrokenImageResize');
             
@@ -131,25 +172,20 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
                 // not implemented MLImage::getFallBackUrl() is shopspecific
             }
             MLCache::gi()->delete('Model_Image__BrokenImageResize');
-        } else if (MLRequest::gi()->data('sku') != '') {
-            $oProduct = MLProduct::factory()->getByMarketplaceSKU(MLRequest::gi()->data('sku'));
+        } else if ($this->getSku() !== '') {
+            $oProduct = MLProduct::factory()->getByMarketplaceSKU($this->getSku());
             if ($oProduct->exists()) {
                 $this->createALlImage($oProduct);
             }
-        } else {
+        } elseif($this->getRequestedMpid() !== null){
+            $this->oList = MLProductList::gi('all');
+            $this->oList->setLimit($iFrom, $iCount);
             foreach ($this->oList->getList() as $oProduct) {
                 if($oProduct->get('parentid') != 0 ) {
                     $oProduct = $oProduct->getParent();
                 }
                 /* @var $oProduct ML_Shop_Model_Product_Abstract */
                 try {
-                    $sPlatform = $this->getPlatform();
-                    if($sPlatform != ''){
-                        $oQuery = MLDatabase::factorySelectClass()->from('magnalister_'.$sPlatform.'_prepare')->where($this->aMpProductIdField[$sPlatform].' = ' . $oProduct->get('id'));
-                        if ($oQuery->getCount() <= 0) {
-                            continue;
-                        }
-                    }
                     $this->createALlImage($oProduct);
                 } catch (Exception $oExc) {
                     MLMessage::gi()->addDebug($oExc);
@@ -166,9 +202,9 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
                     'chunksize' => $this->getChunksPerPage(),
                     'imagetype' => MLRequest::gi()->data('imagetype'),
                     'imagesizes' => MLRequest::gi()->data('imagesizes'),
-                    'oldimage' => MLRequest::gi()->data('oldimage'),
-                    'platform' => $this->getPlatform(),
+                    'marketplaceId' => $this->getRequestedMpid(),
                     'fallbackmode' => MLRequest::gi()->data('fallbackmode'),
+                    'forceregenerate' => $this->getForceRegenerate() ? 'true' : 'false',
             ))));
         }
     }
@@ -208,7 +244,7 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
     protected function getInfo() {
         if (MLRequest::gi()->data('sku') != '') {
             return "100";
-        } else {
+        } elseif($this->getRequestedMpid() !== null) {
             $aStatistic = $this->oList->getStatistic();
             $iTotal = $aStatistic['iCountTotal'];
             if (MLHttp::gi()->isAjax()) {
@@ -237,31 +273,31 @@ class ML_Tools_Controller_Main_Tools_Products_Image extends ML_Core_Controller_A
         $aSizes = explode(',', MLRequest::gi()->data('imagesizes'));
         $sType = MLRequest::gi()->data('imagetype');
         $sSku = $oProduct->get('marketplaceidentsku');
-        if ($this->oldChecked() && method_exists($oProduct, 'getOldImages')) {// very old method to create images
-            foreach ($oProduct->getOldImages() as $sImagePath) {
-                try{
-                    foreach ($aSizes as $sSize) {
-                        list($iWidth, $iHeight) = $this->getSize($sSize);
-                        $mReturnInfo = MLImage::gi()->resizeImage($sImagePath, $sType, $iWidth, $iHeight);
-                        $this->mReturnInfo[$sSku][] = $mReturnInfo;
+
+        // Force regenerate: delete existing images from DB and filesystem first
+        if ($this->getForceRegenerate()) {
+            $this->deleteExistingImagesForProduct($aImages, $sType, $aSizes);
+        }
+
+        foreach ($oProduct->getImages() as $sImagePath) {
+            try{
+                foreach ($aSizes as $sSize) {
+                    list($iWidth, $iHeight) = $this->getSize($sSize);
+                    $fStartTime = microtime(true);
+                    $mReturnInfo = MLImage::gi()->resizeImage($sImagePath, $sType, $iWidth, $iHeight);
+                    $mReturnInfo['onlyurl'] = MLImage::gi()->resizeImage($sImagePath, $sType, $iWidth, $iHeight,true);
+
+                    $fEndTime = microtime(true);
+                    if (is_array($mReturnInfo)) {
+                        $mReturnInfo['execution_time_ms'] = microtime2human($fEndTime - $fStartTime);
                     }
-                }  catch (Exception $oExc){
-                     $this->mReturnInfo[$sSku][] = $oExc->getMessage();
+                    $this->mReturnInfo[$sSku][] = $mReturnInfo;
                 }
-            }
-        }else{
-            foreach ($oProduct->getImages() as $sImagePath) {
-                try{
-                    foreach ($aSizes as $sSize) {
-                        list($iWidth, $iHeight) = $this->getSize($sSize);
-                        $mReturnInfo = MLImage::gi()->resizeImage($sImagePath, $sType, $iWidth, $iHeight);
-                        $this->mReturnInfo[$sSku][] = $mReturnInfo;
-                    }
-                }  catch (Exception $oExc){
-                     $this->mReturnInfo[$sSku][] = $oExc->getMessage();
-                }
+            }  catch (Exception $oExc){
+                 $this->mReturnInfo[$sSku][] = $oExc->getMessage();
             }
         }
+
     }
 
 

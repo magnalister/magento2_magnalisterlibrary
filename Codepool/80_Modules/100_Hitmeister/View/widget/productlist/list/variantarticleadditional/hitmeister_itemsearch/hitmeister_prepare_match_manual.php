@@ -65,7 +65,7 @@ if (!class_exists('ML', false))
                                             'widget_productlist_list_variantarticleadditional_hitmeister_itemsearch', 
                                             array(
                                                 'oProduct'=>$oProduct,
-                                                'aAdditional'=>array('aHitmeisterResult'=>  MLModul::gi()->performItemSearch(null, $oProduct->getModulField('general.ean',true), $oProduct->getName()))
+                                                'aAdditional'=>array('aHitmeisterResult'=>  MLModule::gi()->performItemSearch(null, $oProduct->getModulField('general.ean',true), $oProduct->getName()))
                                             )
                                         );
                                     }else{

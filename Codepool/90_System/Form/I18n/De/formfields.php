@@ -15,6 +15,10 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
+
+MLI18n::gi()->{'formfields_orderimport.paymentmethod_label'} = 'Zahlart der Bestellungen';
+MLI18n::gi()->{'formfields_orderimport.shippingmethod_label'} = 'Versandart der Bestellungen';
 MLI18n::gi()->add('formfields', array(
     'checkin.status'            => array(
         'label'     => 'Statusfilter',
@@ -36,21 +40,23 @@ MLI18n::gi()->add('formfields', array(
     'stocksync.tomarketplace'   => array(
         'label' => 'Lagerveränderung vom Shop',
         'help'  => '
-            <dl>
-                <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                <dd>
-                    Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                    <br />
-                    Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                    <br />
-                    Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                    Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                    <i>{#setting:sSyncInventoryUrl#}</i><br />
-                    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                </dd>
-            </dl>
-            <br />
-            <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
+            <strong>Automatische Synchronisierung per CronJob (empfohlen)</strong>
+
+            <p>Die Funktion "Automatische Synchronisierung" gleicht jeweils 4 Stunden nach der letzten abgeschlossenen Synchronisierung den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an den Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug). Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.</p>
+
+            <p>Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.</p>
+
+            <p>Zusätzlich können Sie den Lagerabgleich (ab Tarif Enterprise - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br>
+            <i>{#setting:sSyncInventoryUrl#}</i><br>
+            Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.</p>
+
+            <p style="margin-top: 2em;"><strong>Hinweis:</strong></p>
+            <ul class="ml-hint-list">
+                {#i18n:stocksync_tomarketplace_marketplace_additional_li#}
+                <li>Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.</li>
+                {#i18n:stocksync_tomarketplace_shopsystem_additional_li#}
+            </ul>
+            {#i18n:stocksync_tomarketplace_additional_context#}
         ',
     ),
     'stocksync.frommarketplace' => array(
@@ -67,14 +73,14 @@ MLI18n::gi()->add('formfields', array(
             <dl>
                 <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
                 <dd>
-                    Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Synchronisiert wird alle 4 Stunden (Startpunkt: 0:00 Uhr nachts).
+                    Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Die Synchronisierung erfolgt jeweils 4 Stunden nach Abschluss der letzten Synchronisierung.
                     Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
                     <br />
                     Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
                     <br />
                     Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                     <i>{#setting:sSyncInventoryUrl#}</i><br />
-                    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                 </dd>
             </dl>
             <br />
@@ -208,6 +214,7 @@ MLI18n::gi()->add('formfields', array(
     ),
     'price.signal'              => array(
         'label' => 'Nachkommastelle',
+        'hint' => 'Nachkommastelle',
         'help'  => '
                 Dieses Textfeld wird beim &Uuml;bermitteln der Daten zu {#setting:currentMarketplaceName#} als Nachkommastelle an Ihrem Preis &uuml;bernommen.<br/><br/>
                 <strong>Beispiel:</strong> <br />
@@ -248,10 +255,10 @@ MLI18n::gi()->add('formfields', array(
             <br />
             Einen manuellen Import können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Bestellungen importieren" oben rechts im magnalister Plugin anklicken.<br />
             <br />
-            Zusätzlich können Sie den Bestellimport (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:
+            Zusätzlich können Sie den Bestellimport (ab Tarif Enterprise - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:
             <i>{#setting:sImportOrdersUrl#}</i><br />
             <br />
-            Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.
+            Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.
         ',
     ),
     'preimport.start'                                 => array(
@@ -306,11 +313,11 @@ MLI18n::gi()->add('formfields', array(
                     Die Funktion "Automatische Synchronisierung per CronJob" übermittelt alle 2 Stunden den aktuellen Versendet-Status zu {#setting:currentMarketplaceName#}.<br/>
                     Dabei werden die Status-Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br/><br/>
                     Sie können auch den entsprechenden Funktionsbutton "Bestellstatus synchronisieren" oben rechts im magnalister Plugin anklicken, um den Status sofort zu &uuml;bergeben.<br/><br/>
-                    Zusätzlich können Sie den Bestellstatus-Abgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen: <br/><br/>
+                    Zusätzlich können Sie den Bestellstatus-Abgleich (ab Tarif Enterprise - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen: <br/><br/>
                     <i>{#setting:sSyncOrderStatusUrl#}</i><br/>
                     <br/>
                     <br/>
-                    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                 </dd>
             </dl>
         ',
@@ -325,6 +332,14 @@ MLI18n::gi()->add('formfields', array(
     ),
     'orderstatus.canceled'                       => array(
         'label' => 'Bestellung stornieren mit',
+        'help'  => '
+            Wählen Sie hier den Shop-Status, der zu {#setting:currentMarketplaceName#} automatisch den Status "Bestellung storniert" übermitteln soll.<br />
+            <br />
+            <strong>Hinweis:</strong> Teilstorno ist hierüber nicht möglich. Die gesamte Bestellung wird über diese Funktion storniert.
+        ',
+    ),
+    'orderstatus.cancelreason'                       => array(
+        'label' => 'Bestellung stornieren - Grund',
         'help'  => '
             Wählen Sie hier den Shop-Status, der zu {#setting:currentMarketplaceName#} automatisch den Status "Bestellung storniert" übermitteln soll.<br />
             <br />
@@ -568,6 +583,17 @@ Nutzen Sie das Freitextfeld-Matching, ist magnalister nicht für die korrekte, f
         'buttontext' => '{#i18n:form_text_choose#}',
 
     ),
+    'orderimport.blacklisting' => array(
+        'label'     => 'E-Mails an {#setting:currentMarketplaceName#} Kunden unterdrücken',
+        'valuehint' => '{#setting:currentMarketplaceName#} Kunden-E-Mail Adresse blacklisten',
+        'help'      => 'Die Einstellung "{#setting:currentMarketplaceName#} Kunden-E-Mail Adresse blacklisten" dient dazu E-Mails zu unterdrücken, die (für über magnalister importierte Bestellungen) aus dem Shopsystem heraus versandt werden. Sie kommen dann beim {#setting:currentMarketplaceName#} Käufer nicht an.<br />
+<br />
+Wichtige Hinweise:
+<ul>
+    <li>Das Blacklisting ist standardmäßig deaktiviert. Wenn Sie es aktivieren, erhalten Sie in dem Moment einen Mailer Daemon (Information des Mailservers, dass die E-Mail nicht zugestellt werden konnte), wenn durch das Shopsystem eine E-Mail an den {#setting:currentMarketplaceName#} Käufer versandt wird.<br /><br /></li>
+    <li>magnalister setzt vor die {#setting:currentMarketplaceName#} E-Mail-Adresse lediglich das Prefix "blacklisted-" (z. B. blacklisted-kunde@marketplace.de). Möchten Sie dennoch mit dem {#setting:currentMarketplaceName#} Käufer Kontakt aufnehmen, entfernen Sie einfach das Prefix "blacklisted-".</li>
+</ul>',
+    ),
 ));
 MLI18n::gi()->{'formfields_config_invoice_invoiceNumberOption_values_magnalister'} = 'Rechnungsnummern über magnalister erzeugen';
 MLI18n::gi()->{'formfields_config_invoice_invoiceNumberOption_values_matching'} = 'Rechnungsnummern mit Freitextfeld matchen';
@@ -591,3 +617,7 @@ MLI18n::gi()->{'formfields_config_uploadInvoiceOption_help_webshop'} = '<li><p>I
 
     <p>Sofern Ihr Shopsystem über die Möglichkeit verfügt Rechnungen zu erstellen, werden diese automatisch alle
             60 Minuten zu {#setting:currentMarketplaceName#} hochgeladen.</p></li>';
+
+MLI18n::gi()->stocksync_tomarketplace_additional_context = '';
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '';
+MLI18n::gi()->stocksync_tomarketplace_shopsystem_additional_li = '';

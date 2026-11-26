@@ -34,7 +34,7 @@ class ML_Idealo_Controller_Idealo_Config_Account extends ML_Form_Controller_Widg
 
     protected function callAjaxDontShowWarning() {
         MLDatabase::factorySelectClass()->from('magnalister_config')
-            ->where("mkey = 'checkout.token' AND mpid='".((int)MLModul::gi()->getMarketPlaceId())."'")
+            ->where("mkey = 'checkout.token' AND mpid='".((int)MLModule::gi()->getMarketPlaceId())."'")
             ->update('magnalister_config', array('mkey' => 'OLD_checkout.token'))->doUpdate();
         MLSetting::gi()->add(
             'aAjax', array(

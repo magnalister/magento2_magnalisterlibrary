@@ -28,13 +28,13 @@ if (MLHttp::gi()->isAjax()) {
         MLSetting::gi()->set('catModalJSInit', true);
         ob_start();
         ?>
-            <script type="text/javascript">//<![CDATA[
+            <script type="text/javascript">/*<![CDATA[*/
                 (function($) {
                     jqml(document).ready(function() {
                         jqml('.magna .ml-catMatch').magnalisterCategory();
                     });
                 })(jqml);
-            //]]></script>
+            /*]]>*/</script>
         <?php
         $sScript = ob_get_contents();
         ob_end_clean();

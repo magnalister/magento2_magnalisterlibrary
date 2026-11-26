@@ -123,6 +123,7 @@ abstract class ML_Shop_Model_Shop_Abstract {
      * @throws MagnaException
      */
     public function getShopInfo($blPurge = false) {
+        static $aShopInfo = null;
         if (!ML::isInstalled() || MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.passphrase')->get('value') == null) {
             return;
         }
@@ -131,13 +132,21 @@ abstract class ML_Shop_Model_Shop_Abstract {
         }
         try {
             $aSession = MLSession::gi()->get('setting');
-            $blSession = isset($aSession['sApiUrl']) ? true : false;
+            // Only dev mode takes the API URL from the session (see MLSetting::setSessionVars()). Anywhere
+            // else a posted debug bar must not keep the shop on the default server.
+            $blSession = isset($aSession['sApiUrl']) && MLSetting::gi()->data('blDev');
         } catch (Exception $oEx) {
             $blSession = false;
         }
         if (!$blSession && MLCache::gi()->exists(__CLASS__.'__sApiUrl.txt')) { // sApiUrl cache2setting
             MLSetting::gi()->set('sApiUrl', MLCache::gi()->get(__CLASS__.'__sApiUrl.txt'), true);
         }
+
+        // Trigger after setting sApiUrl so frontend call knows the correct api-url
+        if ($aShopInfo !== null) {
+            return $aShopInfo;
+        }
+
         try {
             $aProps = MagnaConnector::gi()->getAddRequestsProps();
             MagnaConnector::gi()->setAddRequestsProps(array());
@@ -200,6 +209,7 @@ abstract class ML_Shop_Model_Shop_Abstract {
                 MLSetting::gi()->set('sApiUrl', $sApiUrlBackup, true);
             }
         }
+        $aShopInfo = $aShop;
         return $aShop;
     }
 
@@ -362,6 +372,13 @@ abstract class ML_Shop_Model_Shop_Abstract {
     public function addShopMessages() {
     }
 
+    protected function getListOfConfigurationKeysNeedShopValidation() {
+        return MLModule::gi()->getListOfConfigurationKeysNeedShopValidation();
+    }
+
+    protected function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return MLModule::gi()->getListOfConfigurationKeysNeedShopValidationOnlyActive();
+    }
     /**
      * @param $sField string|null is null fo isConfigured call, and it is set by addMissingKey call
      * @return int|true
@@ -369,8 +386,8 @@ abstract class ML_Shop_Model_Shop_Abstract {
      */
     public function isConfiguredKeysValid() {
         $return = true;
-        foreach (MLModule::gi()->getListOfConfigurationKeysNeedShopValidationOnlyActive() as $sCustomerGroupConfigurationKey => $sControllerPostfix) {
-            $return = $this->checkCustomerGroup($sCustomerGroupConfigurationKey, $sControllerPostfix);
+        foreach ($this->getListOfConfigurationKeysNeedShopValidationOnlyActive() as $sCustomerGroupConfigurationKey => $sControllerPostfix) {
+            $return = $this->checkShopConfiguredValue($sCustomerGroupConfigurationKey, $sControllerPostfix);
             //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($sCustomerGroupConfigurationKey, $return));
             if (!$return) {
                 $sMarketplace = MLModule::gi()->getModuleBaseUrl();
@@ -391,19 +408,19 @@ abstract class ML_Shop_Model_Shop_Abstract {
      */
     public function isConfiguredKeyValid($sField) {
         $return = null;
-        $aListOfKeys = MLModule::gi()->getListOfConfigurationKeysNeedShopValidation();
-        $aListOfKeysOnlyActive = MLModule::gi()->getListOfConfigurationKeysNeedShopValidationOnlyActive();
+        $aListOfKeys = $this->getListOfConfigurationKeysNeedShopValidation();
+        $aListOfKeysOnlyActive = $this->getListOfConfigurationKeysNeedShopValidationOnlyActive();
         if (array_search($sField, $aListOfKeys) && !isset($aListOfKeysOnlyActive[$sField])) {//To be sure if config is not deactivated(b2b.price.group)
             $return = true;
         } else if (isset($aListOfKeysOnlyActive[$sField])) {
             $sControllerPostfix = $aListOfKeysOnlyActive[$sField];
-            $return = $this->checkCustomerGroup($sField, $sControllerPostfix);
+            $return = $this->checkShopConfiguredValue($sField, $sControllerPostfix);
         }
         return $return;
     }
 
 
-    protected function checkCustomerGroup($sCustomerGroupConfigurationKey, $sControllerPostfix) {
+    protected function checkShopConfiguredValue($sCustomerGroupConfigurationKey, $sControllerPostfix) {
         return true;
     }
 

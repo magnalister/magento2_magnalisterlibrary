@@ -21,6 +21,7 @@ $this->includeView('widget_listings_misc_listingbox');
     <?php
     $this->initAction();
     $this->prepareData();
+    $this->includeView('widget_listings_misc_filter');
     $this->includeView('widget_listings_misc_pagination'); ?>
     <table class="datagrid ml-plist-old-fix">
         <thead>
@@ -59,20 +60,34 @@ $this->includeView('widget_listings_misc_listingbox');
             <?php
         } else {
             $oddEven = false;
+            $sInfoIconUrl = MLHttp::gi()->getResourceUrl('images/info_tooltip.png');
+            $sForeignArticleTooltip = MLI18n::gi()->get('Productlist_Inventory_sForeignArticleTooltip');
+            $sForeignArticleTooltip = htmlspecialchars($sForeignArticleTooltip, ENT_QUOTES);
             foreach ($this->aData as $item) {
                 $sDetails = htmlspecialchars(str_replace('"', '\\"', serialize(array(
                     'SKU' => $item['ArticleSKU'],
                     'Price' => $item['Price'],
                     'Currency' => isset($item['Currency']) ? $item['Currency'] : '',
                 ))));
+                $blFound = MLProduct::factory()->getByMarketplaceSKU($item['ArticleSKU'])->exists();
+                if(!$blFound){
+                    $blFound = MLProduct::factory()->getByMarketplaceSKU($item['ArticleSKU'], true)->exists();
+                }
+                $addStyle = !$blFound ? 'style="color:#e31e1c;"' : '';
                 ?>
-                <tr class="<?php echo(($oddEven = !$oddEven) ? 'odd' : 'even') ?>">
+                <tr class="<?php echo(($oddEven = !$oddEven) ? 'odd' : 'even') ?>" <?php echo $addStyle ?>>
                     <td>
                         <input type="checkbox" name="<?php echo MLHttp::gi()->parseFormFieldName('SKUs[]') ?>"
                                value="<?php echo $item['ArticleSKU'] ?>">
                         <input type="hidden"
                                name="<?php echo MLHttp::gi()->parseFormFieldName("details[{$item['ArticleSKU']}]") ?>"
                                value="<?php echo $sDetails ?>">
+                        <?php if (!$blFound) { ?>
+                            <span class="ml-info-tooltip">
+                                <img src="<?php echo $sInfoIconUrl ?>" />
+                                <span class="ml-info-tooltip-text"><?php echo $sForeignArticleTooltip ?></span>
+                            </span>
+                        <?php } ?>
                     </td>
                     <?php
                     foreach ($this->getFields() as $aField) {
@@ -99,9 +114,9 @@ $this->includeView('widget_listings_misc_listingbox');
     <script type="text/javascript">/*<![CDATA[*/
         jqml(document).ready(function () {
             jqml('#selectAll').click(function () {
-                state = jqml(this).attr('checked') !== undefined;
+                var state = jqml(this).prop('checked');
                 jqml('.ml-js-plist input[type="checkbox"]:not([disabled])').each(function () {
-                    jqml(this).attr('checked', state);
+                    jqml(this).prop('checked', state);
                 });
             });
         });

@@ -29,6 +29,7 @@ class ML_Magento2Idealo_Model_ProductList_Idealo_Prepare extends ML_Magento2_Mod
             ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

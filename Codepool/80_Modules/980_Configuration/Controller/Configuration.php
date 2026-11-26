@@ -69,15 +69,28 @@ class ML_Configuration_Controller_Configuration extends ML_Form_Controller_Widge
             try {
                 MLShop::gi()->getShopInfo();
                 foreach ($this->aRequestFields as $sName => $mValue) {
-                    if ($sName == 'general.passphrase') {
-                        $mValue = trim($mValue);
+                    $mSaveValue = $this->getField($sName, 'value');
+                    if ($sName == 'general.passphrase' && is_scalar($mSaveValue)) {
+                        $mSaveValue = trim($mSaveValue);
+                        if ($mSaveValue === '') {
+                            // The masked field shows no value to fall back on, so an empty post is
+                            // an emptied field, never an intent - keep the stored PassPhrase.
+                            continue;
+                        }
                     }
-                    MLDatabase::factory('config')->set('mpId', 0)->set('mkey', $sName)->set('value', $this->getField($sName, 'value'))->save();
+                    MLDatabase::factory('config')->set('mpId', 0)->set('mkey', $sName)->set('value', $mSaveValue)->save();
                     MLMessage::gi()->addSuccess(MLI18n::gi()->ML_TEXT_CONFIG_SAVED_SUCCESSFULLY);
                 }
-                MLModul::gi()->sendConfigToApi();
+                MLModule::gi()->sendConfigToApi();
             } catch (Exception $ex) {//if authentification is failed, magnalister saves only passphrase 
-                    MLDatabase::factory('config')->set('mpId', 0)->set('mkey', 'general.passphrase')->set('value', $this->aRequestFields['general.passphrase'])->save();
+                // the passphrase is only submitted when it was actually edited (see
+                // View/widget/form/type/passphrase.php), so an absent key must not overwrite it
+                if (array_key_exists('general.passphrase', $this->aRequestFields)
+                    && is_scalar($this->aRequestFields['general.passphrase'])
+                    && trim($this->aRequestFields['general.passphrase']) !== ''
+                ) {
+                    MLDatabase::factory('config')->set('mpId', 0)->set('mkey', 'general.passphrase')->set('value', trim($this->aRequestFields['general.passphrase']))->save();
+                }
             }
             $this->aFields = array();
             return $this;

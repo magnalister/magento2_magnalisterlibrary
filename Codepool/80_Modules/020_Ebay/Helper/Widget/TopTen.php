@@ -29,7 +29,7 @@ class ML_Ebay_Helper_Widget_TopTen extends ML_Modul_Helper_Widget_TopTen_Abstrac
         $blStoreCat = substr($sType,0,16) == 'topstorecategory';
         if ($blStoreCat) {
             try {
-                $aStoreData = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'));
+                $aStoreData = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'), 60 * 60 * 8);
             } catch (MagnaException $e) {
                 if (MLSetting::gi()->blDebug) {
                     echo print_m($e->getErrorArray(), 'Error');

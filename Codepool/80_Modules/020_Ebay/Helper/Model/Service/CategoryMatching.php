@@ -196,7 +196,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
             },
             success: function(data) {
                 try {
-                    var oJson=$.parseJSON(data);
+                    var oJson=JSON.parse(data);
                     var data=oJson.plugin.content;
                     selectEBayCategory(tmpNewID, data);
                 } catch(oExeception) {
@@ -231,7 +231,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
                             },
                             success: function(data) {
                                 try {
-                                    var oJson = $.parseJSON(data);
+                                    var oJson = JSON.parse(data);
                                     var data = oJson.plugin.content;
                                     if(data != '' && data != null && data != 'undefined') {
                                         tmpElem.removeClass('plus').addClass('minus');
@@ -298,7 +298,12 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
         if (viewElem.find('option[value="'+cID+'"]').length > 0) {
             viewElem.find('option[value="'+cID+'"]').attr('selected','selected');
             viewElem.find('select').blur();
-            viewElem.find('select').trigger('change');
+            $(document).ready(function() {
+                setTimeout(function() {
+                    viewElem.find('select').trigger('change');
+                }, 200); // Wait 200ms before triggering an animation that interrupts the navigation size
+            });
+
         } else {
             mlShowLoading();
             jqml.ajax({
@@ -314,7 +319,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
                 },
                 success: function(data) {
                     try {
-                        var oJson = $.parseJSON(data);
+                        var oJson = JSON.parse(data);
                         var data = oJson.plugin.content;
                         viewElem.find('select').append('<option selected="selected" value="'+cID+'">'+data+'</option>');
                         viewElem.find('select').trigger('change');
@@ -346,7 +351,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
                 },
                 success: function(data) {
                     try{
-                        var oJson = $.parseJSON(data);
+                        var oJson = JSON.parse(data);
                         var data = oJson.plugin.content;
                     } catch(oExeception) {
                     }
@@ -365,6 +370,56 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
     }
     
 
+    var autoPayPreviousValue = null;
+
+    function AutoPayEnabled(cID) {
+        var autoPayRow = jqml('[id$="_field_autopay"]').closest('tr');
+        var autoPayCheckbox = autoPayRow.find('input[type="checkbox"]');
+
+        if (cID == 0) {
+            autoPayRow.show();
+            return;
+        }
+
+        mlShowLoading();
+        jqml.ajax({
+            type: 'POST',
+            url: '<?php echo $aMlHttp->getCurrentUrl(array('kind' => 'ajax'));?>',
+            data: {
+                <?php echo $sPostNeeded ?>
+                '<?php echo MLHttp::gi()->parseFormFieldName('method') ?>': 'getField',
+                '<?php echo MLHttp::gi()->parseFormFieldName('ajaxData') ?>[method]': 'primaryCategory',
+                '<?php echo MLHttp::gi()->parseFormFieldName('ajaxData') ?>[action]': 'AutoPayEnabled',
+                '<?php echo MLHttp::gi()->parseFormFieldName('ajaxData') ?>[id]': cID
+            },
+            success: function(data) {
+                try{
+                    var oJson = JSON.parse(data);
+                    var data = oJson.plugin.content;
+                } catch(oExeception) {
+                }
+                mlHideLoading();
+                if (data == 'true') {
+                    autoPayRow.show();
+                    if (autoPayPreviousValue !== null) {
+                        autoPayCheckbox.prop('checked', autoPayPreviousValue);
+                        autoPayPreviousValue = null;
+                    }
+                } else {
+                    if (autoPayRow.is(':visible')) {
+                        autoPayPreviousValue = autoPayCheckbox.prop('checked');
+                    }
+                    autoPayCheckbox.prop('checked', false);
+                    autoPayRow.hide();
+                }
+            },
+            error: function() {
+                mlHideLoading();
+            },
+            dataType: 'html'
+        });
+    }
+
     function ProductRequired(cID, viewElem) {
         viewElem.html('');
         if (cID != 0) {
@@ -381,7 +436,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
                 },
                 success: function(data) {
                     try{
-                        var oJson = $.parseJSON(data);
+                        var oJson = JSON.parse(data);
                         var data = oJson.plugin.content;
                     } catch(oExeception) {
                     }
@@ -426,7 +481,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
             },
             success: function (data) {
                 try {
-                    var oJson = $.parseJSON(data);
+                    var oJson = JSON.parse(data);
                     var data = oJson.plugin.content;
                     jqml('#ebayCats > div.catView').html(data);
                     addeBayCategoriesEventListener(jqml('#ebayCats'));
@@ -469,7 +524,7 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
                 if (tbar.find('.ui-icon-arrowrefresh-1-n').length == 0) {
                     var rlBtn = jqml(
                         '<a title="<?php echo MLI18n::gi()->get('ML_EBAY_IMPORT_CATEGORIES') ?>" class="ui-dialog-titlebar-close ui-corner-all ui-state-focus ml-js-noBlockUi" '+
-                        'href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModul::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>" role="button" href="#" style="right: 2em; padding: 0px;top:30px"  get="GET">' +
+                        'href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModule::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>" role="button" href="#" style="right: 2em; padding: 0px;top:30px"  get="GET">' +
 			    		'<span class="ui-icon ui-icon-arrowrefresh-1-n">reload</span>'+
                         '</a>'
                     );
@@ -527,10 +582,11 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
             if (button.data('variationsenabled')) {
                 VariationsEnabled(self.val(), jqml('#noteVariationsEnabled'));
                 ProductRequired(self.val(), jqml('#noteProductRequired'));
+                AutoPayEnabled(self.val());
             }
-//            if (!button.data('store')) {
+//           if (!button.data('store')) {
 //                getEBayCategoryAttributes(self.val(), button.data('field').replace('_field_','_fieldset_')+'_attributes', button.data('method'));
-//            }
+//           }
         });
 
     });
@@ -577,6 +633,9 @@ class ML_Ebay_Helper_Model_Service_CategoryMatching {
 			}
 			case 'VariationsEnabled': {
 				return VariationsEnabled($id)?'true':'false';
+			}
+			case 'AutoPayEnabled': {
+				return AutoPayEnabled($id)?'true':'false';
 			}
 			case 'ProductRequired': {
 				return MLDatabase::factory('ebay_categories')->set('categoryid',$id)->productRequired()?'true':'false';

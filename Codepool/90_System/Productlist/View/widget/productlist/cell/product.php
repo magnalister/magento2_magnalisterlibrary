@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -37,9 +37,19 @@ if (!class_exists('ML', false))
     ?>
 
     <div class="hideChild">
-        <div class="name"><?php echo $oProduct->setProductlistMode(true)->getName() ?></div>
-        <?php $sSku = $oProduct->getProductlistSku(); ?>
         <?php $iProductId = $oProduct->get('MarketplaceIdentId'); ?>
+        <?php $sSku = $oProduct->getProductlistSku(); ?>
+
+        <?php if(MLSetting::gi()->blDebug) { ?>
+            <div class="product-link childToHide">
+                <a class="ml-js-noBlockUi"
+                   href="<?php echo $this->getUrl(array('controller'    => 'main_tools_products_search',
+                                                        'sku'           => ($sKey === 'pID' ? $iProductId : $sSku),
+                                                        'marketplaceId' => MLModule::gi()->getMarketPlaceId(),)) ?>"
+                   target="_self"><span><?php echo 'Debug Product' ?></span></a>
+            </div>
+        <?php } ?>
+        <div class="name"><?php echo $oProduct->setProductlistMode(true)->getName() ?></div>
         <div class="artNr" <?php echo $sSku === '' ? 'style="color:#e31a1c"' : ''; ?>><?php echo $this->__('Productlist_Header_sSku').': '.$sSku ?></div>
         <?php if ($sKey === 'pID') { ?>
             <div class="ml-product-id"><?php echo $this->__('ML_LABEL_PRODUCT_ID').': '.$iProductId ?></div>
@@ -50,7 +60,13 @@ if (!class_exists('ML', false))
                     <div class="ml-warning <?php echo $warningKey ?>" title="<?php echo $this->__($warningMessage) ?>"></div>
                 <?php } ?>
             </div>
-        <?php } ?>
+        <?php }
+        if (MLModule::gi()->checkSKUSpaces($sSku)) {
+            ?>
+            <div class="errorBox" style="margin-top: 5px"><?php echo $this->__('Productlist_ProductMessage_sSkuHasSpaces') ?></div>
+            <?php
+        }
+        ?>
         <div class="product-link childToHide">
             <a class="ml-js-noBlockUi" href="<?php echo $oProduct->getEditLink() ?>" target="_blank"><span><?php echo $this->__('Productlist_Cell_sEditProduct') ?></span></a>
         </div>

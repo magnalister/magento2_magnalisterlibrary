@@ -75,14 +75,14 @@ abstract class ML_Modul_Helper_Widget_TopTen_Abstract extends ML_Core_Controller
                 jqml("#edit-topTen").click(function(){
                     //create dialog
                     var eDialog = jqml('<div class="dialog2" title="<?php echo $this->getMarketPlaceType().' '.ML_TOPTEN_MANAGE_HEAD ?>"></div>');
-                    eDialog.bind('ml-init', function(event, argument){//behavior
+                    eDialog.on('ml-init', function(event, argument){//behavior
                         jqml( this ).find('.successBox').each(function(){
                             jqml(this).fadeOut(5000);
                         });
                         jqml( this ).find('button').button({'disabled':false});
                         jqml('.ui-widget-overlay').css({zIndex:1001, cursor:'auto'});
                     });
-                    eDialog.bind('ml-load', function(event, argument){//behavior
+                    eDialog.on('ml-load', function(event, argument){//behavior
                         jqml('.ui-widget-overlay').css({zIndex:99999, cursor:'wait'});
                     });
                     jqml("body").append(eDialog);
@@ -100,10 +100,10 @@ abstract class ML_Modul_Helper_Widget_TopTen_Abstract extends ML_Core_Controller
                         success: function (data) {
                             //tabs
                             var eData = jqml(data);
-                            var eTabs = jqml( eData ).find('.ml-tabs').andSelf();
+                            var eTabs = jqml( eData ).find('.ml-tabs').addBack();
                             eTabs.tabs({
                                 beforeLoad: function(event, ui){
-                                    if(jqml.trim(ui.panel.html()) == ''){//have no content
+                                    if(String(ui.panel.html() ?? '').trim() == ''){//have no content
                                         eDialog.trigger('ml-load');
                                         return true;
                                     }else{

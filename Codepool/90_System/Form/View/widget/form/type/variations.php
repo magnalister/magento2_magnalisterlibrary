@@ -11,12 +11,14 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
 
-/** @var ML_Form_Controller_Widget_Form_VariationsAbstract $this */
+/** @var ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract|ML_Form_Controller_Widget_Form_VariationsAbstract $this
+ * @var array $aField */
+
 if (!class_exists('ML', false))
     throw new Exception();
 $marketplaceName = MLModule::gi()->getMarketPlaceName();
@@ -94,6 +96,9 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
         'fields' => array(),
     );
 
+
+    $aExtraFieldsetOptional = $this->getExtraFieldset($mParentValue);
+
     $aFieldsetCustom = array(
         'id' => $this->getIdent() . '_fieldset_custom_' . $mParentValue,
         'legend' => array(
@@ -107,6 +112,7 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
     );
 
     $optionalAttributesMap = array();
+    $extraOptionalAttributesMap = $this->getExtraFieldsetType();
 
     $sizeOfOptionalAttributes = 0;
     foreach ($aMPAttributes as $sAttribute) {
@@ -116,6 +122,30 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
     }
 
     $aSavedValues = $this->getAttributeValues($mParentValue, $sCustomIdentifier);
+
+    // Reorder optional attributes: configured ones in saved order first, then unconfigured in API order
+    if (!empty($aSavedValues)) {
+        $orderedAttributes = array();
+        // First: required attributes in API order
+        foreach ($aMPAttributes as $key => $sAttribute) {
+            if (isset($sAttribute['required']) && $sAttribute['required']) {
+                $orderedAttributes[$key] = $sAttribute;
+            }
+        }
+        // Then: configured optional attributes in saved order
+        foreach ($aSavedValues as $key => $savedValue) {
+            if (isset($aMPAttributes[$key]) && (!isset($aMPAttributes[$key]['required']) || !$aMPAttributes[$key]['required'])) {
+                $orderedAttributes[$key] = $aMPAttributes[$key];
+            }
+        }
+        // Then: unconfigured optional attributes in API order
+        foreach ($aMPAttributes as $key => $sAttribute) {
+            if (!isset($orderedAttributes[$key])) {
+                $orderedAttributes[$key] = $sAttribute;
+            }
+        }
+        $aMPAttributes = $orderedAttributes;
+    }
 
     foreach ($aMPAttributes as $key => $sAttribute) {
         $aMatchedAttributes = $this->getAttributeValues($mParentValue, $sCustomIdentifier, $key);
@@ -132,7 +162,9 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
         $aSelectField = $this->getField($sId);
         $aSelectField['type'] = 'am_attributesselect';
         if (!empty($aSelectField['value'])) {
-            $aSelectField['values'] = $aShopAttributes;
+            // PERF (#612871): ship ONLY the currently-selected option; the full shop-attribute list
+            // hydrates lazily on first select2:open via renderOptions() below.
+            $aSelectField['values'] = $this->shedAttributeOptionsToSelected($aShopAttributes, $aSelectField['value']);
         }
 
         $aSelectField['isAttributeMatching'] = true;
@@ -235,15 +267,19 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
             $aSubfieldExtra['Expand'] = $sAction === $key;
         } else if (!$required) {
             if (!$sAttribute['custom'] && !isset($aSavedValues[$key])) {
-                $aSubfield['classes'] = array_merge(
-                    !empty($aSubfield['classes']) ? $aSubfield['classes'] : array(),
-                    array('optionalAttribute', $aSubfield['id'])
-                );
+                if ($extraOptionalAttributesMap !== null && $this->isAttributeExtra($key)) {
+                    $aNewSubFieldClasses = array('optionalAttributeExtra', $aSubfield['id']);
+                    $extraOptionalAttributesMap[$aSelectField['id']] = $aSubfield['i18n']['label'];
+                } else {
+                    $aNewSubFieldClasses = array('optionalAttribute', $aSubfield['id']);
+                    $optionalAttributesMap[$aSelectField['id']] = $aSubfield['i18n']['label'];
+                }
+
+                $aSubfield['classes'] = array_merge(!empty($aSubfield['classes']) ? $aSubfield['classes'] : array()
+                    , $aNewSubFieldClasses);
                 if ($sizeOfOptionalAttributes > $optionalAttributesMaxSize) {
                     $aSubfield['classes'][] = 'hide';
                 }
-
-                $optionalAttributesMap[$aSelectField['id']] = $aSubfield['i18n']['label'];
             }
 
             if (!empty($aSelectField['value'])) {
@@ -323,6 +359,20 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
             $aCustomSelectField['value'] = !empty($aSavedValues[$key]['CustomAttributeNameCode']) ? $aSavedValues[$key]['CustomAttributeNameCode'] : '';
             $aCustomSelectField['inputValue'] = !empty($aSavedValues[$key]['AttributeName']) ? $aSavedValues[$key]['AttributeName'] : '';
             $aSubfield['customAttributeSelect'] = $aCustomSelectField;
+        } elseif (!empty($sAttribute['editableName'])) {
+            $sEditableNameValue = !empty($aSavedValues[$key]['AttributeName']) ? $aSavedValues[$key]['AttributeName'] : '';
+            $aSubfield['editableNameInput'] = array(
+                'name' => $sBaseName . '[AttributeName]',
+                'id' => $sId . '_attribute_name',
+                'value' => $sEditableNameValue,
+            );
+            $aAttributeMatchingSubfields['hidden_custom_attribute_name_code'] = array(
+                'type' => 'hidden',
+                'name' => $sBaseName . '[CustomAttributeNameCode]',
+                'id' => $sId . '_custom_attribute_name_code',
+                'value' => 'freetext',
+                'padding-right' => 0,
+            );
         } else {
             $aAttributeMatchingSubfields['hidden_attribute_name'] = array(
                 'type' => 'hidden',
@@ -366,6 +416,8 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                 'subFieldsContainerExtra' => $aSubfieldExtra,
                 'ajax' => $aAjaxField,
             );
+        } else if ($extraOptionalAttributesMap !== null && $this->isAttributeExtra($key)) {
+            $aExtraFieldsetOptional['fields'][] = $this->populateExtraFieldsetFields($aSubfield, $aSubfieldExtra, $aAjaxField);
         } else {
             $aFieldsetOptional['fields'][] = array(
                 'subFieldsContainer' => $aSubfield,
@@ -373,6 +425,12 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                 'ajax' => $aAjaxField,
             );
         }
+    }
+    $optionalAttributesIdAndMapValues = array(
+        $aFieldsetOptional['id'] => $optionalAttributesMap,
+    );
+    if ($extraOptionalAttributesMap !== null) {
+        $optionalAttributesIdAndMapValues[$aExtraFieldsetOptional['id']] = $extraOptionalAttributesMap;
     }
 
     foreach ($aSavedValues as $sCode => $aAttribute) {
@@ -413,6 +471,9 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
             <?php $this->includeView('widget_form_type_attributefield', array('aFieldset' => $aFieldsetOptional)); ?>
         </table>
     <?php }
+    if ($extraOptionalAttributesMap !== null) {
+       $this->getExtraFieldsetView($aExtraFieldsetOptional);
+    }
     if (!empty($aFieldsetCustom['fields'])) {
         ?>
         <table class="attributesTable ml-js-attribute-matching" id="attributesTableCustom">
@@ -423,8 +484,7 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
     <script type="text/javascript">/*<![CDATA[*/
         (function($) {
             $(document).ready(function() {
-                var optionalAttributesMaxSize = <?php echo $optionalAttributesMaxSize ?>,
-                    savedAttributes = <?php echo json_encode($aSavedValues);?>,
+                var  savedAttributes = <?php echo json_encode($aSavedValues);?>,
                     additionalAttributeIndicator = 'additional_attribute',
                     attributesOptions = <?php echo json_encode($aShopAttributes) ?>;
 
@@ -439,7 +499,7 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                         extraField =  $('div#attributeExtraFields_' + selectorName + '_sub span');
                     extraField.children('.add-matching').show();
                     $('[id^=attributeDropDown_' + selectorName + ']').css('background-color', '');
-                    if ($.trim($(selector + '_button_matched_table').html())) {
+                    if (($(selector + '_button_matched_table').html() || '').trim()) {
                         var d = '<?php echo addslashes(MLI18n::gi()->get($marketplaceName . '_prepare_variations_change_attribute_info')) ?>';
                         $('<div class="ml-modal dialog2" title="<?php echo addslashes(MLI18n::gi()->get('ML_LABEL_NOTE')) ?>"></div>').html(d).jDialog({
                             width: (d.length > 1000) ? '700px' : '500px',
@@ -465,7 +525,8 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                         $.blockUI(blockUILoading);
                         var eForm = eElement.parentsUntil('form').parent(),
                             aData = $(eForm).serializeArray(),
-                            aAjaxData = $.parseJSON(eElement.attr('data-ajax')),
+                            dataAjaxAttr = eElement.attr('data-ajax'),
+                            aAjaxData = dataAjaxAttr ? JSON.parse(dataAjaxAttr) : [],
                             i;
 
                         for (i in aAjaxData) {
@@ -486,7 +547,7 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                             complete: function () {
                                 var eRow;
                                 try {// need it for ebay-categories and attributes, cant do with global ajax, yet
-                                    var oJson = $.parseJSON(data);
+                                    var oJson = JSON.parse(data);
                                     var content = oJson.content;
                                     eElement.html(content);
                                 } catch (oExeception) {
@@ -508,15 +569,16 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                     }
                 }
 
-                function initAttributeAjaxForm(eElements, onlyChildren) {
+                window.initAttributeAjaxForm = function(eElements, onlyChildren) {
                     var els = eElements.find('.magnalisterAttributeAjaxForm');
                     if (!onlyChildren) {
-                        els = els.andSelf();
+                        els = els.addBack();
                     }
 
                     els.each(function() {
                         var eElement = $(this),
-                            aAjaxController = $.parseJSON(eElement.attr('data-ajax-controller'));
+                            dataControllerAttr = eElement.attr('data-ajax-controller'),
+                            aAjaxController = dataControllerAttr ? JSON.parse(dataControllerAttr) : null;
 
                         if (aAjaxController !== null) {
                             var previous;
@@ -563,170 +625,6 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                     mlSerializer.submitSerializedForm(form, actionData);
                 });
 
-                // Optional attributes matching JS logic
-                function initOptionalAttributesSelector() {
-                    var optionalFieldsetEl = $('#<?php echo $aFieldsetOptional['id']?>'),
-                        spacerFieldEl = optionalFieldsetEl.find('.spacer').last(),
-                        optionalAttributesMap = <?php echo json_encode($optionalAttributesMap)?>,
-                        sizeOfOptionalAttributes = <?php echo $sizeOfOptionalAttributes ?>,
-                        currentlySelectedAttribute = null,
-                        attributesSelectorEl = null,
-                        attributesSelectorOptionsTpl = ['<option value="dont_use"><?php echo addslashes(MLI18n::gi()->get('ML_LABEL_DONT_USE')) ?></option>'];
-
-                    for (var fieldId in optionalAttributesMap) {
-                        if (optionalAttributesMap.hasOwnProperty(fieldId)) {
-                            attributesSelectorOptionsTpl.push(
-                                '<option value="' + fieldId + '">' + optionalAttributesMap[fieldId] + '</option>'
-                            );
-                        }
-                    }
-
-                    // If there is no optional attributes quit
-                    if (attributesSelectorOptionsTpl.length === 1) {
-                        return;
-                    }
-
-                    if (sizeOfOptionalAttributes > optionalAttributesMaxSize) {
-                        $([
-                            '<tr class="js-field hide optionalAttribute dont_use_sub">',
-                            '<th><label for="dont_use_sub"></label></th>',
-                            '<td class="mlhelp ml-js-noBlockUi"></td>',
-                            '<td class="input"></td>',
-                            '<td class="info"></td>',
-                            '</tr>'
-                        ].join('')).insertBefore(spacerFieldEl);
-                    }
-
-                    attributesSelectorEl = jqml([
-                        '<select class="ml-searchable-select" name="optional_selector" style="width: 100%">',
-                        attributesSelectorOptionsTpl.join(''),
-                        '</select>'
-                    ].join(''));
-
-                    // sort items alphabetic
-                    attributesSelectorEl.html(attributesSelectorEl.find('option').sort(function(x, y) {
-                        if($(x).val() == 'dont_use'){
-                            return -1;
-                        }
-                        return $(x).text().toLowerCase() > $(y).text().toLowerCase() ? 1 : -1;
-                    }));
-                    //select "dont_use" as default
-                    attributesSelectorEl.val('dont_use');
-
-                    function showConfirmationDialog(attributeIdToShow) {
-                        var d = '<?php echo addslashes(MLI18n::gi()->get($marketplaceName . '_prepare_variations_reset_info')) ?>';
-                        $('<div class="ml-modal dialog2" title="<?php echo addslashes(MLI18n::gi()->get('ML_LABEL_INFO')) ?>"></div>').html(d).jDialog({
-                            width: (d.length > 1000) ? '700px' : '500px',
-                            buttons: {
-                                Cancel: {
-                                    'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_ABORT')); ?>',
-                                    click: function() {
-                                        // Reset attribute selector to previous value silently
-                                        attributesSelectorEl.val(currentlySelectedAttribute);
-                                        $(this).dialog('close');
-                                    }
-                                },
-                                Ok: {
-                                    'text': '<?php echo addslashes(MLI18n::gi()->get('ML_BUTTON_LABEL_OK')); ?>',
-                                    click: function() {
-                                        $('#' + currentlySelectedAttribute).val('').change();
-                                        changeCurrentAttribute(attributeIdToShow);
-                                        $(this).dialog('close');
-                                    }
-                                }
-                            }
-                        });
-                    }
-
-                    function attributeSelectorOnChange() {
-                        if (currentlySelectedAttribute) {
-                            var attributeValue = $('#' + currentlySelectedAttribute).val();
-                            if (attributeValue) {
-                                showConfirmationDialog($(this).val());
-                                return;
-                            }
-                        }
-
-                        changeCurrentAttribute($(this).val());
-                    }
-
-                    function changeCurrentAttribute(attributeIdToShow) {
-
-                        if (jqml('#' + attributeIdToShow).hasClass("select2-hidden-accessible")) {
-                            jqml('#' + attributeIdToShow).select2('destroy');
-                        }
-
-                        if (attributesSelectorEl.hasClass("select2-hidden-accessible")) {
-                            attributesSelectorEl.select2('destroy');
-                        }
-
-                        if (sizeOfOptionalAttributes > optionalAttributesMaxSize) {
-                            optionalFieldsetEl.find('.optionalAttribute').addClass('hide').hide();
-                        }
-
-                        currentlySelectedAttribute = attributeIdToShow;
-
-                        var attributeFieldEl = optionalFieldsetEl.find('.' + currentlySelectedAttribute + '_sub'),
-                            currentAttributeLabelEl = attributeFieldEl.find('label[for="' + currentlySelectedAttribute + '_sub"]').hide();
-
-                        attributesSelectorEl.insertBefore(currentAttributeLabelEl);
-                        attributeFieldEl.remove().removeClass('hide').show().insertBefore(spacerFieldEl);
-                        initAttributeAjaxForm(attributeFieldEl, true);
-
-                        attributesSelectorEl.select2({
-                            width: 'resolve'
-                        });
-
-                        attributesSelectorEl.on('select2:select select2:unselecting', attributeSelectorOnChange);
-
-                        jqml('#'+attributeIdToShow).select2({
-                            width: 'resolve'
-                        });
-                        jqml('#' + attributeIdToShow).on('select2:open', function (e) {
-                            if (this.options.length === 1) {
-                                var name = jqml(this).attr('name'),
-                                    mpDataType = jqml('input[name="' + name.replace('[Code]', '[DataType]') + '"]').val(),
-                                    span = jqml(this).closest("span"),
-                                    select = jqml('select[name="' + name + '"]');
-
-                                span.css("width", "81%");
-                                jqml(this).find('option').remove().end();
-                                renderOptions(jqml(this));
-                                jqml(this).trigger('input');
-
-                                if (mpDataType) {
-                                    mpDataType = mpDataType.toLowerCase();
-                                    isSelectAndText = mpDataType === 'selectandtext';
-                                }
-
-                                select.find('option[value^=separator]').attr('disabled', 'disabled');
-
-                                if (['select', 'multiselect'].indexOf(mpDataType) != -1) {
-                                    select.find("option[data-type='text']").attr('disabled', 'disabled');
-                                    select.find('option[value=freetext]').attr('disabled', 'disabled');
-                                }
-
-                                if ('text' == mpDataType) {
-                                    select.find('option[value=attribute_value]').attr('disabled', 'disabled');
-                                }
-
-
-                            }
-                        });
-                    }
-
-                    attributesSelectorEl.change(attributeSelectorOnChange).change();
-
-                    jqml('select[name="optional_selector"]').each(function (index, link) {
-                        if  (!jqml(this).hasClass("select2-hidden-accessible")) {
-                            jqml(this).select2({
-                                width: 'resolve'
-                            });
-                        }
-                    });
-
-                }
-
                 function appendOption(element, key, value, selected, dataType) {
                     var option = $('<option value="' + key + '">' + value + '</option>');
                     if (selected) {
@@ -740,7 +638,7 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                     element.append(option);
                 }
 
-                function renderOptions(select) {
+                window.renderOptions = function(select) {
                     var selectedValue = select.attr('data-value');
 
                     for (var optionKey in attributesOptions) {
@@ -837,7 +735,12 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                     });
                     select.on('select2:open', function () {
                         if (this.options.length === 1) {
-                            $(this).find('option').remove().end();
+                            // PERF (#612871): matched selects now ship only their selected <option>, so this
+                            // rebuild - previously reached only by empty selects - now also runs for them.
+                            // Capture the value first: renderOptions() restores a selection only for
+                            // top-level options, never for one inside an optgroup.
+                            var currentValue = $(this).val();
+                            $(this).find('option, optgroup').remove().end();
                             renderOptions($(this));
 
                             if (mpDataType) {
@@ -855,16 +758,23 @@ if (!empty($mParentValue) && $mParentValue !== 'none' && $mParentValue !== 'new'
                             if ('text' == mpDataType) {
                                 select.find('option[value=attribute_value]').attr('disabled', 'disabled');
                             }
+
+                            // Re-apply the matched selection lost by the rebuild.
+                            $(this).val(currentValue);
                         }
                     });
 
                 });
-
-                initOptionalAttributesSelector();
             });
         })(jqml);
     /*]]>*/</script>
 
+    <?php $this->includeView('widget_form_type_variations_js_initOptionalAttributesSelector', array(
+        'optionalAttributesIdAndMapValues' => $optionalAttributesIdAndMapValues,
+        'sizeOfOptionalAttributes' => $sizeOfOptionalAttributes,
+        'optionalAttributesMaxSize' => $optionalAttributesMaxSize,
+        'marketplaceName' => $marketplaceName,
+    )); ?>
 
     <style>
         table.attributesTable th span, span.bull {

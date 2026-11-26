@@ -162,7 +162,7 @@ MLI18n::gi()->add('ricardo_prepare_form',array(
             'label' => '',
         ),
         'startdate' => array(
-            'label' => 'Start date',
+            'label' => 'Startdatum',
         ),
         'endtime' => array(
             'label' => '',

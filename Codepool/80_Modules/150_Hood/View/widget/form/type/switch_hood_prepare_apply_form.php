@@ -20,7 +20,7 @@
 /** @var ML_Hitmeister_Controller_Hitmeister_Prepare_Variations $this */
  if (!class_exists('ML', false))
      throw new Exception();
-$marketplaceName = MLModul::gi()->getMarketPlaceName();
+$marketplaceName = MLModule::gi()->getMarketPlaceName();
 $aRequestData = MLRequest::gi()->data();
 if (isset($aRequestData['action']['deleteaction'])) {
     return;

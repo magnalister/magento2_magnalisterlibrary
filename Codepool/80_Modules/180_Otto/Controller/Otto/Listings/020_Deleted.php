@@ -33,7 +33,7 @@ class ML_Otto_Controller_Otto_Listings_Deleted extends ML_Listings_Controller_Wi
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     protected function getFields() {

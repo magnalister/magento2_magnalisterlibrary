@@ -31,6 +31,8 @@ class ML_MercadoLivre_Helper_Model_Service_Product {
     protected $oProduct = null;
     protected $oVariant = null;
     protected $aData = null;
+    /** @var string set in setProduct(); declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $sPrepareType = '';
 
     public function __call($sName, $mValue) {
         return $sName . '()';

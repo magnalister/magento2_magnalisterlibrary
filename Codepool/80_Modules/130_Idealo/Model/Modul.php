@@ -108,4 +108,10 @@ class ML_Idealo_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         );
     }
 
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'lang' => 'config_prepare'
+        );
+    }
+
 }

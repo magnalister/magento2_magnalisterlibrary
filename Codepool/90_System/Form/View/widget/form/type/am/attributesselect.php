@@ -22,7 +22,9 @@
  */
 if (!class_exists('ML', false))
     throw new Exception();
-
+/**
+ * @var $this ML_Form_Controller_Widget_Form_VariationsAbstract|ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract
+ */
 $mlAlertData = '';
 if (!empty($aField['i18n']['alert'])) {
     $mlAlertData = json_encode(array(

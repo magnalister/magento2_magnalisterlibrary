@@ -59,7 +59,7 @@ $.extend({
 		timeParse: function(value) {
 			if (value == undefined || value == null)
 				return null;
-			var result = this.regex.exec($.trim(value.toString()));
+			var result = this.regex.exec(String(value.toString() ?? '').trim());
 			if (result[2]) {
 				var num = parseFloat(result[1]);
 				var mult = this.powers[result[2]] || 1;
@@ -71,7 +71,7 @@ $.extend({
 		add: function(element, interval, label, fn, times) {
 			var counter = 0;
 
-			if ($.isFunction(label)) {
+			if (typeof label === 'function') {
 				if (!times)
 					times = fn;
 				fn = label;
@@ -144,7 +144,7 @@ $.extend({
 	}
 });
 
-$(window).bind("unload", function() {
+$(window).on("unload", function() {
 	$.each($.timer.global, function(index, item) {
 		$.timer.remove(item);
 	});

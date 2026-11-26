@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -29,6 +29,9 @@ class MLFilesystem {
     protected $sPrefix = 'ml_';
     
     protected static $oInstance = null;
+
+    /** @var object|null Host-provided storage available before the Codepool is loaded. */
+    protected static $oBootstrapStorage = null;
     
     protected $aBasePaths=array();
 
@@ -36,9 +39,57 @@ class MLFilesystem {
      * Creates the instance of the class and creates the cache directory for the filesystem.
      */
     protected function __construct() {
-        if (!file_exists(self::getCachePath())) {
-            @mkdir(self::getCachePath(), 0777, true);
+        if (self::$oBootstrapStorage !== null) {
+            return;
         }
+        if (!file_exists(self::getCachePath())) {
+            @mkdir(self::getCachePath(), 0755, true);
+        }
+        $this->migratePermissionsOnce();
+    }
+
+    /**
+     * Installs the host cache/logger before the filesystem singleton is created.
+     * The storage exposes read, write, flush and log methods.
+     * @param object $oStorage
+     * @return void
+     */
+    public static function setBootstrapStorage($oStorage) {
+        self::$oBootstrapStorage = $oStorage;
+    }
+
+    /** @return object|null */
+    public static function getBootstrapStorage() {
+        return self::$oBootstrapStorage;
+    }
+
+    /**
+     * One-time migration to fix directories that were previously created with 0777 permissions.
+     * After running once, a marker file is created so this never runs again.
+     */
+    private static $bPermsMigrated = false;
+    private function migratePermissionsOnce() {
+        if (self::$bPermsMigrated) {
+            return;
+        }
+        self::$bPermsMigrated = true;
+        $sMarker = self::getCachePath('.perms_migrated');
+        if (file_exists($sMarker)) {
+            return;
+        }
+        $sCachePath = self::getCachePath();
+        if (is_dir($sCachePath) && (fileperms($sCachePath) & 0777) !== 0755) {
+            @chmod($sCachePath, 0755);
+        }
+        $sLogPath = self::getLogPath();
+        if (is_dir($sLogPath) && (fileperms($sLogPath) & 0777) !== 0755) {
+            @chmod($sLogPath, 0755);
+        }
+        $sLogOldPath = self::getLogPath('old');
+        if (is_dir($sLogOldPath) && (fileperms($sLogOldPath) & 0777) !== 0755) {
+            @chmod($sLogOldPath, 0755);
+        }
+        @file_put_contents($sMarker, '');
     }
 
     /**
@@ -83,7 +134,80 @@ class MLFilesystem {
      */
     public function init() {
         $this->aBasePaths = array('active' => array(), 'all' => array());
+        self::$aActivationMemo = array();
         return $this;
+    }
+
+    /**
+     * Per-request memo for isShopActive() / isShopVersionActive().
+     * Cleared in init(): the registry is built twice per request and the second build must re-evaluate.
+     * @var array
+     */
+    protected static $aActivationMemo = array();
+
+    /**
+     * Evaluates Codepool/<tier>/<dir>/isActive.php once per request (directory name is case-insensitive).
+     * Only shop and shop-version checks go through here: they depend on constants and loaded classes,
+     * which do not change inside a request. Unknown directories count as inactive.
+     * @param string $sTier eg. '70_Shop'
+     * @param string $sDir eg. 'Shopware6'
+     * @return bool
+     */
+    protected static function isCodepoolDirActive($sTier, $sDir) {
+        $sKey = strtolower($sTier.'/'.$sDir);
+        if (!array_key_exists($sKey, self::$aActivationMemo)) {
+            $blActive = false;
+            foreach (self::glob(self::getLibPath('Codepool/'.$sTier).'*', GLOB_ONLYDIR) as $sPath) {
+                $sFile = $sPath.DIRECTORY_SEPARATOR.'isActive.php';
+                if (strtolower(basename($sPath)) === strtolower($sDir) && file_exists($sFile)) {
+                    $blActive = (bool)include($sFile);
+                    break;
+                }
+            }
+            self::$aActivationMemo[$sKey] = $blActive;
+        }
+        return self::$aActivationMemo[$sKey];
+    }
+
+    /**
+     * True when the shop system detected by Codepool/70_Shop/<$sShop>/isActive.php is running.
+     * @param string $sShop directory name under 70_Shop, eg. 'shopware6'
+     * @return bool
+     */
+    public static function isShopActive($sShop) {
+        return self::isCodepoolDirActive('70_Shop', $sShop);
+    }
+
+    /**
+     * True when the overlay Codepool/69_ShopVersions/<$sVersion>/isActive.php applies (eg. 'shopware66').
+     * @param string $sVersion
+     * @return bool
+     */
+    public static function isShopVersionActive($sVersion) {
+        return self::isCodepoolDirActive('69_ShopVersions', $sVersion);
+    }
+
+    /**
+     * True when the marketplace of the current request (mp) is $sMarketplace.
+     * Not memoized: $magnaConfig['maranon'] is filled by the OldLib bootstrap after the first registry build.
+     * @param string $sMarketplace eg. 'amazon'
+     * @return bool
+     */
+    public static function isMarketplaceActive($sMarketplace) {
+        global $magnaConfig;
+        $sMpId = (string)MLRequest::gi()->data('mp');
+        return isset($magnaConfig['maranon']['Marketplaces'][$sMpId])
+            && $magnaConfig['maranon']['Marketplaces'][$sMpId] == $sMarketplace;
+    }
+
+    /**
+     * The isActive.php condition of a shop-by-marketplace glue module (50_/55_/60_/65_ShopModule*).
+     * @param string $sShop directory name under 70_Shop
+     * @param string $sMarketplace
+     * @return bool
+     */
+    public static function isShopModuleActive($sShop, $sMarketplace) {
+        return self::isMarketplaceActive($sMarketplace) && self::isShopActive($sShop);
     }
 
     /**
@@ -124,8 +248,11 @@ class MLFilesystem {
                     $sCacheFile .='_all';
                 }
                 $sCacheFile .= '.json';
-                if (file_exists($sCacheFile)) {
-                    $mJson = json_decode(file_get_contents($sCacheFile), true);
+                $sCachedIndex = self::$oBootstrapStorage !== null
+                    ? self::$oBootstrapStorage->read(basename($sCacheFile))
+                    : (file_exists($sCacheFile) ? file_get_contents($sCacheFile) : false);
+                if (is_string($sCachedIndex)) {
+                    $mJson = json_decode($sCachedIndex, true);
                     if (is_array($mJson)) {
                         $aOut = array_merge_recursive($aOut, $mJson);
                         continue;
@@ -201,7 +328,11 @@ class MLFilesystem {
                     $sCacheFile .= '_all';
                 }
                 $sCacheFile .= '.json';
-                file_put_contents($sCacheFile, json_encode($aOutCurrent));
+                if (self::$oBootstrapStorage !== null) {
+                    self::$oBootstrapStorage->write(basename($sCacheFile), json_encode($aOutCurrent));
+                } else {
+                    file_put_contents($sCacheFile, json_encode($aOutCurrent));
+                }
             }
             $aOut = array_merge_recursive($aOut, $aOutCurrent);
         }
@@ -315,6 +446,7 @@ class MLFilesystem {
      * @return string
      */
     public static function getWritablePath($sPath=''){
+        /** @ MAGNALISTER_WRITABLE_DIRECTORY shouldn't contain any relative sign like ".." or "."   */
         if (defined('MAGNALISTER_WRITABLE_DIRECTORY')) {
             return MAGNALISTER_WRITABLE_DIRECTORY.$sPath;
         }
@@ -396,6 +528,11 @@ class MLFilesystem {
         $aClassInfo = $this->findFile($sClassName, 'class', $iIndex);
         require_once($aClassInfo['path']);
         return $aClassInfo['class'];
+    }
+
+    public function loadClassWithPrefix($sClassName, $iIndex = 0) {
+        $sClassName = substr($sClassName, strlen($this->getPrefix()));
+        return $this->loadClass($sClassName, $iIndex);
     }
 
     /**
@@ -495,7 +632,7 @@ class MLFilesystem {
      * @param array $aExclude exclude filenames | default = index.php
      * @return array
      */
-     public static function glob($pattern, $flags = 0, $aExclude = array('index.php')) {
+     public static function glob($pattern, $flags = 0, $aExclude = array('node_modules', 'index.php')) {
         $aExclude[] = '.';
         $aExclude[] = '..';
         $mFiles = glob($pattern, $flags);

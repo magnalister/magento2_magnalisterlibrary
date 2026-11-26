@@ -56,6 +56,9 @@ if (!class_exists('ML', false))
 <script type="text/javascript">/*<![CDATA[*/
 var selectedItems = 0;
 var progressInterval = null;
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+var progressRequestPending = false;
+<?php } ?>
 var percent = 0.0;
 
 var _demo_sub = 0;
@@ -79,15 +82,28 @@ function demoProgress() {
 }
 
 function updateProgress() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	if (progressRequestPending || progressInterval === null) {
+		return;
+	}
+	progressRequestPending = true;
+	var requestInterval = progressInterval;
+<?php } ?>
 	jqml.ajax({
 		type: 'GET',
-		async: false,
+		async: <?php echo MLShop::gi()->getShopSystemName() === 'shopify' ? 'true' : 'false'; ?>,
         url: '<?php echo $this->getCurrentUrl() ?>_auto',
         data: ({
             'ml[method]': 'GetProgress',
             'ml[ajax]': true
         }),
 		success: function(data) {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+			if (progressInterval !== requestInterval) {
+				return;
+			}
+			progressRequestPending = false;
+<?php } ?>
             if (typeof data[0] != 'undefined') {
                 var parsedData = JSON.parse(data[0]);
             } else {
@@ -103,11 +119,21 @@ function updateProgress() {
 			jqml('div.progressBarContainer div.progressPercent').html(Math.round(percent)+'%');
 			jqml('div.progressBarContainer div.progressBar').css({'width' : percent+'%'});
 		},
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+		complete: function() {
+			if (progressInterval === requestInterval) {
+				progressRequestPending = false;
+			}
+		},
+<?php } ?>
 		dataType: 'json'
 	});
 }
 
 function runAutoMatching() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	progressRequestPending = false;
+<?php } ?>
 	jqml.blockUI(blockUIProgress);
 	progressInterval = window.setInterval("updateProgress()", 500);
 	jqml.ajax({
@@ -119,6 +145,10 @@ function runAutoMatching() {
         }),
 		success: function(data) {
 			window.clearInterval(progressInterval);
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+			progressInterval = null;
+			progressRequestPending = false;
+<?php } ?>
 			jqml.unblockUI();
 			myConsole.log(JSON.parse(data).Data);
             jqml('div.progressBarContainer div.progressPercent').html('100%');
@@ -136,9 +166,12 @@ function runAutoMatching() {
 }
 
 function handleAutomatching() {
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+	selectedItems = 0;
+<?php } ?>
 	jqml.ajax({
 		type: 'GET',
-		async: false,
+		async: <?php echo MLShop::gi()->getShopSystemName() === 'shopify' ? 'true' : 'false'; ?>,
         url: '<?php echo $this->getCurrentUrl() ?>_auto',
         data: ({
             'ml[method]': 'GetProgress',
@@ -157,8 +190,15 @@ function handleAutomatching() {
 			}
 			selectedItems = parsedData['x'];
 		},
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+		complete: showAutomatchingConfirmation,
+<?php } ?>
 		dataType: 'json'
 	});	
+<?php if (MLShop::gi()->getShopSystemName() === 'shopify') { ?>
+}
+function showAutomatchingConfirmation() {
+<?php } ?>
 	myConsole.log(selectedItems);
 	jqml.unblockUI();
 

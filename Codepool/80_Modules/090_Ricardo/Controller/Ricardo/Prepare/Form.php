@@ -50,7 +50,7 @@ class ML_Ricardo_Controller_Ricardo_Prepare_Form extends ML_Form_Controller_Widg
 	protected function triggerBeforeFinalizePrepareAction() {
 		if (!empty($this->oPrepareHelper->aErrors)) {
 			foreach ($this->oPrepareHelper->aErrors as $error) {
-				MLMessage::gi()->addError(MLI18n::gi()->get($error));
+				MLMessage::gi()->addError(MLI18n::gi()->get($error), null, false);
 			}
 			
 			$this->oPrepareList->set('verified', 'ERROR');

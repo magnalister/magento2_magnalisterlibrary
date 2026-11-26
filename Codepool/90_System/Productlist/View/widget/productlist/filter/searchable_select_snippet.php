@@ -33,7 +33,7 @@ MLSettingRegistry::gi()->addJs('select2/select2.min.js');
 
             $("#<?php echo $selectid ?>").select2({
                 ajax: {
-                    delay: 250, // wait 250 milliseconds before triggering the request
+                    delay: 250, /* wait 250 milliseconds before triggering the request */
                     url : "<?php echo $this->getCurrentURl(array('ajax' => 'true', 'method' => 'dependency' , 'dependency' => 'categoryfilter')) ?>",
                     data: function (params) {
                         return {
@@ -43,7 +43,7 @@ MLSettingRegistry::gi()->addJs('select2/select2.min.js');
                         };
                     },
                     dataType: 'json'
-                    // Additional AJAX parameters go here; see the end of this chapter for the full code of this example
+                    /* Additional AJAX parameters go here; see the end of this chapter for the full code of this example */
                 }
             });
         });

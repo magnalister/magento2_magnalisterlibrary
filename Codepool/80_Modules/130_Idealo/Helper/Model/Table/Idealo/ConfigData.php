@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -21,7 +21,7 @@ MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_ConfigData_Abstract');
 class ML_Idealo_Helper_Model_Table_Idealo_ConfigData extends ML_Form_Helper_Model_Table_ConfigData_Abstract {
     
     public function access_inventorypathField(&$aField) {
-        $aField['value'] = MLModul::gi()->getIdealoCSVInfo();
+        $aField['value'] = MLModule::gi()->getIdealoCSVInfo();
     }
     
     /**
@@ -34,7 +34,8 @@ class ML_Idealo_Helper_Model_Table_Idealo_ConfigData extends ML_Form_Helper_Mode
         // set key to value.title
         $aChangeKey = array();
         foreach ($aField['subfields']['select']['values'] as $sKey => $aValue) {
-            $aChangeKey[$sKey === '__ml_lump' ? '__ml_lump' : $aValue['title']] = $aValue;
+            $sNewKey = $sKey === '__ml_lump' ? '__ml_lump' : (isset($aValue['title']) ? $aValue['title'] : $sKey);
+            $aChangeKey[$sNewKey] = $aValue;
         }
         $aField['subfields']['select']['values'] = $aChangeKey;
     }
@@ -42,7 +43,28 @@ class ML_Idealo_Helper_Model_Table_Idealo_ConfigData extends ML_Form_Helper_Mode
     public function shippingTimeProductFieldField(&$aField) {
         $aField['values'] = MLFormHelper::getShopInstance()->getShippingTime();
     }
-    
+
+    public function depositMethodField(&$aField) {
+        $aValues = array();
+        // First option: "nicht Anwenden"
+        $aValues[''] = MLI18n::gi()->get('formfields_idealo__deposittype__firstoption');
+        // Group: Shop attributes
+        // getShippingTime() returns all article fields (wrapper for getListOfArticleFields())
+        $aAttributes = MLFormHelper::getShopInstance()->getShippingTime();
+        // Remove "Bitte wählen" first option from getListOfArticleFields()
+        unset($aAttributes['']);
+        if (!empty($aAttributes)) {
+            $aAttributes['optGroupClass'] = 'freetextfield';
+            $aValues[MLI18n::gi()->get('formfields_idealo__deposittype__group_attributes') . ':'] = $aAttributes;
+        }
+        // Group: Additional Options (freetext)
+        $aAdditional = array();
+        $aAdditional['freetext'] = MLI18n::gi()->get('formfields_idealo__deposittype__option_freetext');
+        $aAdditional['optGroupClass'] = 'matching';
+        $aValues[MLI18n::gi()->get('formfields_idealo__deposittype__group_additional') . ':'] = $aAdditional;
+        $aField['subfields']['select']['values'] = $aValues;
+    }
+
     /**
      * Gets languages for config form.
      * 
@@ -69,7 +91,7 @@ class ML_Idealo_Helper_Model_Table_Idealo_ConfigData extends ML_Form_Helper_Mode
             'ACTION' => 'GetCountries', 
             'SUBSYSTEM' => 'Core', 
             'DATA' => array(
-                'Language' => MLModul::gi()->getConfig('marketplace.lang')
+                'Language' => MLModule::gi()->getConfig('marketplace.lang')
             )
         ), 60 * 60 * 24 * 30);
     }

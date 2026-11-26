@@ -66,10 +66,12 @@ class MLSetting extends MLRegistry_Abstract {
         }
         if (MLSession::gi()->get('setting')) {
             $aServiceVars = $this->get('aServiceVars');
-            $aServiceVars['blDev'] = array(
-                'validation' => FILTER_VALIDATE_BOOLEAN,
-                'ajax' => false
-            );
+            // blDev is never taken from the request: dev mode comes from setting files only.
+            unset($aServiceVars['blDev']);
+            if (!$this->data('blDev')) {
+                // the target URLs decide where the passphrase and the update code go
+                unset($aServiceVars['sApiUrl'], $aServiceVars['sUpdateUrl']);
+            }
             foreach (MLSession::gi()->get('setting') as $sKey => $mValue) {
                 if (substr($sKey, 0, 2) == 'bl') {
                     $mValue = (bool)$mValue;

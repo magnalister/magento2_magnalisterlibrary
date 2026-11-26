@@ -67,7 +67,7 @@ class ML_Hood_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $aShipping = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetShippingServiceDetails',
                 'DATA'   => array(
-                    'Site' => MLModul::gi()->getConfig('site')
+                    'Site' => MLModule::gi()->getConfig('site')
                 ),
             ), 30 * 60);
             if ($aShipping['STATUS'] == 'SUCCESS') {
@@ -244,7 +244,7 @@ class ML_Hood_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         try {
             $aPayment = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetPaymentOptions',
-                'DATA'   => array('Site' => MLModul::gi()->getConfig('site')),
+                'DATA'   => array('Site' => MLModule::gi()->getConfig('site')),
             ), 30 * 60);
             if ($aPayment['STATUS'] == 'SUCCESS' && isset($aPayment['DATA']['PaymentOptions']) && is_array($aPayment['DATA']['PaymentOptions'])) {
                 return $aPayment['DATA']['PaymentOptions'];
@@ -324,7 +324,7 @@ class ML_Hood_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $iSignal = $iSignal === '' ? null : $iSignal;
             $sGroup = $this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.price.group');
             $this->aPrice[$sType] = MLPrice::factory();
-            $blSpecial = (boolean)$this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
+            $blSpecial = $this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
             $this->aPrice[$sType]->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial);
         }
         return $this->aPrice[$sType];
@@ -453,19 +453,13 @@ class ML_Hood_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     public function isOrderPaymentMethodAvailable(){
         return true;
     }
-
-    public function getNoneRepeatedStatusConfigurationKey() {
-        $configFields = parent::getNoneRepeatedStatusConfigurationKey();
-
-        $configFields = array_filter($configFields, function ($sKey) {
-            return !in_array($sKey, array(
-                'orderstatus.canceled.nostock',
-                'orderstatus.canceled.revoked',
-                'orderstatus.canceled.nopayment',
-                'orderstatus.canceled.defect',
-            ));
-        });
-        return $configFields;
+    
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'lang' => 'config_prepare',
+        );
     }
 
 }

@@ -46,10 +46,12 @@
                                 if (isset($aLog['data']) && is_array($aLog['data'])) {
                                     foreach ($aLog['data'] as $sKey => $sValue) { ?>
                                         <td><?php
-                                            if (isset($aI18n[$sKey]['values'][$sValue])) {
-                                                echo $aI18n[$sKey]['values'][$sValue];
+                                            $sDisplayValue = isset($aI18n[$sKey]['values'][$sValue]) ? $aI18n[$sKey]['values'][$sValue] : $sValue;
+                                            if ($sKey === 'orderno_marketplace' && !empty($sValue)) {
+                                                $sToolsUrl = MLHttp::gi()->getUrl(array('controller' => 'main_tools_orders', 'orderspecial' => $sValue));
+                                                echo '<a class="ml-js-noBlockUi" href="' . htmlspecialchars($sToolsUrl) . '" title="Search order" style="color:#3a87ad;">' . htmlspecialchars($sDisplayValue) . '</a>';
                                             } else {
-                                                echo $sValue;
+                                                echo $sDisplayValue;
                                             }
                                             ?></td>
                                     <?php }

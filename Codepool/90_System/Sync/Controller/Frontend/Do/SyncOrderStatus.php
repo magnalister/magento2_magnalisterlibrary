@@ -58,25 +58,50 @@ class ML_Sync_Controller_Frontend_Do_SyncOrderStatus extends ML_Core_Controller_
                         ML::gi()->init(array('mp' => $iMarketPlace));
                         $sMarketPlaceText = 'Marketplace: '.$sMarketPlace.' ('.(isset($aTabIdents[$iMarketPlace]) && $aTabIdents[$iMarketPlace] != '' ? $aTabIdents[$iMarketPlace].' - ' : '').$iMarketPlace.')';
                         MLHelper::gi('stream')->deeper($sMarketPlaceText.' -> start sync');
+                        // Looking the service up and running it are caught separately: a failure
+                        // of the lookup means this marketplace has no implementation, which is a
+                        // normal state, while a failure of execute() is a broken sync and must be
+                        // reported. Sharing one catch labelled every breakage "not implemented".
+                        $oService = null;
                         try {
                             $oService = MLService::getSyncOrderStatusInstance();
+                        } catch (Exception $oEx) {//module doesn't exist
+                        } catch (Throwable $oEx) {//PHP 7+ Error, e.g. a fatal in the module
+                        }
+
+                        if ($oService === null) {
+                            MLHelper::gi('stream')->higher($sMarketPlaceText.' -> end sync, not implemented');
+                            continue;
+                        }
+
+                        // Reported here rather than in the service, because five marketplace
+                        // modules (Otto, Metro, GoogleShopping, PriceMinister, Hitmeister) copy
+                        // execute() instead of extending it and each repeats this same guard. The
+                        // controller is the only place all of them pass through.
+                        $sOrderStatusSync = MLModule::gi()->getConfig('orderstatus.sync');
+                        if ($sOrderStatusSync != 'auto') {
+                            MLHelper::gi('stream')->stream(
+                                MLHelper::gi('Model_Service_SyncOrderStatusMessage')
+                                    ->syncDisabled($sOrderStatusSync)
+                            );
+                        }
+
+                        try {
                             $oService->execute();
                             $sMessage .= $sMarketPlace.' ('.$iMarketPlace.'), ';
                             MLHelper::gi('stream')->higher($sMarketPlaceText.' -> end sync');
-                        } catch (Exception $oEx) {//module doesn't exists
-                            if (MLSetting::gi()->blDebug) {
-                                MLHelper::gi('stream')->stream('Exception Message: "' . $oEx->getMessage() . '"');
-                                MLHelper::gi('stream')->stream('Exception File: "' . $oEx->getFile() . '"');
-                                MLHelper::gi('stream')->stream('Exception Line: "' . $oEx->getLine() . '"');
-                                MLHelper::gi('stream')->stream('Exception Backtrace: "' . $oEx->getTraceAsString() . '"');
-                            }
-                            MLHelper::gi('stream')->higher($sMarketPlaceText . ' -> end sync, not implemented', false);
+                        } catch (Exception $oEx) {
+                            $this->streamSyncException($oEx, $sMarketPlaceText);
+                        } catch (Throwable $oEx) {
+                            $this->streamSyncException($oEx, $sMarketPlaceText);
                         }
                     }
                 }
             }
         } catch (Exception $oEx) {
-            MLHelper::gi('stream')->stream($oEx->getMEssage());
+            $this->streamRunException($oEx);
+        } catch (Throwable $oEx) {
+            $this->streamRunException($oEx);
         }
 
         if (MLHttp::gi()->isAjax()) {
@@ -112,5 +137,43 @@ class ML_Sync_Controller_Frontend_Do_SyncOrderStatus extends ML_Core_Controller_
                 MLHelper::gi('stream')->stream('Last SQL error: "'.MLDatabase::getDbInstance()->getLastError().'"');
             }
         }
+    }
+
+    /**
+     * Reports an exception that aborted one marketplace's sync and closes its block.
+     *
+     * The one-line summary is always streamed. Without it a customer's debug output showed a
+     * clean "end sync" for a run that in fact synchronised nothing. File, line and backtrace stay
+     * behind blDebug, as they are only useful to a developer.
+     *
+     * @param Exception|Throwable $oEx
+     * @param string              $sMarketPlaceText
+     * @return void
+     */
+    protected function streamSyncException($oEx, $sMarketPlaceText) {
+        $oStream = MLHelper::gi('stream');
+        $oStream->stream(
+            MLHelper::gi('Model_Service_SyncOrderStatusMessage')
+                ->exceptionLine($oEx->getMessage(), $oEx->getFile(), $oEx->getLine())
+        );
+        if (MLSetting::gi()->blDebug) {
+            $oStream->stream('Exception File: "'.$oEx->getFile().'"');
+            $oStream->stream('Exception Line: "'.$oEx->getLine().'"');
+            $oStream->stream('Exception Backtrace: "'.$oEx->getTraceAsString().'"');
+        }
+        $oStream->higher($sMarketPlaceText.' -> end sync, aborted with error');
+    }
+
+    /**
+     * Reports an exception that aborted the whole run, before or between marketplaces.
+     *
+     * @param Exception|Throwable $oEx
+     * @return void
+     */
+    protected function streamRunException($oEx) {
+        MLHelper::gi('stream')->stream(
+            MLHelper::gi('Model_Service_SyncOrderStatusMessage')
+                ->exceptionLine($oEx->getMessage(), $oEx->getFile(), $oEx->getLine())
+        );
     }
 }

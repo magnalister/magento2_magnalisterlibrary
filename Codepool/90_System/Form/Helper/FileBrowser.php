@@ -18,12 +18,63 @@
 
 class ML_Form_Helper_FileBrowser {
 
+    /**
+     * Resolves the document root of the shop.
+     *
+     * @return string|false false if it is not set or cannot be resolved
+     */
+    protected function getResolvedDocumentRoot() {
+        if (!isset($_SERVER['DOCUMENT_ROOT']) || $_SERVER['DOCUMENT_ROOT'] === '') {
+            return false;
+        }
+
+        return realpath($_SERVER['DOCUMENT_ROOT']);
+    }
+
+    /**
+     * Resolves a request supplied directory and keeps it inside the document root.
+     *
+     * @param string $sPath path as it came in from the request
+     * @param string $sDocumentRoot already resolved document root
+     * @return string|false resolved path, or false if it does not exist or escapes the document root
+     */
+    protected function resolvePathInDocumentRoot($sPath, $sDocumentRoot) {
+        $sReal = realpath($sPath);
+        if ($sReal === false) {
+            return false;
+        }
+        if ($sReal !== $sDocumentRoot
+            && strpos($sReal, $sDocumentRoot.DIRECTORY_SEPARATOR) !== 0
+        ) {
+            return false;
+        }
+
+        return $sReal;
+    }
+
     public function getConfiguredBasePath() {
+        $sDocumentRoot = $this->getResolvedDocumentRoot();
+        if ($sDocumentRoot === false) {
+            // The whole tree is relative to the document root, so without it there is
+            // nothing to show: say so instead of rendering an empty dialog. Not
+            // translated on purpose, this is a server misconfiguration and a new i18n
+            // key would mean touching every language file of this module for it.
+            echo '<div class="catelem">Document root is not available.</div>';
+
+            return;
+        }
+
         $dir = MLRequest::gi()->data('configPath');
 
         // if configuration is not preset -> set default directory
         if (empty($dir)) {
-            $dir = $_SERVER['DOCUMENT_ROOT'];
+            $dir = $sDocumentRoot;
+        }
+
+        // configPath is request data, so confine it before it reaches the filesystem
+        $dir = $this->resolvePathInDocumentRoot($dir, $sDocumentRoot);
+        if ($dir === false) {
+            $dir = $sDocumentRoot;
         }
 
         $dir = ltrim($dir, DIRECTORY_SEPARATOR);
@@ -38,10 +89,13 @@ class ML_Form_Helper_FileBrowser {
         foreach ($explode as $item) {
             $fullPathCheck .= $item.DIRECTORY_SEPARATOR;
             // skip while just a part is in string and it not full match
-            if (strstr($_SERVER['DOCUMENT_ROOT'], $fullPathCheck) && ($_SERVER['DOCUMENT_ROOT'] != $fullPathCheck)) {
+            // $dir is resolved, so the root has to be compared resolved as well: with a
+            // symlinked document root the raw value never matches and every segment above
+            // the web root would be rendered as a tree node
+            if (strstr($sDocumentRoot, $fullPathCheck) && ($sDocumentRoot != $fullPathCheck)) {
                 continue;
             }
-            if (rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR) == rtrim($fullPathCheck, DIRECTORY_SEPARATOR)) {
+            if (rtrim($sDocumentRoot, DIRECTORY_SEPARATOR) == rtrim($fullPathCheck, DIRECTORY_SEPARATOR)) {
                 $item = rtrim($fullPathCheck, DIRECTORY_SEPARATOR);
             }
             /*
@@ -101,7 +155,21 @@ class ML_Form_Helper_FileBrowser {
         // Checks if directory has child's if not return 'leaf'
         $bHasChilds = false;
 
-        $basePath = MLRequest::gi()->data('path');
+        $sDocumentRoot = $this->getResolvedDocumentRoot();
+        if ($sDocumentRoot === false) {
+            echo 'leaf';
+
+            return;
+        }
+
+        // path is request data, so confine it before it reaches the filesystem
+        $basePath = $this->resolvePathInDocumentRoot(MLRequest::gi()->data('path'), $sDocumentRoot);
+        if ($basePath === false) {
+            echo 'leaf';
+
+            return;
+        }
+        $basePath = rtrim($basePath, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
 
         $configPath = MLRequest::gi()->data('configPath');
         //echo $configPath."\n<br>";

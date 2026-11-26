@@ -13,7 +13,7 @@
         $('#js-hitmeister-auto').submit(function () {
             $(this).magnalisterRecursiveAjax({
                 sOffset: '<?php echo MLHttp::gi()->parseFormFieldName('offset') ?>',
-                sAddParam: '<?php echo MLHttp::gi()->parseFormFieldName('ajax') ?>=true',
+                sAddParam: '<?php echo MLHttp::gi()->parseFormFieldName('ajax') ?>=true&ml[preparedts]=' + mlPreparedTimestamp.now(),
                 oI18n: {
                     sProcess: '<?php echo $this->__s('ML_STATUS_FILTER_SYNC_CONTENT', array('\'')) ?>',
                     sError: '<?php echo $this->__s('ML_ERROR_LABEL', array('\'')) ?>',

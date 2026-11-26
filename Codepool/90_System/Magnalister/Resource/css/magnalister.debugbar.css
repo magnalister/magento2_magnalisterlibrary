@@ -10,121 +10,479 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-#devBar{
-    position:fixed;
-    top:0;
-    left:0;
-    right:0;
-    opacity:.4;
+
+/* Debug bar, theme "Midnight": closed a round button top left, open a floating dark panel */
+
+#devBar,
+#ml-devbar-viewer {
+    --dv-panel: #0F1217;
+    --dv-sunken: #0C0F13;
+    --dv-surface: #171B22;
+    --dv-raised: #1C2129;
+    --dv-input: #141820;
+    --dv-border: #222730;
+    --dv-border-strong: #2B313B;
+    --dv-text: #E7EAEE;
+    --dv-text-2: #AAB2BF;
+    --dv-muted: #8A93A3;
+    --dv-faint: #5B6472;
+    --dv-accent: #7DD3FC;
+    --dv-accent-soft: rgba(125, 211, 252, .14);
+    --dv-accent-ring: rgba(125, 211, 252, .22);
+    --dv-accent-ink: #0B1220;
+    --dv-error: #FB7185;
+    --dv-error-text: #FDA4AF;
+    --dv-error-soft: rgba(251, 113, 133, .16);
+    --dv-error-solid: #E11D48;
+    --dv-warn: #FBBF24;
+    --dv-warn-soft: rgba(251, 191, 36, .14);
+    --dv-ok: #4ADE80;
+    --dv-ok-soft: rgba(74, 222, 128, .13);
+    --dv-key: #7DD3FC;
+    --dv-string: #86EFAC;
+    --dv-number: #FCD34D;
+    --dv-boolean: #F9A8D4;
+    --dv-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --dv-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+    font: 13px/1.45 var(--dv-sans);
+    color: var(--dv-text);
+    text-align: left;
+    letter-spacing: normal;
+}
+#devBar *,
+#ml-devbar-viewer * {
+    box-sizing: border-box;
+    scrollbar-color: var(--dv-border-strong) transparent;
+    scrollbar-width: thin;
+}
+#devBar ::selection,
+#ml-devbar-viewer ::selection {
+    background: rgba(125, 211, 252, .3);
+}
+#devBar [hidden],
+#ml-devbar-viewer [hidden] {
+    display: none !important;
+}
+
+/* ---------------------------------------------------------------- frame */
+
+#devBar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
     z-index: 9999999;
-    background:transparent;
+    margin: 0;
+    padding: 0;
+}
+#devBar > .ml-devbar-head,
+#devBar > .ml-devbar-body,
+#devBar > .ml-devbar-resize {
+    display: none;
+}
+#devBar.is-open {
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--dv-panel);
+    border-radius: 14px;
+    box-shadow: 0 28px 60px -12px rgba(2, 6, 23, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+#devBar.is-open > .ml-devbar-fab {
+    display: none;
+}
+#devBar.is-open > .ml-devbar-head {
+    display: flex;
+}
+#devBar.is-open > .ml-devbar-body {
+    display: block;
+}
+#devBar.is-open > .ml-devbar-resize {
+    display: flex;
+}
+
+/* closed: round </> button, a pill with the page summary on hover */
+#devBar > button.ml-devbar-fab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0 4px;
+    font: inherit;
+    color: var(--dv-text);
+    background: var(--dv-panel);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 0 0 0 4px var(--dv-accent-ring), 0 10px 24px -8px rgba(15, 23, 42, .45);
+    cursor: pointer;
+}
+#devBar > button.ml-devbar-fab:focus-visible {
+    outline: 2px solid var(--dv-accent);
+    outline-offset: 4px;
+}
+#devBar .ml-devbar-fab-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: var(--dv-accent);
+}
+#devBar .ml-devbar-fab-summary {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding-right: 6px;
+    font: 600 12px/1 var(--dv-mono);
+    white-space: nowrap;
+}
+#devBar > .ml-devbar-fab:hover .ml-devbar-fab-summary,
+#devBar > .ml-devbar-fab:focus-visible .ml-devbar-fab-summary {
+    display: flex;
+}
+#devBar .ml-devbar-fab-summary .is-muted {
+    font-weight: 400;
+    color: var(--dv-muted);
+}
+#devBar .ml-devbar-fab-failed {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    font: 700 11px/1 var(--dv-sans);
+    color: #fff;
+    background: var(--dv-error-solid);
+    border-radius: 999px;
+}
+#devBar .ml-devbar-fab-badge {
+    position: absolute;
+    top: -3px;
+    left: 29px;
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font: 700 10px/1 var(--dv-mono);
+    color: #fff;
+    background: var(--dv-error-solid);
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px #fff;
+}
+#devBar > .ml-devbar-fab:hover .ml-devbar-fab-badge {
+    display: none;
+}
+
+/* ---------------------------------------------------------------- head and tabs */
+
+#devBar > .ml-devbar-head {
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--dv-panel);
+    border-bottom: 1px solid var(--dv-border);
+}
+#devBar button.ml-devbar-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    color: var(--dv-accent);
+    background: var(--dv-panel);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 0 0 0 3px var(--dv-accent-ring);
+    cursor: pointer;
+}
+/* narrow bar: tabs wrap onto a second row instead of hiding behind the tools */
+#devBar > .ml-devbar-head > .ml-devbar-tabbar {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+#devBar button.ml-devbar-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 32px;
     min-height: 0;
-    display:block;
-    width: 12px;
-    padding:0;
-    margin:0;
+    margin: 0;
+    padding: 0 10px;
+    font: 500 13px/1 var(--dv-sans);
+    color: var(--dv-text-2);
+    text-transform: none;
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
+}
+#devBar button.ml-devbar-tab:hover {
+    color: var(--dv-text);
+    background: var(--dv-surface);
+}
+#devBar button.ml-devbar-tab.is-active {
+    color: #F3F5F7;
+    background: var(--dv-raised);
+    box-shadow: 0 0 0 1px var(--dv-border-strong);
+}
+#devBar button.ml-devbar-tab.ml-devbar-error::before,
+#devBar button.ml-devbar-tab.ml-devbar-warning::before {
+    width: 6px;
+    height: 6px;
+    content: "";
+    background: var(--dv-error);
+    border-radius: 999px;
+}
+#devBar button.ml-devbar-tab.ml-devbar-warning::before {
+    background: var(--dv-warn);
+}
+#devBar .ml-devbar-badge {
+    padding: 2px 7px;
+    font: 500 11px/1.2 var(--dv-mono);
+    color: #9AA3B2;
+    background: #1A1F27;
+    border-radius: 999px;
+}
+#devBar .ml-devbar-badge:empty {
+    display: none;
+}
+#devBar .ml-devbar-tab.is-active > .ml-devbar-badge {
+    color: var(--dv-accent);
+    background: rgba(125, 211, 252, .16);
+}
+#devBar .ml-devbar-tab.ml-devbar-error > .ml-devbar-badge {
+    color: var(--dv-error-text);
+    background: var(--dv-error-soft);
+}
+#devBar .ml-devbar-tab.ml-devbar-warning > .ml-devbar-badge {
+    color: var(--dv-warn);
+    background: var(--dv-warn-soft);
+}
+#devBar .ml-devbar-tab.ml-devbar-ok > .ml-devbar-badge {
+    color: var(--dv-ok);
+    background: var(--dv-ok-soft);
+}
+#devBar button.ml-devbar-tab.is-new > .ml-devbar-badge {
+    animation: ml-devbar-new 1s ease-out;
+}
+@keyframes ml-devbar-new {
+    from {
+        color: var(--dv-accent-ink);
+        background: var(--dv-accent);
+    }
+}
+#devBar .ml-devbar-tools {
+    display: flex;
+    flex: none;
+    gap: 4px;
+}
+#devBar button.ml-devbar-tool {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    color: var(--dv-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
+}
+#devBar button.ml-devbar-tool:hover {
+    color: var(--dv-text);
+    background: var(--dv-surface);
+}
+#devBar.is-maximized button.ml-devbar-tool[data-ml-devbar-action="maximize"] {
+    color: var(--dv-accent);
 }
 
-#devBar:hover, #devBar.static{
-    opacity:1;
-    width:auto;
-}
-#devBar:hover>.devContent, #devBar.static>.devContent{
-    display:inherit;
-}
-#devBar:hover>.magnaTabs2>ul, #devBar.static>.magnaTabs2>ul{
-    border-bottom-right-radius:0;
-    border-bottom-left-radius: 0;
-    border-top-left-radius: 1em;
-} 
-#devBar>.magnaTabs2>ul{
-    height: 53px;
-    background:silver;
-    padding-top:4px;
-    margin-top:0;
-    border-top-right-radius: 1em;
-    border-bottom-right-radius: 1em;
-    padding-right:0;
-}
+/* ---------------------------------------------------------------- body */
 
-#devBar .magnaTabs2 ul > li > a {
-    background-color: white;
-}
-#devBar .magnaTabs2{
-    margin-bottom: 0;
-}
-#devBar #debug-ajax>.magnaTabs2{
-    overflow-x: auto;
-}
-#devBar #debug-ajax>.magnaTabs2>ul>li>a>sup{
-    color:gray;
-    margin-left: 5px;
-    padding: 3px;
-    cursor: crosshair;
-}
-#devBar .devContent pre{
-    white-space: pre-wrap;
-}
-#devBar>.devContent{
-    display:none;
-    background:white;
+#devBar > .ml-devbar-body {
+    height: 380px;
+    min-height: 120px;
     overflow: auto;
+    background: var(--dv-panel);
+}
+#devBar.is-maximized > .ml-devbar-body {
+    height: calc(100vh - 74px) !important;
+}
+#devBar > .ml-devbar-resize {
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 12px;
+    border-top: 1px solid var(--dv-border);
+    cursor: ns-resize;
+    touch-action: none;
+}
+#devBar > .ml-devbar-resize::before {
+    width: 36px;
+    height: 4px;
+    content: "";
+    background: var(--dv-border-strong);
+    border-radius: 999px;
+}
+#devBar > .ml-devbar-resize:hover::before {
+    background: var(--dv-accent);
+}
+#devBar.is-maximized > .ml-devbar-resize {
+    display: none;
+}
+#devBar .ml-devbar-panel {
+    display: none;
+    padding: 12px;
+}
+#devBar .ml-devbar-panel.is-active {
+    display: block;
+}
+#devBar .ml-devbar-legacy {
+    display: none !important;
+}
+
+/* server-rendered panel content (tables, forms, dumps) */
+#devBar .ml-devbar-panel a {
+    color: var(--dv-accent);
+}
+#devBar .ml-devbar-panel table {
+    color: inherit;
+    background: transparent;
+    border-collapse: collapse;
+}
+#devBar .ml-devbar-panel th {
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dv-muted);
+    text-align: left;
+    vertical-align: top;
+    background: transparent;
+    border-bottom: 1px solid var(--dv-border);
+}
+#devBar .ml-devbar-panel td {
+    padding: 6px 8px;
+    vertical-align: top;
+    background: transparent;
+    border-bottom: 1px solid var(--dv-border);
+}
+#devBar .ml-devbar-panel hr {
+    margin: 10px 0;
+    border: 0;
+    border-top: 1px solid var(--dv-border);
+}
+#devBar .ml-devbar-panel pre,
+#devBar .ml-devbar-panel code {
+    margin: 0;
+    font: 12px/1.55 var(--dv-mono);
+    color: inherit;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: transparent;
+}
+#devBar .ml-devbar-panel strong[style*="green"] {
+    color: var(--dv-ok) !important;
+}
+#devBar textarea,
+#devBar .ml-devbar-panel input[type="text"],
+#devBar .ml-devbar-panel select {
+    max-width: 100%;
+    margin: 0;
+    padding: 6px 8px;
+    font: 12px/1.5 var(--dv-mono);
+    color: var(--dv-text);
+    background: var(--dv-input);
+    border: 1px solid var(--dv-border-strong);
+    border-radius: 8px;
+    box-shadow: none;
+    outline: 0;
+}
+#devBar textarea {
     resize: vertical;
-    max-height:200px;
-    box-shadow: 10px 10px 25px gray;
 }
-#devBar.static>.devContent{
-    max-height: none;
-    height:200px;
+#devBar textarea:focus,
+#devBar .ml-devbar-panel input[type="text"]:focus,
+#devBar .ml-devbar-panel select:focus {
+    border-color: var(--dv-accent);
 }
-#devBar .devContent{
-    border-left:1px solid #AEAEAE;
-    border-right:1px solid #AEAEAE;
-    border-bottom:1px solid #AEAEAE;
+#devBar .ml-devbar-panel select,
+#devBar .ml-devbar-panel input[type="text"] {
+    height: 32px;
+    padding: 0 10px;
+    font-family: var(--dv-sans);
+    font-size: 13px;
 }
-#devBar .devContent>*{
-    min-height: 150px;
-    overflow:auto;
-    display:none;
-    padding:.5em;
+#devBar input[type="checkbox"] {
+    accent-color: var(--dv-accent);
 }
-#devBar>.devContent>*>#debug-ajax td>*{width:90%;}
-#devBar>.devContent>*>#debug-ajax{
-   height:100%;
+#devBar .ml-devbar-panel input.button,
+#devBar .ml-devbar-panel input[type="submit"] {
+    height: 30px;
+    margin: 0;
+    padding: 0 14px;
+    font: 600 12px/1 var(--dv-sans);
+    color: var(--dv-accent-ink);
+    background: var(--dv-accent);
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
 }
-#devBar>.devContent>*>#debug-ajax>.magnamain{
-   height:100%;
-}
-#devBar>.devContent>*>#debug-ajax>.magnamain .devContent{
-    position: absolute!important;top:40px;left:0;right:0;bottom:0;overflow:auto;
+#devBar textarea.ml-devbar-json-source {
+    display: none;
 }
 
-#devBar textarea{
-    resize:vertical;
+/* Time panel */
+#devBar .ml-devbar-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+#devBar .ml-devbar-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--dv-surface);
+    border: 1px solid var(--dv-border);
+    border-radius: 10px;
+}
+#devBar .ml-devbar-stat > span {
+    font-size: 12px;
+    color: var(--dv-muted);
+}
+#devBar .ml-devbar-stat > b {
+    font: 600 16px/1.3 var(--dv-mono);
+    color: var(--dv-text);
+    word-break: break-word;
+}
+#devBar .ml-devbar-stat.is-key > b {
+    color: var(--dv-accent);
 }
 
-#devBar table.ml-css-apirequests {
-	width: 100%;
-}
-#devBar table.ml-css-apirequests th,
-#devBar table.ml-css-apirequests td {
-	padding: 3px 6px;
-}
-#devBar table.ml-css-apirequests tr.ml-css-head th,
-#devBar table.ml-css-apirequests tr.ml-css-head td {
-	background: rgba(0, 0, 0, 0.2);
-}
-#devBar table.ml-css-apirequests tr.ml-css-row:nth-child(odd) th,
-#devBar table.ml-css-apirequests tr.ml-css-row:nth-child(odd) td {
-	background: rgba(0, 0, 0, 0.05);
-}
-#devBar table.ml-css-apirequests tr.ml-css-row.ml-css-error th,
-#devBar table.ml-css-apirequests tr.ml-css-row.ml-css-error td {
-	background: rgba(255, 0, 0, 0.1);
+/* SQL / API request logs */
+#devBar table.ml-css-apirequests,
+#devBar table.ml-devbar-sqllog {
+    width: 100%;
 }
 #devBar table.ml-css-apirequests th.ml-css-time,
 #devBar table.ml-css-apirequests th.ml-css-action,
@@ -132,10 +490,577 @@
 #devBar table.ml-css-apirequests td.ml-css-time,
 #devBar table.ml-css-apirequests td.ml-css-action,
 #devBar table.ml-css-apirequests td.ml-css-status {
-	white-space: nowrap;
-	width: 1%;
+    width: 1%;
+    white-space: nowrap;
+}
+#devBar table.ml-css-apirequests td.ml-css-time,
+#devBar table.ml-css-apirequests td.ml-css-status,
+#devBar table.ml-devbar-sqllog td:first-child {
+    font-family: var(--dv-mono);
+    font-size: 12px;
 }
 #devBar table.ml-css-apirequests td textarea {
-	width: 100%;
-	resize: vertical;
+    width: 100%;
+    min-height: 110px;
+}
+#devBar .ml-devbar-panel tr.ml-devbar-error > td {
+    background: rgba(251, 113, 133, .06);
+}
+#devBar .ml-devbar-panel tr.ml-devbar-error > td:first-child {
+    color: var(--dv-error-text);
+    box-shadow: inset 2px 0 0 var(--dv-error);
+}
+#devBar .ml-devbar-url {
+    font: 12px/1.5 var(--dv-mono);
+    color: var(--dv-muted);
+    word-break: break-all;
+}
+#devBar details.ml-devbar-trace {
+    margin-top: 4px;
+}
+#devBar details.ml-devbar-trace > summary {
+    font-size: 12px;
+    color: var(--dv-muted);
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- controls */
+
+#devBar button.ml-devbar-btn,
+#ml-devbar-viewer button.ml-devbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 30px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 12px;
+    font: 500 12px/1 var(--dv-sans);
+    color: #C9D0DA;
+    text-transform: none;
+    white-space: nowrap;
+    background: #161A21;
+    border: 1px solid var(--dv-border-strong);
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
+}
+#devBar button.ml-devbar-btn:hover,
+#ml-devbar-viewer button.ml-devbar-btn:hover {
+    color: var(--dv-text);
+    background: var(--dv-raised);
+    border-color: #3A4250;
+}
+#devBar button.ml-devbar-btn.is-primary,
+#ml-devbar-viewer button.ml-devbar-btn.is-primary {
+    font-weight: 600;
+    color: var(--dv-accent-ink);
+    background: var(--dv-accent);
+    border-color: var(--dv-accent);
+}
+#devBar button.ml-devbar-btn.is-small,
+#ml-devbar-viewer button.ml-devbar-btn.is-small {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+#devBar button.ml-devbar-icon,
+#ml-devbar-viewer button.ml-devbar-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    color: var(--dv-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    cursor: pointer;
+}
+#devBar button.ml-devbar-icon:hover,
+#ml-devbar-viewer button.ml-devbar-icon:hover {
+    color: var(--dv-text);
+    background: var(--dv-surface);
+}
+#devBar .ml-devbar-group,
+#ml-devbar-viewer .ml-devbar-group {
+    display: inline-flex;
+    padding: 2px;
+    background: var(--dv-surface);
+    border-radius: 8px;
+}
+#devBar .ml-devbar-group > button.ml-devbar-btn,
+#ml-devbar-viewer .ml-devbar-group > button.ml-devbar-btn {
+    height: 26px;
+    color: var(--dv-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+}
+#devBar .ml-devbar-group > button.ml-devbar-btn.is-active,
+#ml-devbar-viewer .ml-devbar-group > button.ml-devbar-btn.is-active {
+    font-weight: 600;
+    color: #F3F5F7;
+    background: #262C36;
+}
+#devBar label.ml-devbar-search,
+#ml-devbar-viewer label.ml-devbar-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 280px;
+    max-width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    color: var(--dv-muted);
+    background: var(--dv-input);
+    border: 1px solid var(--dv-border);
+    border-radius: 8px;
+    cursor: text;
+}
+#devBar label.ml-devbar-search:focus-within,
+#ml-devbar-viewer label.ml-devbar-search:focus-within {
+    border-color: var(--dv-accent);
+}
+#devBar label.ml-devbar-search input,
+#ml-devbar-viewer label.ml-devbar-search input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    font: 13px/1.4 var(--dv-sans);
+    color: var(--dv-text);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    outline: 0;
+}
+#devBar label.ml-devbar-search input::placeholder,
+#ml-devbar-viewer label.ml-devbar-search input::placeholder {
+    color: var(--dv-faint);
+}
+#devBar label.ml-devbar-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--dv-text-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+#devBar input.ml-devbar-switch {
+    flex: none;
+    width: 30px;
+    height: 18px;
+    margin: 0;
+    background: radial-gradient(circle at 9px 50%, #fff 0 6px, transparent 6.5px), var(--dv-border-strong);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+#devBar input.ml-devbar-switch:checked {
+    background: radial-gradient(circle at 21px 50%, var(--dv-panel) 0 6px, transparent 6.5px), var(--dv-accent);
+}
+#devBar input.ml-devbar-switch:focus-visible {
+    outline: 2px solid var(--dv-accent);
+    outline-offset: 2px;
+}
+#devBar .ml-devbar-toolbar,
+#ml-devbar-viewer .ml-devbar-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+#devBar .ml-devbar-muted,
+#ml-devbar-viewer .ml-devbar-muted {
+    font-size: 12px;
+    color: var(--dv-muted);
+}
+#devBar .ml-devbar-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--dv-muted);
+}
+#devBar .ml-devbar-count .is-error {
+    font-weight: 600;
+    color: var(--dv-error);
+}
+#devBar .ml-devbar-count .is-warning {
+    font-weight: 600;
+    color: var(--dv-warn);
+}
+#devBar .ml-devbar-empty,
+#ml-devbar-viewer .ml-devbar-empty {
+    margin: 16px;
+    color: var(--dv-muted);
+}
+#devBar .ml-devbar-alert {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    color: var(--dv-error-text);
+    background: var(--dv-error-soft);
+    border-radius: 8px;
+}
+#devBar .ml-devbar-alert.is-warning {
+    color: #FDE68A;
+    background: var(--dv-warn-soft);
+}
+#devBar .ml-devbar-alert pre {
+    max-height: 150px;
+    margin: 6px 0 0;
+    overflow: auto;
+    font: 12px/1.5 var(--dv-mono);
+    white-space: pre-wrap;
+}
+
+/* ---------------------------------------------------------------- ajax panel */
+
+#devBar .ml-devbar-panel[data-ml-devbar-key="ajax"].is-active {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0;
+}
+#devBar .ml-devbar-ajax {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+#devBar .ml-devbar-ajax > .ml-devbar-toolbar {
+    gap: 16px;
+    margin: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--dv-border);
+}
+#devBar .ml-devbar-ajax-split {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+#devBar .ml-devbar-ajax-list {
+    position: relative;
+    display: flex;
+    flex: 0 0 340px;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 6px;
+    overflow: auto;
+    list-style: none;
+    background: var(--dv-sunken);
+    border-right: 1px solid var(--dv-border);
+    outline: none;
+}
+#devBar .ml-devbar-ajax-item {
+    position: relative;
+    display: grid;
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    margin: 0;
+    padding: 8px 26px 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+#devBar .ml-devbar-ajax-item:hover {
+    background: var(--dv-surface);
+}
+#devBar .ml-devbar-ajax-item.is-active {
+    background: #1A2230;
+}
+#devBar .ml-devbar-ajax-status {
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    min-width: 40px;
+    height: 22px;
+    padding: 0 6px;
+    font: 600 11px/1 var(--dv-mono);
+    color: var(--dv-ok);
+    background: var(--dv-ok-soft);
+    border-radius: 6px;
+}
+#devBar .is-error > .ml-devbar-ajax-status {
+    color: var(--dv-error);
+    background: var(--dv-error-soft);
+}
+#devBar .is-warning > .ml-devbar-ajax-status {
+    color: var(--dv-warn);
+    background: var(--dv-warn-soft);
+}
+#devBar .ml-devbar-ajax-title {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+#devBar .ml-devbar-ajax-item.is-active > .ml-devbar-ajax-title {
+    color: var(--dv-accent);
+}
+#devBar .ml-devbar-ajax-meta {
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--dv-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+#devBar button.ml-devbar-ajax-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 15px;
+    line-height: 1;
+    color: var(--dv-muted);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    cursor: pointer;
+    visibility: hidden;
+}
+#devBar .ml-devbar-ajax-item:hover > .ml-devbar-ajax-remove {
+    visibility: visible;
+}
+#devBar button.ml-devbar-ajax-remove:hover {
+    color: var(--dv-error);
+}
+#devBar .ml-devbar-ajax-detail {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+}
+#devBar .ml-devbar-ajax-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px 0;
+}
+#devBar .ml-devbar-ajax-headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+#devBar .ml-devbar-ajax-headline > strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+#devBar .ml-devbar-ajax-urlrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* debug bar of one ajax request (bar.php in ajax mode) */
+#devBar .ml-devbar-sub > .ml-devbar-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    padding: 6px 16px 0;
+    background: var(--dv-panel);
+    border-bottom: 1px solid var(--dv-border);
+}
+#devBar .ml-devbar-sub > .ml-devbar-head > .ml-devbar-tabbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+#devBar .ml-devbar-sub button.ml-devbar-tab {
+    height: 36px;
+    padding: 0 2px;
+    color: var(--dv-muted);
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+#devBar .ml-devbar-sub button.ml-devbar-tab:hover {
+    color: var(--dv-text);
+    background: transparent;
+}
+#devBar .ml-devbar-sub button.ml-devbar-tab.is-active {
+    font-weight: 600;
+    color: var(--dv-text);
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--dv-accent);
+}
+#devBar .ml-devbar-sub button.ml-devbar-tab.is-active:not(.ml-devbar-error):not(.ml-devbar-warning):not(.ml-devbar-ok) > .ml-devbar-badge {
+    color: #9AA3B2;
+    background: #1A1F27;
+}
+#devBar .ml-devbar-sub > .ml-devbar-body {
+    display: block;
+}
+#devBar .ml-devbar-sub .ml-devbar-panel {
+    padding: 10px 16px 16px;
+}
+
+/* ---------------------------------------------------------------- JSON view */
+
+.ml-devbar-jv-content {
+    font: 12.5px/22px var(--dv-mono);
+}
+.ml-devbar-jv-raw {
+    margin: 0;
+    font: 12.5px/1.6 var(--dv-mono);
+    color: var(--dv-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.ml-devbar-jv-info {
+    margin-left: auto;
+}
+.ml-devbar-jv-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    padding: 5px 6px 5px 10px;
+    background: var(--dv-surface);
+    border-radius: 8px;
+}
+.ml-devbar-jv-path code {
+    font: 12px/1.4 var(--dv-mono);
+    color: var(--dv-text);
+    word-break: break-all;
+}
+.ml-devbar-jv-content details.ml-jv-node {
+    margin: 0;
+    padding: 0;
+}
+.ml-devbar-jv-content .ml-jv-row {
+    display: block;
+    padding: 0 6px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.ml-devbar-jv-content .ml-jv-leaf {
+    padding-left: 20px;
+}
+.ml-devbar-jv-content summary.ml-jv-row {
+    list-style: none;
+}
+.ml-devbar-jv-content summary.ml-jv-row::-webkit-details-marker {
+    display: none;
+}
+.ml-devbar-jv-content summary.ml-jv-row::before {
+    display: inline-block;
+    width: 14px;
+    content: "\25B8";
+    color: var(--dv-faint);
+}
+.ml-devbar-jv-content details[open] > summary.ml-jv-row::before {
+    content: "\25BE";
+}
+.ml-devbar-jv-content .ml-jv-row:hover {
+    background: var(--dv-surface);
+}
+.ml-devbar-jv-content .ml-jv-row.is-selected {
+    background: rgba(125, 211, 252, .12);
+}
+.ml-devbar-jv-content .ml-jv-children {
+    margin-left: 9px;
+    padding-left: 9px;
+    border-left: 1px solid var(--dv-border);
+}
+.ml-devbar-jv-content .ml-jv-key { color: var(--dv-key); }
+.ml-devbar-jv-content .ml-jv-index { color: var(--dv-muted); }
+.ml-devbar-jv-content .ml-jv-string { color: var(--dv-string); }
+.ml-devbar-jv-content .ml-jv-number { color: var(--dv-number); }
+.ml-devbar-jv-content .ml-jv-boolean,
+.ml-devbar-jv-content .ml-jv-null { color: var(--dv-boolean); }
+.ml-devbar-jv-content .ml-jv-meta { color: var(--dv-faint); }
+.ml-devbar-jv-content mark {
+    padding: 0 1px;
+    color: var(--dv-accent-ink);
+    background: var(--dv-number);
+    border-radius: 2px;
+}
+.ml-devbar-jv-content button.ml-jv-more {
+    margin: 0 0 0 6px;
+    padding: 0 4px;
+    font: inherit;
+    color: var(--dv-accent);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- viewer, hover tools */
+
+#ml-devbar-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(2, 6, 23, .6);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+#ml-devbar-viewer .ml-devbar-viewer-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(1400px, 100%);
+    height: 100%;
+    padding: 14px 16px 16px;
+    background: var(--dv-panel);
+    border-radius: 14px;
+    box-shadow: 0 28px 60px -12px rgba(2, 6, 23, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+#ml-devbar-viewer .ml-devbar-viewer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+    font-size: 15px;
+}
+#ml-devbar-viewer .ml-devbar-jv {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+#ml-devbar-viewer .ml-devbar-jv-content {
+    flex: 1;
+    padding: 8px;
+    overflow: auto;
+    background: var(--dv-sunken);
+    border: 1px solid var(--dv-border);
+    border-radius: 10px;
+}
+#devBar .ml-devbar-hovertools {
+    position: fixed;
+    z-index: 10000001;
+    display: flex;
+    gap: 4px;
+}
+#devBar .ml-devbar-hovertools button.ml-devbar-btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
 }

@@ -29,7 +29,10 @@ class ML_Ricardo_Helper_Model_Service_Product {
 
     /** @var ML_Shop_Model_Product_Abstract $oProduct  */
     protected $oProduct = null;
+    protected $oVariant = null;
     protected $aData = null;
+    /** @var string set in setProduct(); declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $sPrepareType = '';
     protected $aListingLangs = null;
     protected $aLangs = null;
 
@@ -63,7 +66,7 @@ class ML_Ricardo_Helper_Model_Service_Product {
 
     public function resetData() {
         $this->aData = null;
-        $this->aLangs = MLModul::gi()->getConfig('langs');
+        $this->aLangs = MLModule::gi()->getConfig('langs');
         return $this;
     }
 
@@ -182,7 +185,7 @@ class ML_Ricardo_Helper_Model_Service_Product {
 
     protected function getQuantity() {
         $iQty = $this->oVariant->getSuggestedMarketplaceStock(
-                MLModul::gi()->getConfig('quantity.type'), MLModul::gi()->getConfig('quantity.value')
+                MLModule::gi()->getConfig('quantity.type'), MLModule::gi()->getConfig('quantity.value')
         );
         return $iQty < 0 ? 0 : $iQty;
     }
@@ -207,7 +210,7 @@ class ML_Ricardo_Helper_Model_Service_Product {
     }
 
     protected function getPrice() {
-        $sRicardoPrice = $this->oVariant->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+        $sRicardoPrice = $this->oVariant->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
         $sPrice = $this->oPrepare->get('FixPrice');
         $bEnable = $this->oPrepare->get('EnableBuyNowPrice');
 

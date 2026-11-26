@@ -42,7 +42,7 @@
             </th>
             <td>
                 <select style="width:100%" name="<?php echo MLHttp::gi()->parseFormFieldName('selection[data][leadtimetoship]') ?>">
-                    <?php $iShipping = MLModul::gi()->getConfig('dispatchtimemax') ?>
+                    <?php $iShipping = MLModule::gi()->getConfig('dispatchtimemax') ?>
                     <option>—</option>
                     <?php for ($i = 1; $i < 31; $i++) { ?>
                         <option <?php echo($iShipping == $i ? 'selected="selected" ' : '') ?>value="<?php echo $i ?>"><?php echo $i ?></option>

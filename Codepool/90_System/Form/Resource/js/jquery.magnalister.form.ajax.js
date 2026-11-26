@@ -8,7 +8,8 @@
             mlShowLoading();
             var eForm = eElement.parentsUntil('form').parent(),
                 aData = (window.ml_serializeFormData || serializeFormData)(eForm),
-                aAjaxData = $.parseJSON(eElement.attr('data-ajax')),
+                dataAjaxAttr = eElement.attr('data-ajax'),
+                aAjaxData = dataAjaxAttr ? JSON.parse(dataAjaxAttr) : [],
                 i;
 
             for (i in aAjaxData) {
@@ -27,7 +28,7 @@
                 complete: function(jqXHR, textStatus) {
                     var eRow;
                     try {// need it for ebay-categories and attributes, cant do with global ajax, yet
-                        var oJson = $.parseJSON(data);
+                        var oJson = JSON.parse(data);
                         var content = oJson.content;
                         eElement.html(content);
                     } catch (oExeception) {
@@ -44,6 +45,7 @@
                     initAjaxForm(eElement, true);
                     mlHideLoading();
                     eElement.show('slide', {direction: 'right'});
+                    eElement.find('.duplicate').find('input, select, textarea').trigger('change');//to trigger change event for input, select, textarea
                     $(".magnalisterForm select.optional").trigger("change");
                 }
             });
@@ -52,12 +54,13 @@
         function initAjaxForm(eElements, onlyChildren) {
             var els = eElements.find('.magnalisterAjaxForm');
             if (!onlyChildren) {
-                els = els.andSelf();
+                els = els.addBack();
             }
 
             els.each(function() {
                 var eElement = $(this),
-                    aAjaxController = $.parseJSON(eElement.attr('data-ajax-controller'));
+                    dataControllerAttr = eElement.attr('data-ajax-controller'),
+                    aAjaxController = dataControllerAttr ? JSON.parse(dataControllerAttr) : null;
 
                 if (aAjaxController !== null) {
                     if (aAjaxController.duplicated) {

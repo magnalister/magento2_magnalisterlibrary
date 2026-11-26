@@ -26,15 +26,13 @@
 <div class="spacer"></div>
 <script type="text/javascript">/*<![CDATA[*/
     (function ($) {
-        jqml('#js-amazon-auto').submit(function(){
-            jqml(this).magnalisterRecursiveAjax({
+        jqml(document).ready(function () {
+            jqml('#js-amazon-auto').submit(function(){
+                jqml(this).magnalisterRecursiveAjax({
                 sOffset: '<?php echo MLHttp::gi()->parseFormFieldName('offset') ?>',
-                sAddParam: '<?php echo MLHttp::gi()->parseFormFieldName('ajax') ?>=true',
+                sAddParam: '<?php echo MLHttp::gi()->parseFormFieldName('ajax') ?>=true&ml[preparedts]=' + mlPreparedTimestamp.now(),
                 oI18n: {
-                    sProcess: '<?php echo json_encode($this->__('ML_STATUS_FILTER_SYNC_CONTENT')) ?>',
-
-
-
+                    sProcess: '<?php echo json_encode($this->__('Amazon_Productlist_Match_Sync_Waiting_Text')) ?>',
                 },
                 onProgessBarClick: function (data) {
                     console.dir({data:data});
@@ -45,7 +43,6 @@
                 blDebug: <?php echo MLSetting::gi()->get('blDebug') ? 'true' : 'false' ?>,
                 sDebugLoopParam: "<?php echo MLHttp::gi()->parseFormFieldName('saveSelection') ?>=true",
                 oFinalButtons: {
-
                     oSuccess: [
                         {text: 'Ok', click: function () {
                                 var eDialog = jqml('#recursiveAjaxDialog');
@@ -57,8 +54,9 @@
                             }}
                     ]
                 },
+                });
+                return false;
             });
-            return false;
         });
     })(jqml);
 /*]]>*/</script>

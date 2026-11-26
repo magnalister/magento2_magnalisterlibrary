@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -55,12 +55,8 @@ class ML_Core_Exception_Update extends Exception {
         1424244622 => 'sException_update_pathOutsideRoot'
     );
 
-    public function __construct($message = null, $code = 0, Exception $previous = null) {
-        if (version_compare(PHP_VERSION, '5.3.0', '>=')) {
-            parent::__construct($message, $code, $previous);
-        } else {
-            parent::__construct($message, $code);
-        }
+    public function __construct($message = null, $code = 0, $previous = null) {
+        parent::__construct($message, $code, $previous);
         $this->sOrgMessage = $this->getMessage();
     }
 
@@ -74,7 +70,8 @@ class ML_Core_Exception_Update extends Exception {
         } else {
             $sMessage = '';
         }
-        if (isset($this->aData['path']) &&
+        if ((!defined('DEBUG') || DEBUG === false) &&
+            isset($this->aData['path']) &&
             strpos($this->aData['path'], '/var/www/vhosts/magnalister.com/sites/') !== false &&
             strpos($this->aData['path'], '/web/customers/') !== false
         ) {//Don't show absolute path for shopware cloud and shopify

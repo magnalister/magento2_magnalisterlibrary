@@ -216,6 +216,44 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
     }
 
     /**
+     * @param mixed $i18nForm
+     * @param mixed $firstSetting
+     * @return string|null
+     */
+    public function getLabelOfConfig($i18nForm, $firstSetting) {
+        return isset($i18nForm[$firstSetting]) ? $i18nForm[$firstSetting] : null;
+    }
+
+    /**
+     * @param array $configFields
+     * @param array $ordersStatus
+     * @return array
+     */
+    public function getValueOfEachOrderStatusConfig($configFields, $ordersStatus) {
+        foreach ($configFields as $configField) {
+            $value = MLModule::gi()->getConfig($configField);
+
+            if ($value !== null) {
+                if (is_array($value)) {
+                    foreach ($value as $key => $status) {
+                        $ordersStatus[$configField.'__#'.$key] = $status;
+                    }
+                } else {
+                    $ordersStatus[$configField] = $value;
+                }
+            }
+        }
+        return $ordersStatus;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getI18nForm() {
+        return $this->getFormArray('aI18n')['field'];
+    }
+
+    /**
      * check if expert-setting ar active
      * @return bool
      */
@@ -253,11 +291,21 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
         try {
             $sName = array_key_exists('realname', $aField) ? $aField['realname'] : $aField['name'];
             $aModules = MLSetting::gi()->get('aModules');
-            $aRequiredKeys = isset($aModules[MLModule::gi()->getMarketPlaceName()]) ? $aModules[MLModule::gi()->getMarketPlaceName()]['requiredConfigKeys'] : array();
+
+            if (isset($aModules[MLModule::gi()->getMarketPlaceName()])) {
+                $aRequiredKeys = $aModules[MLModule::gi()->getMarketPlaceName()]['requiredConfigKeys'];
+                if (isset($aModules[MLModule::gi()->getMarketPlaceName()]['configKeysNeedsShopValidation'])) {
+
+                    $aRequiredKeys = array_merge($aRequiredKeys, $aModules[MLModule::gi()->getMarketPlaceName()]['configKeysNeedsShopValidation']);
+                }
+            } else {
+                $aRequiredKeys = array();
+            }
             $aRequiredKeys = MLModule::gi()->addRequiredConfigurationKeys($aRequiredKeys);
+            $mConfigValue = MLModule::gi()->getConfigAndDefaultConfig($sName);
             if (
                 in_array($sName, $aRequiredKeys)
-                && !MLModule::gi()->isConfigured()
+                && !self::isValidated($mConfigValue, $sName)
                 && !MLRequest::gi()->data('wizard')
             ) {
                 $aField['required'] = 'true';
@@ -443,7 +491,7 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
                 }
             } catch (MagnaException $oEx) {
                 MLMessage::gi()->addDebug($oEx);
-                MLMessage::gi()->addError(MLI18n::gi()->get('ML_GENERIC_STATUS_LOGIN_SAVEERROR'), array('md5' => get_class($this).'__auth'));
+                MLMessage::gi()->addError(MLI18n::gi()->get('ML_GENERIC_STATUS_LOGIN_SAVEERROR').' - '.$oEx->getMessage(), array('md5' => get_class($this).'__auth'));
             }
         }
         return MLModule::gi()->isAuthed($blForce);
@@ -700,6 +748,14 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
      * @throws MLAbstract_Exception
      */
     protected function checkSameOrderStatusIsUsedMultipleTimes() {
+        /**
+         * e.g.
+         * [
+         *  orderstatus.open
+         *  orderstatus.ship
+         *  orderstatus.cancel
+         * ]
+         */
         $configFields = MLModule::gi()->getNoneRepeatedStatusConfigurationKey();
         // helper function
         $getCleanSettingName = function($setting) {
@@ -714,22 +770,14 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
         $ordersStatus = array();
 
         // get only the set config keys to be checked
-        foreach ($configFields as $configField) {
-            $value = MLModule::gi()->getConfig($configField);
+        $ordersStatus = $this->getValueOfEachOrderStatusConfig($configFields, $ordersStatus);
 
-            if ($value !== null) {
-                if (is_array($value)) {
-                    foreach ($value as $key => $status) {
-                        $ordersStatus[$configField.'__#'.$key] = $status;
-                    }
-                } else {
-                    $ordersStatus[$configField] = $value;
-                }
-            }
-        }
+        $ordersStatus = array_filter($ordersStatus, function ($value) {
+            return is_numeric($value) || !empty($value);
+        });
 
         // I18n
-        $i18nForm = $this->getFormArray('aI18n')['field'];
+        $i18nForm = $this->getI18nForm();
 
         // Get Unique config values
         $unique = array_unique($ordersStatus);
@@ -746,18 +794,18 @@ abstract class ML_Form_Controller_Widget_Form_ConfigAbstract extends ML_Form_Con
             $firstSetting = $getCleanSettingName($firstSetting);
 
             // when content not available - throw no error
-            if (!isset($i18nForm[$firstSetting])) {
+            if (!$this->getLabelOfConfig($i18nForm, $firstSetting)) {
                 return;
             }
 
             // pull translation
-            $firstSetting = $i18nForm[$firstSetting]['label'];
+            $firstSetting = $this->getLabelOfConfig($i18nForm, $firstSetting)['label'];             
             $otherSettings = '';
 
             // pull translation for other settings
             foreach ($val as $setting) {
                 $setting = $getCleanSettingName($setting);
-                $otherSettings .= '"'.$i18nForm[$setting]['label'].'",';
+                $otherSettings .= '"'.$this->getLabelOfConfig($i18nForm, $setting)['label'].'",';
             }
             $otherSettings = rtrim($otherSettings, ',');
 

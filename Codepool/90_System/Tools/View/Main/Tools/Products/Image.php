@@ -20,19 +20,11 @@
 if (!class_exists('ML', false))
     throw new Exception();
 ob_start();
+/** @var $this ML_Tools_Controller_Main_Tools_Products_Image */
 ?>
-<table style="width:100%;">
+<table style="width:100%;" class="attributesTable">
     <tr>
         <td style="width:50%" id="ajax_register_products_button">
-            <?php
-            if ($this->getPercent() == 100) {
-                ?>
-                <span disabled="disabled" id="ajax_register_products_button" class="mlbtn">
-                    All old images created.
-                </span>
-                <?php
-            }
-            ?>
             <form class="global-ajax ml-js-noBlockUi" method="POST" action="<?php echo $this->getCurrentUrl(array('method' => 'createImage')); ?>">
                 <table> 
                     <tr>
@@ -48,11 +40,23 @@ ob_start();
                     </tr>
                     <tr>
                         <td>Marketplace</td>
-                        <td><select name="<?php echo MLHttp::gi()->parseFormFieldName('platform') ?>" class="ml-js-noBlockUi" >
-                                <?php foreach (array('','ebay','amazon', 'idealo') as $i) { ?>
-                                    <option<?php echo $i == $this->getPlatform() ? ' selected="selected"' : ''; ?> value="<?php echo $i ?>"><?php echo $i ?> </option>
-                                <?php } ?>
-                            </select></td>
+                        <td>
+                            <select name="<?php echo MLHttp::gi()->parseFormFieldName('marketplaceId') ?>">
+
+                                <?php
+                                $aTabIdents = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.tabident')->get('value');
+                                foreach (MLHelper::gi('Marketplace')->magnaGetInvolvedMarketplaces() as $sMarketPlace) {
+                                    foreach (MLHelper::gi('Marketplace')->magnaGetInvolvedMPIDs($sMarketPlace) as $iMarketPlace) {
+                                        ?>
+                                        <option value="<?php echo $iMarketPlace ?>" <?php echo $this->getRequestedMpid() == $iMarketPlace ? ' selected=selected ' : '' ?>>
+                                            <?php echo $sMarketPlace . ' (' . (isset($aTabIdents[$iMarketPlace]) && $aTabIdents[$iMarketPlace] != '' ? $aTabIdents[$iMarketPlace] . ' - ' : '') . $iMarketPlace . ')'; ?>
+                                        </option>
+                                        <?php
+                                    }
+                                }
+                                ?>
+                            </select>
+                        </td>
                         <td></td>
                     </tr>
                     <tr>
@@ -76,9 +80,9 @@ ob_start();
                         <td> <div>separate sizes by "," and separate width and height by "_" (e.g. 420_800,500)</div></td>
                     </tr>
                     <tr>
-                        <td><label for="ml-oldimagepath">Use Old Image Path</label></td>
-                        <td><input id="ml-oldimagepath" value ="old" type="checkbox" name="<?php echo MLHttp::gi()->parseFormFieldName('oldimage') ?> " <?php echo( $this->oldChecked() ? 'checked=checked' : '') ?> > </td>
-                        <td></td>
+                        <td>Force Regenerate</td>
+                        <td><input type="checkbox" value="true" name="<?php echo MLHttp::gi()->parseFormFieldName('forceregenerate') ?>" <?php echo $this->getForceRegenerate() ? 'checked="checked"' : ''; ?>></td>
+                        <td><div>Delete existing images from database and regenerate all images (even if they already exist)</div></td>
                     </tr>
                     <tr>
                         <td></td>
@@ -99,13 +103,37 @@ ob_start();
                     <?php echo $this->getPercent(); ?>%
                 </div>
             </div> 
-            <div id="ajax_register_products_image_list">
-                <pre><?php
+            <div id="ajax_register_products_image_list" style="max-height: 400px; overflow-y: auto;">
+                <?php
                 $aInfo = $this->getCreatedImage();
-                    if (!empty($aInfo)) {
-                        echo print_r($aInfo, true);
+                if (!empty($aInfo) && is_array($aInfo)) {
+                    foreach ($aInfo as $sSku => $aImages) {
+                        echo '<div style="margin-bottom: 15px; border: 1px solid #ddd; padding: 10px;">';
+                        echo '<h4 style="margin: 0 0 10px 0; color: #333; border-bottom: 1px solid #eee; padding-bottom: 5px;">SKU: <strong>' . htmlspecialchars($sSku) . '</strong></h4>';
+                        echo '<table style="width: 100%; border-collapse: collapse; font-size: 12px;">';
+                        echo '<tr style="background: #f5f5f5;"><th style="padding: 5px; text-align: left; border: 1px solid #ddd;">Size</th><th style="padding: 5px; text-align: left; border: 1px solid #ddd;">URL</th><th style="padding: 5px; text-align: center; border: 1px solid #ddd;">Time</th><th style="padding: 5px; text-align: center; border: 1px solid #ddd;">Preview</th><th>URL only</th></tr>';
+                        foreach ($aImages as $aImage) {
+                            if (is_array($aImage) && isset($aImage['url'])) {
+                                $sSize = (isset($aImage['width']) ? $aImage['width'] : '?') . 'x' . (isset($aImage['height']) ? $aImage['height'] : '?');
+                                $sTime = isset($aImage['execution_time_ms']) ? $aImage['execution_time_ms'] : '-';
+                                echo '<tr>';
+                                echo '<td style="padding: 5px; border: 1px solid #ddd; white-space: nowrap;">' . htmlspecialchars($sSize) . '</td>';
+                                echo '<td style="padding: 5px; border: 1px solid #ddd; word-break: break-all; max-width: 300px;"><a href="' . htmlspecialchars($aImage['url']) . '" target="_blank" style="color: #0066cc;">' . htmlspecialchars(basename($aImage['url'])) . '</a></td>';
+                                echo '<td style="padding: 5px; border: 1px solid #ddd; text-align: center; white-space: nowrap;">' . htmlspecialchars($sTime) . '</td>';
+                                echo '<td style="padding: 5px; border: 1px solid #ddd; text-align: center;"><img src="' . htmlspecialchars($aImage['url']) . '" style="max-width: 50px; max-height: 50px;" /></td>';
+                                echo '<td style="padding: 5px; border: 1px solid #ddd; text-align: center;">' . htmlspecialchars($aImage['onlyurl']) . '</td>';
+                                echo '</tr>';
+                            } elseif (is_string($aImage)) {
+                                echo '<tr><td colspan="4" style="padding: 5px; border: 1px solid #ddd; color: #c00;">' . htmlspecialchars($aImage) . '</td></tr>';
+                            }
+                        }
+                        echo '</table>';
+                        echo '</div>';
                     }
-                    ?></pre>
+                } elseif (!empty($aInfo)) {
+                    echo '<pre>' . print_r($aInfo, true) . '</pre>';
+                }
+                ?>
             </div>
         </td>
     </tr>

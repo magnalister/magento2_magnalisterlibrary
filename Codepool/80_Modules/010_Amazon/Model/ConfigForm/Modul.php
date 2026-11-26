@@ -120,11 +120,9 @@ class ML_Amazon_Model_ConfigForm_Modul extends ML_Modul_Model_ConfigForm_Modul_A
 
         if (empty($_MagnaSession[$mpID][$kind])) {
             try {
-                $result = MagnaConnector::gi()->submitRequest(array(
+                $result = MagnaConnector::gi()->submitRequestCached(array(
                     'ACTION' => 'Get'.$kind,
-                    'SUBSYSTEM' => 'Amazon',
-                    'MARKETPLACEID' => $mpID,
-                ));
+                ), 8*60*60);
                 $_MagnaSession[$mpID][$kind] = $result['DATA'];
             } catch (MagnaException $e) {
             }

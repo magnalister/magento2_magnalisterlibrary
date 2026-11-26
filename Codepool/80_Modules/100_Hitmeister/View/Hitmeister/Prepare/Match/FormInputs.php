@@ -1,17 +1,15 @@
 <?php if (!class_exists('ML', false))
     throw new Exception(); ?>
 <?php
-$oModul = MLModul::gi();
+$oModul = MLModule::gi();
 $oModulHelper = MLFormHelper::getModulInstance();
 //    $oShop=  MLShop::gi();
 $aRequest = $this->getRequest('hitmeisterProperties');
-$sPreparedTs = isset($aRequest['preparedts']) ? $aRequest['preparedts'] : date('Y-m-d H:i:s');
 $iShipping = isset($aRequest['shipping']) ? $aRequest['shipping'] : $oModul->getConfig('internationalshipping');
 $sCondition = isset($aRequest['conditiontype']) ? $aRequest['conditiontype'] : $oModul->getConfig('itemcondition');
 $sNote = isset($aRequest['conditionnote']) ? $aRequest['conditionnote'] : '';
 ?>
 <div class="clear"></div>
-<input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('hitmeisterProperties[preparedts]'); ?>" value="<?php echo $sPreparedTs; ?>"/>
 <table class="hitmeister_properties hitmeister_properties2">
     <thead>
     <tr>
@@ -48,7 +46,7 @@ $sNote = isset($aRequest['conditionnote']) ? $aRequest['conditionnote'] : '';
                 </select>
                 &nbsp;<?php echo $this->__('ML_LABEL_MARKETPLACE_SHIPPING_TIME')?>:
                 <select name="<?php echo MLHttp::gi()->parseFormFieldName('hitmeisterProperties[HandlingTime]') ?>">
-                    <?php $iHandlingTime = MLModul::gi()->getConfig('leadtimetoship') ?>
+                    <?php $iHandlingTime = MLModule::gi()->getConfig('leadtimetoship') ?>
                     <option>—</option>
                     <?php for($i=0;$i<100;$i++){?>
                         <option <?php echo($iHandlingTime == $i?'selected="selected" ':'') ?>value="<?php echo $i ?>"><?php echo $i?></option>

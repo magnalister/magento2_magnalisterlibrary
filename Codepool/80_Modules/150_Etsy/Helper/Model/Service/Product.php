@@ -74,11 +74,17 @@ class ML_Etsy_Helper_Model_Service_Product {
                     'Language',
                     'Currency',
                     'ShippingProfile',
+                    'ReturnPolicy',
+                    'ProductionPartner',
+                    'GpsrManufacturer',
+                    'GpsrResponsiblePerson',
+                    'ProcessingProfile',
                     'Primarycategory',
                     'Description',
                     'Title',
                     'ProductId',
                     'CategoryAttributes',
+                    'CategoryOptionalAttributes',
                     'MasterTitle',
                     'MasterDescription',
                 ) as $sField) {
@@ -218,7 +224,57 @@ class ML_Etsy_Helper_Model_Service_Product {
     }
 
     protected function getShippingProfile() {
-        return $this->oPrepare->get('ShippingProfile');
+        $value = $this->oPrepare->get('ShippingProfile');
+        if (empty($value)) {
+            $value = MLModule::gi()->getConfig('shippingprofile');
+        }
+        return $value;
+    }
+
+    protected function getReturnPolicy() {
+        $value = $this->oPrepare->get('ReturnPolicy');
+        if (empty($value)) {
+            $value = MLModule::gi()->getConfig('returnpolicy');
+        }
+        return $value;
+    }
+
+    /**
+     * Etsy needs a production partner when "who made it" is "someone_else".
+     * The API only sends it to Etsy in that case.
+     * No fallback to the configuration: it is a prepare default and already
+     * preselected in the prepare form, so an empty value means "no partner".
+     *
+     * @return array|string list of production_partner_ids (a single id from older preparations)
+     */
+    protected function getProductionPartner() {
+        return $this->oPrepare->get('ProductionPartner');
+    }
+
+    /**
+     * GPSR manufacturer: empty (nothing is sent), "seller" or the id of an
+     * economic operator of the Etsy shop. An empty prepare value falls back to
+     * the configuration, so products prepared before the field existed follow
+     * the default; "do not submit" is stored as its own value.
+     *
+     * @return string
+     */
+    protected function getGpsrManufacturer() {
+        return MLModule::gi()->resolveGpsrValue($this->oPrepare->get('GpsrManufacturer'), 'gpsrmanufacturer');
+    }
+
+    /**
+     * GPSR EU responsible person: empty, "seller" or an economic operator id.
+     * Same fallback as the manufacturer.
+     *
+     * @return string
+     */
+    protected function getGpsrResponsiblePerson() {
+        return MLModule::gi()->resolveGpsrValue($this->oPrepare->get('GpsrResponsiblePerson'), 'gpsrresponsibleperson');
+    }
+
+    protected function getProcessingProfile() {
+        return $this->oPrepare->get('ProcessingProfile');
     }
 
     protected function getVerified() {
@@ -270,22 +326,52 @@ class ML_Etsy_Helper_Model_Service_Product {
     }
 
     protected function getCategoryAttributes() {
+        return $this->getCategoryAttributesByType('CategoryVariationAttribute');
+    }
+
+    protected function getCategoryOptionalAttributes() {
+        return $this->getCategoryAttributesByType('CategoryOptionalAttribute');
+    }
+
+    /**
+     * We divide attributes by type using the data from shop variation column
+     *
+     * @param string $attributeType This can have the values CategoryOptionalAttribute, CategoryVariationAttribute
+     * @return array
+     *
+     */
+    protected function getCategoryAttributesByType($attributeType) {
+        $result = array();
+        $attributes = array();
+        foreach ($this->oPrepare->get('ShopVariation') as $key => $aCategoryAttribute) {
+            if ($attributeType === 'CategoryOptionalAttribute' && strpos($key, 'Extra_') === 0) {
+                $attributes[str_replace('Extra_', '', $key)] = $aCategoryAttribute;
+            }
+            if ($attributeType === 'CategoryVariationAttribute' && strpos($key, 'Extra_') !== 0) {
+                $attributes[$key] = $aCategoryAttribute;
+            }
+        }
 
         /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
         $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
-
+        if ($attributeType === 'CategoryOptionalAttribute') {
+//            MLMessage::gi()->addDebug($attributeType . ' BANE 000 '.__LINE__.':'.microtime(true), array($attributes));
+        }
         $aCatAttributes = $attributesMatchingService->mergeConvertedMatchingToNameValue(
-            $this->oPrepare->get('ShopVariation'),
+            $attributes,
             $this->oVariant,
             $this->oProduct//If a value is matched only for main variant, this matching will be used for not matched variant in the product as default
         );
-        if (empty($aCatAttributes)) {
-            return array();
-        } else {
-            //        MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($aCatAttributes));
-            return array("property_values" => $aCatAttributes);
+        if (!empty($aCatAttributes)) {
+//          MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($aCatAttributes));
+            if ($attributeType === 'CategoryOptionalAttribute') {
+                $result = array_values($aCatAttributes);
+            } else {
+                $result = array("property_values" => array_values($aCatAttributes));
+            }
         }
-
+        
+        return $result;
     }
 
     /**

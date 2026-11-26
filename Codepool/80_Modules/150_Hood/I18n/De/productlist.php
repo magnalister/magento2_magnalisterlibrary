@@ -41,7 +41,7 @@ MLI18n::gi()->Hood_Productlist_Filter_aPreparedStatus__ERROR='Fehlerhaft vorbere
 
 MLI18n::gi()->Hood_Productlist_Cell_aPreparedType__Chinese='Steigerungsauktion (Chinese)';
 MLI18n::gi()->Hood_Productlist_Cell_aPreparedType__FixedPriceItem='Festpreis';
-MLI18n::gi()->Hood_Productlist_Cell_aPreparedType__StoresFixedPrice='Festpreis (Hood.de Store)';
+MLI18n::gi()->Hood_Productlist_Cell_aPreparedType__StoresFixedPrice='Festpreis (Hood Store)';
 MLI18n::gi()->Hood_Productlist_Header_sPreparedType='Art der Auktion';
 MLI18n::gi()->Hood_Productlist_Prepare_sResetValuesButton = 'Vorbereitung (teilweise) aufheben';
 MLI18n::gi()->Hood_Productlist_Prepare_aResetValues = array(
@@ -50,14 +50,14 @@ MLI18n::gi()->Hood_Productlist_Prepare_aResetValues = array(
         'abort' => 'abbrechen',
     ),
     'checkboxes' => array(
-        'title' => 'Vorbereitung für den Titel aufheben',
-        'subtitle' => 'Vorbereitung für den Untertitel aufheben',
-        'description' => 'Vorbereitung für die Artikelbeschreibung aufheben',
-        'pictures' => 'Vorbereitung der selektierten Bilder aufheben<br />',
-        'unprepare' => 'Vorbereitung komplett aufheben',
+        'title' => ['label'=>'Vorbereitung für den Titel aufheben'],
+        'subtitle' => ['label'=>'Vorbereitung für den Untertitel aufheben'],
+        'description' => ['label'=>'Vorbereitung für die Artikelbeschreibung aufheben'],
+        'pictures' => ['label'=>'Vorbereitung der selektierten Bilder aufheben'],
+        'unprepare' => ['label'=>'Vorbereitung komplett aufheben'],
     )
 );
 MLI18n::gi()->Hood_Productlist_Upload_ShippingFee_Notice_Title = "Information";
-MLI18n::gi()->Hood_Productlist_Upload_ShippingFee_Notice_Content = "Hood.de berechnet je nach Vertrag Gebühren pro Listing oder bei Verwendung von Zusatzfunktionen wie „Untertitel“.
+MLI18n::gi()->Hood_Productlist_Upload_ShippingFee_Notice_Content = "Hood berechnet je nach Vertrag Gebühren pro Listing oder bei Verwendung von Zusatzfunktionen wie „Untertitel“.
 Das &Uuml;bermitteln der Produkte l&ouml;st solche Geb&uuml;hren aus.
-Pr&uuml;fen Sie Ihren Hood.de-Tarif, um ungewollte Geb&uuml;hren zu vermeiden.";
+Pr&uuml;fen Sie Ihren Hood-Tarif, um ungewollte Geb&uuml;hren zu vermeiden.";

@@ -23,7 +23,7 @@ class ML_Otto_Controller_Otto_Prepare extends ML_Tabs_Controller_Widget_Tabs_Fil
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public static function getTabDefault() {

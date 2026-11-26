@@ -19,13 +19,26 @@
 class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abstract {
 
     protected $blCheckVariantQuantity = false;
-    protected $sVariationDimensionForPictures = null;
 
     /**
      * needed to get correct index for variationimages (if value of varition have baseprice added)
      * @var array $aVariationTranslation
      */
     protected $aVariationTranslationBasePrice = array();
+
+    public function __construct() {
+        parent::__construct();
+        // Image resize + remote VerifyAddItems/AddItems/UploadItems calls can run long;
+        // the connector default of 60s and PHP's default max_execution_time were causing
+        // partial failures during prepare-verify and checkin. Match the budget already
+        // used by SyncInventory/ImportCategories/etc.
+        MagnaConnector::gi()->setTimeOutInSeconds(600);
+        @set_time_limit(60 * 10);
+    }
+
+    public function __destruct() {
+        MagnaConnector::gi()->resetTimeOut();
+    }
 
     public function setValidationMode($blValidation) {
         $this->sAction = $blValidation ? 'VerifyAddItems' : 'AddItems';
@@ -34,61 +47,35 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
 
     protected $oCurrentProduct = null;
 
-    protected function addItems() {
-
-        if (count($this->oList->getMasterIds(true)) > 0) {
-            if (empty($this->aData)) {
-                $this->aData = array();
-            }
-            foreach ($this->getProductArray() as $iProductId => $aAddItemData) {
-                $this->hookAddItem($iProductId, $aAddItemData);
-                $this->aData[] = $aAddItemData;
-            }
-            $this->filterAndSplitSubmitData();
-            MLMessage::gi()->addDebug('Product data before check quantity : ', 'Data: '.json_indent(json_encode($this->aData)));
-            if ($this->checkQuantity()) {
-                $aRequest = array(
-                    'ACTION'        => $this->sAction,
-                    'SUBSYSTEM'     => $this->getSubSystem(),
-                    //'MODE' => ($this->blPurge ? 'PURGE' : 'Verify'),
-                    //'MODE' => ($this->blPurge ? 'PURGE' : $this->sAction == 'AddItems' ? 'ADD' : 'Verify'), -> Without Brackets deprecated since php 7.4
-                    'MODE'          => $this->blPurge ? 'PURGE' : ($this->sAction == 'AddItems' ? 'ADD' : 'Verify'),
-                    'MARKETPLACEID' => $this->oModul->getMarketPlaceId(),
-                    'DATA'          => array_values($this->aData), //use array_values() covert indexes to auto index , other indexes can make malform error specialy in Rakuten Additem
-                );
-
-                try {
-                    if (!MLSetting::gi()->get('blDryAddItems')) {
-                        $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
-                        if (isset($aResponse['ERRORS'])) {
-                            foreach ($aResponse['ERRORS'] as $aError) {
-                                if (array_key_exists('ERRORLEVEL', $aError) && !in_array($aError['ERRORLEVEL'], array('NOTICE'))) {
-                                    $sMessage = (isset($aError['SUBSYSTEM']) ? $aError['SUBSYSTEM'].' : ' : '').(isset($aError['ERRORDATA']) && isset($aError['ERRORDATA']['SKU']) ? ' Item SKU ( '.$aError['ERRORDATA']['SKU'].' ) ' : '').$aError['ERRORMESSAGE'];
-                                    MLMessage::gi()->addWarn($sMessage, '', false);
-                                }
-                                MLErrorLog::gi()->addApiError($aError);
+    /**
+     * @param ML_Shop_Model_Product_Abstract $oMaster
+     * @param array $aMasterData
+     * @return array
+     */
+    public function ReplaceProductVariationsImage(ML_Shop_Model_Product_Abstract $oMaster, array $aMasterData)
+    {
+        /* @var $oMaster ML_Shop_Model_Product_Abstract */
+        $aListOfVariant = $this->oList->getVariants($oMaster);
+        // $iVariantCount = count($aListOfVariant);
+        foreach ($aListOfVariant as $oVariant) {
+            /* @var $oVariant ML_Shop_Model_Product_Abstract */
+            if ($this->oList->isSelected($oVariant)) {
+                /** @var mixed $VariationsIndex */
+                foreach ($aMasterData['Variations'] as $VariationsIndex => $VariationsValue) {
+                    foreach ($VariationsValue as $VariationIndex => $VariationValue) {
+                        if ($VariationIndex == 'Images' && $aMasterData['Variations'][$VariationsIndex]['SKU'] == $oVariant->getSku()) {
+                            if ($oVariant->hasOwnImages()) {
+                                $aMasterData['Variations'][$VariationsIndex][$VariationIndex] = $this->_getImageUrl($oVariant->getImages());
+                            } else {
+                                // Variant inherits parent images - remove to avoid duplicates on Hood.de
+                                unset($aMasterData['Variations'][$VariationsIndex][$VariationIndex]);
                             }
                         }
-                        $this->additionalErrorManagement($aResponse);
                     }
-                } catch (MagnaException $oEx) {
-                    $oEx->setCriticalStatus(false);
-                    $this->handleException($oEx);
-                } catch (Exception $oEx) {
-
-                    MLMessage::gi()->addDebug($oEx);
                 }
-                MLMessage::gi()->addDebug('Api Response: addItems', json_indent(json_encode((isset($aResponse) && !empty($aResponse)) ? $aResponse : $aRequest)));
-            }
-            //MLMessage::gi()->addDebug(get_class($this->oList).'2 2 we are here'.microtime());
-
-            $aStatistic = $this->oList->getStatistic();
-
-            if ($aStatistic['iCountPerPage'] != $aStatistic['iCountTotal']) {
-                throw new Exception('list not finished');
             }
         }
-        return $this;
+        return $aMasterData;
     }
 
     protected function handleException($oEx) {
@@ -113,366 +100,11 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             unset($aDefineComplete['variation'], $aDefineComplete['VariationDimensionForPictures'], $aDefineComplete['VariationPictures']);
             // (master and variant) or (variants as master)
 
-            $blConfigUseVariation = MLModul::gi()->getConfig('usevariations') == '1';
+            $blConfigUseVariation = MLModule::gi()->getConfig('usevariations') == '1';
             if (!$blConfigUseVariation) {
-
-                //if variation is disable in configuration
-                foreach ($this->oList->getList() as $oMaster) {
-
-                    /* @var $oMaster ML_Shop_Model_Product_Abstract */
-                    $this->oCurrentProduct = $oMaster;
-                    $oVariant = current($this->oList->getVariants($oMaster));
-                    $aOut[$oMaster->get('id')] = $this->replacePrepareData(
-                        $oPrepareHelper
-                            ->setPrepareList(null)
-                            ->setProduct($oVariant)
-                            ->setMasterProduct($oMaster)
-                            ->getPrepareData($aDefineComplete, 'value')
-                    );
-                    if (!isset($aOut[$oMaster->get('id')]['Weight']['Unit']) || !isset($aOut[$oMaster->get('id')]['Weight']['Value'])) {
-                        unset($aOut[$oMaster->get('id')]['Weight']);
-                    }
-
-                    if ($aOut[$oMaster->get('id')]['ListingType'] === 'StoresFixedPrice') {
-                        $aOut[$oMaster->get('id')]['ListingType'] = 'shopProduct';
-                    }
-                    if ($aOut[$oMaster->get('id')]['ListingType'] === 'FixedPriceItem') {
-                        $aOut[$oMaster->get('id')]['ListingType'] = 'buyItNow';
-                    }
-                    if ($aOut[$oMaster->get('id')]['ListingType'] === 'Chinese') {
-                        $aOut[$oMaster->get('id')]['ListingType'] = 'classic';
-                        $aOut[$oMaster->get('id')]['StartPrice'] = $aOut[$oMaster->get('id')]['Price'];
-                    }
-                    if (isset($aOut[$oMaster->get('id')]['PrimaryCategory']) || isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
-                        $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array($aOut[$oMaster->get('id')]['PrimaryCategory'], $aOut[$oMaster->get('id')]['SecondaryCategory']);
-                        foreach ($aOut[$oMaster->get('id')]['MarketplaceCategories'] as $key => $value) {
-                            if ($value == "") {
-                                unset($aOut[$oMaster->get('id')]['MarketplaceCategories'][$key]);
-                            }
-                        }
-                    } else {
-                        $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array(0);
-                    }
-                    if (isset($aOut[$oMaster->get('id')]['StoreCategory']) || isset($aOut[$oMaster->get('id')]['StoreCategory2']) || isset($aOut[$oMaster->get('id')]['StoreCategory3'])) {
-                        $aOut[$oMaster->get('id')]['StoreCategories'] = array($aOut[$oMaster->get('id')]['StoreCategory'], $aOut[$oMaster->get('id')]['StoreCategory2'], $aOut[$oMaster->get('id')]['StoreCategory3']);
-                        foreach ($aOut[$oMaster->get('id')]['StoreCategories'] as $key => $value) {
-                            if ($value == "") {
-                                unset($aOut[$oMaster->get('id')]['StoreCategories'][$key]);
-                            }
-                        }
-                    } else {
-                        if (isset($aOut[$oMaster->get('id')]['StoreCategories'])) {
-                            unset($aOut[$oMaster->get('id')]['StoreCategories']);
-                        }
-                    }
-                    $aOut[$oMaster->get('id')]['ShippingTime'] = array('Min' => MLModul::gi()->getConfig('shippingtime.min'), 'Max' => MLModul::gi()->getConfig('shippingtime.max'));
-
-                    $aOut[$oMaster->get('id')]['ShippingServices'] = $aOut[$oMaster->get('id')]['ShippingDetails']['ShippingServiceOptions'];
-                    foreach ($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
-                        $aOut[$oMaster->get('id')]['ShippingServices'][] = $aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
-                    }
-                    foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
-
-                        $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingService'];
-                        $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
-                    }
-                    //foreach unset internationalshipping that have empty service value
-                    foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
-                        if ($aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] == "") {
-                            unset($aOut[$oMaster->get('id')]['ShippingServices'][$key]);
-                        }
-                    }
-
-                }
-
+                $aOut = $this->getProductArrayVariantAsSingle($oPrepareHelper, $aDefineComplete, $aOut);
             } else {
-
-                foreach ($this->oList->getList() as $oMaster) {
-
-                    /* @var $oMaster ML_Shop_Model_Product_Abstract */
-                    $this->oCurrentProduct = $oMaster;
-                    $aVariants = array();
-                    $pauction = current($this->oList->getVariants($oMaster));
-
-                    foreach ($this->oList->getVariants($oMaster) as $oVariant) {
-
-                        /* @var $oVariant ML_Shop_Model_Product_Abstract */
-                        if ($this->oList->isSelected($oVariant)) {
-                            $aVariants[] = $oVariant;
-                        }
-                    }
-                    $ListingType = $oPrepareHelper
-                        ->setPrepareList(null)
-                        ->setProduct($pauction)
-                        ->setMasterProduct($oMaster)
-                        ->getPrepareData(array(
-                            'ListingType' => array('optional' => array('active' => true)),
-                        ), 'value');
-
-                    if (count($aVariants) == 1 && current($aVariants)->getVariatonData() == array()) {
-
-                        //master only
-                        $aOut[$oMaster->get('id')] = $this->replacePrepareData(
-                            $oPrepareHelper
-                                ->setPrepareList(null)
-                                ->setProduct($oVariant)
-                                ->setMasterProduct($oMaster)
-                                ->getPrepareData($aDefineComplete, 'value')
-                        );
-
-                        if (!isset($aOut[$oMaster->get('id')]['Weight']['Unit']) || !isset($aOut[$oMaster->get('id')]['Weight']['Value'])) {
-                            unset($aOut[$oMaster->get('id')]['Weight']);
-                        }
-
-                        if ($aOut[$oMaster->get('id')]['ListingType'] == 'StoresFixedPrice') {
-                            $aOut[$oMaster->get('id')]['ListingType'] = 'shopProduct';
-                        }
-                        if ($aOut[$oMaster->get('id')]['ListingType'] == 'FixedPriceItem') {
-                            $aOut[$oMaster->get('id')]['ListingType'] = 'buyItNow';
-                        }
-                        if ($aOut[$oMaster->get('id')]['ListingType'] == 'Chinese') {
-                            $aOut[$oMaster->get('id')]['ListingType'] = 'classic';
-                            $aOut[$oMaster->get('id')]['StartPrice'] = $aOut[$oMaster->get('id')]['Price'];
-                        }
-
-                        //categorise start
-                        if (isset($aOut[$oMaster->get('id')]['PrimaryCategory']) || isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
-                            $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array();
-                            if (isset($aOut[$oMaster->get('id')]['PrimaryCategory'])) {
-                                $aOut[$oMaster->get('id')]['MarketplaceCategories'][] = $aOut[$oMaster->get('id')]['PrimaryCategory'];
-                            }
-                            if (isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
-                                $aOut[$oMaster->get('id')]['MarketplaceCategories'][] = $aOut[$oMaster->get('id')]['SecondaryCategory'];
-                            }
-                            foreach ($aOut[$oMaster->get('id')]['MarketplaceCategories'] as $key => $value) {
-                                if ($value == "") {
-                                    unset($aOut[$oMaster->get('id')]['MarketplaceCategories'][$key]);
-                                }
-                            }
-                        } else {
-                            $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array(0);
-                        }
-                        if (isset($aOut[$oMaster->get('id')]['StoreCategory']) || isset($aOut[$oMaster->get('id')]['StoreCategory2']) || isset($aOut[$oMaster->get('id')]['StoreCategory3'])) {
-                            $aOut[$oMaster->get('id')]['StoreCategories'] = array($aOut[$oMaster->get('id')]['StoreCategory'], $aOut[$oMaster->get('id')]['StoreCategory2'], $aOut[$oMaster->get('id')]['StoreCategory3']);
-                            foreach ($aOut[$oMaster->get('id')]['StoreCategories'] as $key => $value) {
-                                if ($value == "") {
-                                    unset($aOut[$oMaster->get('id')]['StoreCategories'][$key]);
-                                }
-                            }
-                        } else {
-                            if (isset($aOut[$oMaster->get('id')]['StoreCategories'])) {
-                                unset($aOut[$oMaster->get('id')]['StoreCategories']);
-                            }
-                        }
-                        //categorise end
-                        $aOut[$oMaster->get('id')]['ShippingTime'] = array('Min' => MLModul::gi()->getConfig('shippingtime.min'), 'Max' => MLModul::gi()->getConfig('shippingtime.max'));
-
-                        $aOut[$oMaster->get('id')]['ShippingServices'] = $aOut[$oMaster->get('id')]['ShippingDetails']['ShippingServiceOptions'];
-
-                        if (isset($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'])) {
-                            foreach ($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
-                                $aOut[$oMaster->get('id')]['ShippingServices'][] = $aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
-                            }
-                        }
-
-                        foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
-
-                            $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingService'];
-                            $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
-                        }
-                        //foreach unset internationalshipping that have empty service value
-                        foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
-                            if ($aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] == "") {
-                                unset($aOut[$oMaster->get('id')]['ShippingServices'][$key]);
-                            }
-                        }
-
-                        // $aOut[$oMaster->get('id')]['Price'] = array($aOut[$oMaster->get('id')]['Price']);
-                    } elseif ($ListingType['ListingType'] === 'Chinese') {
-                        $this->oCurrentProduct = $oMaster;
-                        /* @var $oMaster ML_Shop_Model_Product_Abstract */
-                        $aListOfVariant = $this->oList->getVariants($oMaster);
-                        $iVariantCount = count($aListOfVariant);
-                        foreach ($aListOfVariant as $oVariant) {
-                            /* @var $oVariant ML_Shop_Model_Product_Abstract */
-                            if ($this->oList->isSelected($oVariant)) {
-                                $oPrepareHelper
-                                    ->setPrepareList(null)
-                                    ->setProduct($oVariant)
-                                    ->setMasterProduct($oMaster);
-                                if ($iVariantCount > 1) {
-                                    $aDefineComplete['Title']['value'] = $oPrepareHelper->replaceTitle(MLModul::gi()->getConfig('template.name'));
-                                }
-                                //
-                                $aPrepareData = $oPrepareHelper->getPrepareData($aDefineComplete, 'value');
-
-                                $aPrepareData['Images'] = $this->variationImageAsSingleProductImage($aPrepareData['Images'], $oVariant);
-
-                                $aOut[$oVariant->get('id')] = $this->replacePrepareData(
-                                    $aPrepareData
-                                );
-                                $aOut[$oVariant->get('id')]['IsSplit'] = 1;
-
-                                if ($aOut[$oVariant->get('id')]['ListingType'] == 'Chinese') {
-                                    $aOut[$oVariant->get('id')]['ListingType'] = 'classic';
-                                }
-                                //categorise start
-                                if (isset($aOut[$oVariant->get('id')]['PrimaryCategory']) || isset($aOut[$oVariant->get('id')]['SecondaryCategory'])) {
-                                    $aOut[$oVariant->get('id')]['MarketplaceCategories'] = array($aOut[$oVariant->get('id')]['PrimaryCategory'], $aOut[$oVariant->get('id')]['SecondaryCategory']);
-                                    foreach ($aOut[$oVariant->get('id')]['MarketplaceCategories'] as $key => $value) {
-                                        if ($value == "") {
-                                            unset($aOut[$oVariant->get('id')]['MarketplaceCategories'][$key]);
-                                        }
-                                    }
-                                } else {
-                                    $aOut[$oVariant->get('id')]['MarketplaceCategories'] = array(0);
-                                }
-                                if (isset($aOut[$oVariant->get('id')]['StoreCategory']) || isset($aOut[$oVariant->get('id')]['StoreCategory2']) || isset($aOut[$oVariant->get('id')]['StoreCategory3'])) {
-                                    $aOut[$oVariant->get('id')]['StoreCategories'] = array($aOut[$oVariant->get('id')]['StoreCategory'], $aOut[$oVariant->get('id')]['StoreCategory2'], $aOut[$oMaster->get('id')]['StoreCategory3']);
-                                    foreach ($aOut[$oVariant->get('id')]['StoreCategories'] as $key => $value) {
-                                        if ($value == "") {
-                                            unset($aOut[$oVariant->get('id')]['StoreCategories'][$key]);
-                                        }
-                                    }
-                                } else {
-                                    if (isset($aOut[$oVariant->get('id')]['StoreCategories'])) {
-                                        unset($aOut[$oVariant->get('id')]['StoreCategories']);
-                                    }
-                                }
-                                //categorise end
-                                $aOut[$oVariant->get('id')]['ShippingTime'] = array('Min' => MLModul::gi()->getConfig('shippingtime.min'), 'Max' => MLModul::gi()->getConfig('shippingtime.max'));
-
-                                $aOut[$oVariant->get('id')]['ShippingServices'] = $aOut[$oVariant->get('id')]['ShippingDetails']['ShippingServiceOptions'];
-
-                                foreach ($aOut[$oVariant->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
-                                    $aOut[$oVariant->get('id')]['ShippingServices'][] = $aOut[$oVariant->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
-                                }
-                                foreach ($aOut[$oVariant->get('id')]['ShippingServices'] as $key => $value) {
-                                    $aOut[$oVariant->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oVariant->get('id')]['ShippingServices'][$key]['ShippingService'];
-                                    $aOut[$oVariant->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oVariant->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
-                                }
-                                //
-                                //foreach unset international shipping that have empty service value
-                                foreach ($aOut[$oVariant->get('id')]['ShippingServices'] as $key => $value) {
-                                    if ($aOut[$oVariant->get('id')]['ShippingServices'][$key]['Service'] == "") {
-                                        unset($aOut[$oVariant->get('id')]['ShippingServices'][$key]);
-                                    }
-                                }
-
-                                // $aOut[$oMaster->get('id')]['Price'] = array($aOut[$oMaster->get('id')]['Price']);
-
-                                $aOut[$oVariant->get('id')]['StartPrice'] = $aOut[$oVariant->get('id')]['Price'];
-                                if (!isset($aOut[$oVariant->get('id')]['Weight']['Unit']) || !isset($aOut[$oVariant->get('id')]['Weight']['Value'])) {
-                                    unset($aOut[$oVariant->get('id')]['Weight']);
-                                }
-
-                                unset($aOut[$oVariant->get('id')]['BasePriceString']);
-                            }
-                        }
-                    } else {
-                        $oFirstVariant = current($aVariants);
-                        $oPrepareList = MLDatabase::factory(MLModul::gi()->getMarketPlaceName().'_prepare')->getList();
-                        $oPrepareList->getQueryObject()->where($oPrepareHelper->getPrepareTableProductsIdField()." = '".$oFirstVariant->get('id')."'");
-                        foreach (array('Title', 'Description', 'ShortDescription', 'Subtitle', 'Manufacturer','ManufacturerPartNumber','StartTime') as $sField) {
-                            $aPrepared = $oPrepareList->get($sField, true);
-                            if (count($aPrepared) > 0 && !in_array(null, $aPrepared, true)) {
-                                $aDefineMasterVariant[$sField] = $aDefineMasterMaster[$sField];
-                                unset($aDefineMasterMaster[$sField]);
-                            }
-                        }
-                        $aMasterData = $oPrepareHelper
-                            ->setPrepareList(null)
-                            ->setProduct($oMaster)
-                            ->setMasterProduct($oMaster)
-                            ->getPrepareData($aDefineMasterMaster, 'value');
-                        //prepared images are stored with variation product id, they could be got from oFirstVariant
-                        $aDefineMasterVariant['Images'] = $aDefineMasterMaster['Images'];
-                        // set first variation data to master
-                        foreach ($oPrepareHelper
-                                     ->setPrepareList(null)
-                                     ->setProduct($oFirstVariant)
-                                     ->setMasterProduct($oMaster)
-                                     ->getPrepareData($aDefineMasterVariant, 'value') as $sKey => $mValue
-                        ) {
-                            $aMasterData[$sKey] = $mValue;
-                        }
-                        $this->manageCategoriesWithVariations($aMasterData);
-
-                        if (!isset($aMasterData['Weight']['Unit']) || !isset($aMasterData['Weight']['Value'])) {
-                            unset($aMasterData['Weight']);
-                        }
-
-                        if ($aMasterData['ListingType'] == 'StoresFixedPrice') {
-                            $aMasterData['ListingType'] = 'shopProduct';
-                        }
-                        if ($aMasterData['ListingType'] == 'FixedPriceItem') {
-                            $aMasterData['ListingType'] = 'buyItNow';
-                        }
-                        if ($aMasterData['ListingType'] == 'Chinese') {
-                            $aMasterData['ListingType'] = 'classic';
-                        }
-
-                        $aMasterData['ShopProductInstance'] = $oMaster;
-                        $aMasterData['Variations'] = array();
-                        $aMasterData['Quantity'] = 0;
-
-                        foreach ($aVariants as $key => $oVariant) {
-                            /* @var $oVariant ML_Shop_Model_Product_Abstract */
-                            $aPreparedVariant = $this->replacePrepareData($oPrepareHelper
-                                ->setPrepareList(null)
-                                ->setProduct($oVariant)
-                                ->setMasterProduct($oMaster)
-                                ->getPrepareData($aDefineVariant, 'value')
-                            );
-
-                            $aPreparedVariant['ShopProductInstance'] = $oVariant;
-
-                            $aPreparedVariant['SortOrder'] = $key;
-                            $aMasterData['Variations'][] = $aPreparedVariant;
-                            foreach ($aMasterData['Variations'] as $key => $value) {
-                                unset($aMasterData['Variations'][$key]['ShopProductInstance']);
-                            }
-
-                            $aMasterData['Quantity'] += (int)$aPreparedVariant['Quantity']; //when Product have several variants , master quantity is sum of all variants quantity
-                        }
-
-                        if (count($aMasterData['Variations']) == 1 && $aMasterData['Variations'][0]['Variation'] == array()) { //is master
-                            $aMasterData = array_merge($aMasterData, $aMasterData['Variations'][0]);
-                            $this->unsetShopRawData($aMasterData);
-                            //unset($aMasterData['variation'], $aMasterData['Variations'], $aMasterData['VariationPictures'], $aMasterData['VariationDimensionForPictures']);
-                        } else {
-                            foreach ($aMasterData['Variations'] as &$aVariation) {
-                                $aVariation = $this->replacePrepareData($aVariation);
-                            }
-                        }
-
-                        foreach ($aMasterData['Variations'] as $key => $value) {
-                            foreach ($aMasterData['Variations'][$key]['Variation'] as $key2 => $value2) {
-
-                                $aMasterData['Variations'][$key]['Variation'][$key2]['Name'] = $aMasterData['Variations'][$key]['Variation'][$key2]['name'];
-                                $aMasterData['Variations'][$key]['Variation'][$key2]['Value'] = $aMasterData['Variations'][$key]['Variation'][$key2]['value'];
-                                unset($aMasterData['Variations'][$key]['Variation'][$key2]['name']);
-                                unset($aMasterData['Variations'][$key]['Variation'][$key2]['value']);
-                            }
-                        }
-
-                        //fix EAN for speacial situation that the master product don't fill EAN value and the we give the first value ean of first variant to fill the masterproduct ean
-                        if (isset($aMasterData['EAN']) && $aMasterData['EAN'] == "") {
-                            foreach ($aMasterData['Variations'] as $key => $value) {
-                                if (isset($aMasterData['Variations'][$key]['EAN']) && $aMasterData['Variations'][$key]['EAN'] != "") {
-                                    $aMasterData['EAN'] = $aMasterData['Variations'][$key]['EAN'];
-                                    break;
-                                }
-                            }
-                        }
-
-                        $aMasterData = $this->replacePrepareData($aMasterData);
-                        $this->manageShippingWithVariations($aMasterData);
-
-                        unset($aMasterData['BasePriceString']);
-                        $aOut[$oMaster->get('id')] = $aMasterData;
-                    }
-                }
+                $aOut = $this->getProductArrayVariationActive($oPrepareHelper, $aDefineComplete, $aOut, $aDefineMasterMaster, $aDefineMasterVariant, $aDefineVariant);
             }
         } catch (Exception $oEx) {
 
@@ -483,8 +115,12 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     }
 
     protected function manageCategoriesWithVariations(&$aMasterData) {
-        if (isset($aMasterData['PrimaryCategory']) || isset($aMasterData['SecondaryCategory'])) {
-            $aMasterData['MarketplaceCategories'] = array($aMasterData['PrimaryCategory'], $aMasterData['SecondaryCategory']);
+        if (isset($aMasterData['PrimaryCategory'])) {
+            $aMasterData['MarketplaceCategories'] = array($aMasterData['PrimaryCategory']);
+            if (isset($aMasterData['SecondaryCategory'])) {
+                $aMasterData['MarketplaceCategories'][] = $aMasterData['SecondaryCategory'];
+            }
+
             foreach ($aMasterData['MarketplaceCategories'] as $key => $value) {
                 if ($value == "") {
                     unset($aMasterData['MarketplaceCategories'][$key]);
@@ -494,7 +130,11 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             $aMasterData['MarketplaceCategories'] = array(0);
         }
         if (isset($aMasterData['StoreCategory']) || isset($aMasterData['StoreCategory2']) || isset($aMasterData['StoreCategory3'])) {
-            $aMasterData['StoreCategories'] = array($aMasterData['StoreCategory'], $aMasterData['StoreCategory2'], $aMasterData['StoreCategory3']);
+            $aMasterData['StoreCategories'] = array(
+                isset($aMasterData['StoreCategory']) ? $aMasterData['StoreCategory'] : '',
+                isset($aMasterData['StoreCategory2']) ? $aMasterData['StoreCategory2'] : '',
+                isset($aMasterData['StoreCategory3']) ? $aMasterData['StoreCategory3'] : ''
+            );
             foreach ($aMasterData['StoreCategories'] as $key => $value) {
                 if ($value == "") {
                     unset($aMasterData['StoreCategories'][$key]);
@@ -508,7 +148,7 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     }
 
     protected function manageShippingWithVariations(&$aMasterData) {
-        $aMasterData['ShippingTime'] = array('Min' => MLModul::gi()->getConfig('shippingtime.min'), 'Max' => MLModul::gi()->getConfig('shippingtime.max'));
+        $aMasterData['ShippingTime'] = array('Min' => MLModule::gi()->getConfig('shippingtime.min'), 'Max' => MLModule::gi()->getConfig('shippingtime.max'));
 
         $aMasterData['ShippingServices'] = $aMasterData['ShippingDetails']['ShippingServiceOptions'];
         if (isset($aMasterData['ShippingDetails']['InternationalShippingServiceOption'])) {
@@ -569,19 +209,28 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     }
 
     protected function _getImageUrl($mValue) {
-        $sSize = MLModul::gi()->getConfig('imagesize');
+        $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize == null ? 500 : (int)$sSize;
         $aOut = array();
         foreach (is_array($mValue) ? $mValue : array($mValue) as $sImage) {
-            if($sImage !== 'false') {
-                try {
-                    $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
-                    $aOut[] = array('URL' => $aImage['url']);
-                } catch (Exception $oEx) { //no image
-                }
+            // Skip the imagemultipleselect placeholder ("false" / boolean false / empty)
+            // and any non-string entry — only real path strings make it to resize.
+            if (!is_string($sImage) || $sImage === '' || $sImage === 'false') {
+                continue;
+            }
+            try {
+                $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
+                $aOut[] = array('URL' => $aImage['url']);
+            } catch (Exception $oEx) {
+                MLLog::gi()->add('hood_image_errors', [
+                    'Message' => 'Image processing failed',
+                    'Image' => $sImage,
+                    'Error' => $oEx->getMessage(),
+                    'Code' => $oEx->getCode(),
+                ]);
             }
         }
-        return is_array($mValue) ? $aOut : current($aOut);
+        return is_array($mValue) ? $aOut : (empty($aOut) ? null : current($aOut));
     }
 
     protected function replaceMpn($mValue, $aData) {
@@ -589,29 +238,18 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
     }
 
     protected function replaceImages($mValue, $aData) {
-        /* if ($this->sAction == 'VerifyAddItems') {
-          if (is_array($mValue)) {
-          foreach ($mValue as &$sLink) {
-          $sLink = 'http://example.com/test.png';
-          }
-          return $mValue;
-          } else {
-          return 'http://example.com/test.png';
-          }
-          } else { */
         return $this->_getImageUrl($mValue);
-        /* } */
     }
 
     protected function variationImageAsSingleProductImage($aPreparedImages, $oVariant) {
-        $aVariatioImages = array();
+        $aVariationImages = array();
         $aImages = $oVariant->getImages();
         foreach ($aImages as $sImage) {
             if (in_array($sImage, $aPreparedImages)) {
-                $aVariatioImages[] = $sImage;
+                $aVariationImages[] = $sImage;
             }
         }
-        return $aVariatioImages;
+        return $aVariationImages;
     }
 
     protected function replaceQuantity($mValue, $aData) {
@@ -645,7 +283,7 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                 }
             }
         }
-        if (!isset($mValue['InternationalShippingServiceOption']) || empty($mValue['InternationalShippingServiceOption'])) {
+        if (empty($mValue['InternationalShippingServiceOption'])) {
             unset($mValue['InternationalShippingServiceOption']);
             unset($mValue['InternationalPromotionalShippingDiscount']);
             unset($mValue['InternationalShippingDiscountProfileID']);
@@ -685,6 +323,245 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         $oPrepareHelper = MLHelper::gi('Model_Table_Hood_PrepareData');
         return $oPrepareHelper->basePriceReplace($mValue, $aData, $iMaxChars);
     }
+    protected function shouldSendShopData() {
+        return true;
+    }
+
+    protected function getProductArrayVariantAsSingle(ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, array $aDefineComplete, array $aOut) {
+//if variation is disable in configuration
+        foreach ($this->oList->getList() as $oMaster) {
+
+            /* @var $oMaster ML_Shop_Model_Product_Abstract */
+            $this->oCurrentProduct = $oMaster;
+            $oVariant = current($this->oList->getVariants($oMaster));
+            $aOut[$oMaster->get('id')] = $this->replacePrepareData(
+                $oPrepareHelper
+                    ->setPrepareList(null)
+                    ->setProduct($oVariant)
+                    ->setMasterProduct($oMaster)
+                    ->getPrepareData($aDefineComplete, 'value')
+            );
+            if (!isset($aOut[$oMaster->get('id')]['Weight']['Unit']) || !isset($aOut[$oMaster->get('id')]['Weight']['Value'])) {
+                unset($aOut[$oMaster->get('id')]['Weight']);
+            }
+
+            if ($aOut[$oMaster->get('id')]['ListingType'] === 'StoresFixedPrice') {
+                $aOut[$oMaster->get('id')]['ListingType'] = 'shopProduct';
+            }
+            if ($aOut[$oMaster->get('id')]['ListingType'] === 'FixedPriceItem') {
+                $aOut[$oMaster->get('id')]['ListingType'] = 'buyItNow';
+            }
+            if ($aOut[$oMaster->get('id')]['ListingType'] === 'Chinese') {
+                $aOut[$oMaster->get('id')]['ListingType'] = 'classic';
+                $aOut[$oMaster->get('id')]['StartPrice'] = $aOut[$oMaster->get('id')]['Price'];
+            }
+            if (isset($aOut[$oMaster->get('id')]['PrimaryCategory']) || isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
+                $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array(
+                    $aOut[$oMaster->get('id')]['PrimaryCategory'], $aOut[$oMaster->get('id')]['SecondaryCategory']
+                );
+                foreach ($aOut[$oMaster->get('id')]['MarketplaceCategories'] as $key => $value) {
+                    if ($value == "") {
+                        unset($aOut[$oMaster->get('id')]['MarketplaceCategories'][$key]);
+                    }
+                }
+            } else {
+                $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array(0);
+            }
+            if (isset($aOut[$oMaster->get('id')]['StoreCategory']) || isset($aOut[$oMaster->get('id')]['StoreCategory2']) || isset($aOut[$oMaster->get('id')]['StoreCategory3'])) {
+                $iMasterId = $oMaster->get('id');
+                $aOut[$iMasterId]['StoreCategories'] = array(
+                    isset($aOut[$iMasterId]['StoreCategory']) ? $aOut[$iMasterId]['StoreCategory'] : '',
+                    isset($aOut[$iMasterId]['StoreCategory2']) ? $aOut[$iMasterId]['StoreCategory2'] : '',
+                    isset($aOut[$iMasterId]['StoreCategory3']) ? $aOut[$iMasterId]['StoreCategory3'] : ''
+                );
+                foreach ($aOut[$oMaster->get('id')]['StoreCategories'] as $key => $value) {
+                    if ($value == "") {
+                        unset($aOut[$oMaster->get('id')]['StoreCategories'][$key]);
+                    }
+                }
+            } else {
+                if (isset($aOut[$oMaster->get('id')]['StoreCategories'])) {
+                    unset($aOut[$oMaster->get('id')]['StoreCategories']);
+                }
+            }
+            $aOut[$oMaster->get('id')]['ShippingTime'] = array(
+                'Min' => MLModule::gi()->getConfig('shippingtime.min'),
+                'Max' => MLModule::gi()->getConfig('shippingtime.max')
+            );
+
+            $aOut[$oMaster->get('id')]['ShippingServices'] = $aOut[$oMaster->get('id')]['ShippingDetails']['ShippingServiceOptions'];
+            foreach ($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
+                $aOut[$oMaster->get('id')]['ShippingServices'][] = $aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
+            }
+            foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
+
+                $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingService'];
+                $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
+            }
+            //foreach unset internationalshipping that have empty service value
+            foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
+                if ($aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] == "") {
+                    unset($aOut[$oMaster->get('id')]['ShippingServices'][$key]);
+                }
+            }
+
+        }
+        return $aOut;
+    }
+
+    protected function getProductArrayVariationActive(ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, array $aDefineComplete, array $aOut, array $aDefineMasterMaster, array $aDefineMasterVariant, array $aDefineVariant) {
+        foreach ($this->oList->getList() as $oMaster) {
+
+            /* @var $oMaster ML_Shop_Model_Product_Abstract */
+            $this->oCurrentProduct = $oMaster;
+            $aVariants = array();
+
+            foreach ($this->oList->getVariants($oMaster) as $oVariant) {
+
+                /* @var $oVariant ML_Shop_Model_Product_Abstract */
+                if ($this->oList->isSelected($oVariant)) {
+                    $aVariants[] = $oVariant;
+                }
+            }
+            $aFirstVariation = current($aVariants);
+            $ListingType = $oPrepareHelper
+                ->setPrepareList(null)
+                ->setProduct($aFirstVariation)
+                ->setMasterProduct($oMaster)
+                ->getPrepareData(array(
+                    'ListingType' => array('optional' => array('active' => true)),
+                ), 'value');
+
+            if (count($aVariants) == 1 && current($aVariants)->getVariatonData() == array()) {
+
+                //master only
+                $aOut = $this->getProductArraySingleProduct($oMaster, $oPrepareHelper, $oVariant, $aDefineComplete, $aOut);
+
+                // $aOut[$oMaster->get('id')]['Price'] = array($aOut[$oMaster->get('id')]['Price']);
+            } elseif ($ListingType['ListingType'] === 'Chinese') {
+                $aOut = $this->getProductArrayChinese($oMaster, $oVariant, $oPrepareHelper, $aDefineComplete, $aOut);
+            } else {
+                $aOut = $this->getProductArrayVariationProduct($aVariants, $aDefineMasterVariant, $oPrepareHelper, $oMaster, $aDefineMasterMaster, $aDefineVariant, $aOut);
+            }
+        }
+        return $aOut;
+    }
+
+    protected function getProductArrayChinese(ML_Shop_Model_Product_Abstract $oMaster, $oVariant, ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, array $aDefineComplete, array $aOut) {
+        $this->oCurrentProduct = $oMaster;
+        /* @var $oMaster ML_Shop_Model_Product_Abstract */
+        $aListOfVariant = $this->oList->getVariants($oMaster);
+        $iVariantCount = count($aListOfVariant);
+        foreach ($aListOfVariant as $oVariant) {
+            /* @var $oVariant ML_Shop_Model_Product_Abstract */
+            if ($this->oList->isSelected($oVariant)) {
+                $oPrepareHelper
+                    ->setPrepareList(null)
+                    ->setProduct($oVariant)
+                    ->setMasterProduct($oMaster);
+                if ($iVariantCount > 1) {
+                    $aDefineComplete['Title']['value'] = $oPrepareHelper->replaceTitle(MLModule::gi()->getConfig('template.name'));
+                }
+                //
+                $aPrepareData = $oPrepareHelper->getPrepareData($aDefineComplete, 'value');
+
+                $aPrepareData['Images'] = $this->variationImageAsSingleProductImage($aPrepareData['Images'], $oVariant);
+
+                $aOut[$oVariant->get('id')] = $this->replacePrepareData(
+                    $aPrepareData
+                );
+                $aOut[$oVariant->get('id')]['IsSplit'] = 1;
+
+                if ($aOut[$oVariant->get('id')]['ListingType'] == 'Chinese') {
+                    $aOut[$oVariant->get('id')]['ListingType'] = 'classic';
+                }
+                //categorise start
+                if (isset($aOut[$oVariant->get('id')]['PrimaryCategory']) || isset($aOut[$oVariant->get('id')]['SecondaryCategory'])) {
+                    $aOut[$oVariant->get('id')]['MarketplaceCategories'] = array(
+                        $aOut[$oVariant->get('id')]['PrimaryCategory'],
+                        $aOut[$oVariant->get('id')]['SecondaryCategory']
+                    );
+                    foreach ($aOut[$oVariant->get('id')]['MarketplaceCategories'] as $key => $value) {
+                        if ($value == "") {
+                            unset($aOut[$oVariant->get('id')]['MarketplaceCategories'][$key]);
+                        }
+                    }
+                } else {
+                    $aOut[$oVariant->get('id')]['MarketplaceCategories'] = array(0);
+                }
+                if (isset($aOut[$oVariant->get('id')]['StoreCategory']) || isset($aOut[$oVariant->get('id')]['StoreCategory2']) || isset($aOut[$oVariant->get('id')]['StoreCategory3'])) {
+                    $iVariantId = $oVariant->get('id');
+                    $aOut[$iVariantId]['StoreCategories'] = array(
+                        isset($aOut[$iVariantId]['StoreCategory']) ? $aOut[$iVariantId]['StoreCategory'] : '',
+                        isset($aOut[$iVariantId]['StoreCategory2']) ? $aOut[$iVariantId]['StoreCategory2'] : '',
+                        isset($aOut[$iVariantId]['StoreCategory3']) ? $aOut[$iVariantId]['StoreCategory3'] : ''
+                    );
+                    foreach ($aOut[$oVariant->get('id')]['StoreCategories'] as $key => $value) {
+                        if ($value == "") {
+                            unset($aOut[$oVariant->get('id')]['StoreCategories'][$key]);
+                        }
+                    }
+                } else {
+                    if (isset($aOut[$oVariant->get('id')]['StoreCategories'])) {
+                        unset($aOut[$oVariant->get('id')]['StoreCategories']);
+                    }
+                }
+                //categorise end
+                $aOut[$oVariant->get('id')]['ShippingTime'] = array(
+                    'Min' => MLModule::gi()->getConfig('shippingtime.min'),
+                    'Max' => MLModule::gi()->getConfig('shippingtime.max')
+                );
+
+                $aOut[$oVariant->get('id')]['ShippingServices'] = $aOut[$oVariant->get('id')]['ShippingDetails']['ShippingServiceOptions'];
+
+                foreach ($aOut[$oVariant->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
+                    $aOut[$oVariant->get('id')]['ShippingServices'][] = $aOut[$oVariant->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
+                }
+                foreach ($aOut[$oVariant->get('id')]['ShippingServices'] as $key => $value) {
+                    $aOut[$oVariant->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oVariant->get('id')]['ShippingServices'][$key]['ShippingService'];
+                    $aOut[$oVariant->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oVariant->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
+                }
+                //
+                //foreach unset international shipping that have empty service value
+                foreach ($aOut[$oVariant->get('id')]['ShippingServices'] as $key => $value) {
+                    if ($aOut[$oVariant->get('id')]['ShippingServices'][$key]['Service'] == "") {
+                        unset($aOut[$oVariant->get('id')]['ShippingServices'][$key]);
+                    }
+                }
+
+                // $aOut[$oMaster->get('id')]['Price'] = array($aOut[$oMaster->get('id')]['Price']);
+
+                $aOut[$oVariant->get('id')]['StartPrice'] = $aOut[$oVariant->get('id')]['Price'];
+                if (!isset($aOut[$oVariant->get('id')]['Weight']['Unit']) || !isset($aOut[$oVariant->get('id')]['Weight']['Value'])) {
+                    unset($aOut[$oVariant->get('id')]['Weight']);
+                }
+
+                unset($aOut[$oVariant->get('id')]['BasePriceString']);
+            }
+        }
+        return $aOut;
+    }
+
+    protected function getFieldDefineMasterPreparedData() {
+        $aRetrun = array(
+            'Title',
+            'Manufacturer',
+            'ManufacturerPartNumber',
+            'ShortDescription',
+            'Description',
+            'Images',
+            'Subtitle',
+            'StartTime',
+        );
+        return $aRetrun;
+    }
+
+
+    protected function getFieldDefiedMasterShouldFromPrepare() {
+        return array(
+            'MarketplaceAttributes'=>array('optional' => array('active' => true)),
+        );
+    }
 
     protected function getFieldDefineMasterMaster() {
         $aRetrun = array(
@@ -703,6 +580,7 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             'Weight'                 => array('optional' => array('active' => true)),
             'NoIdentifierFlag'       => array('optional' => array('active' => true)),
             'EAN'                    => array('optional' => array('active' => true)),
+            'MarketplaceAttributes'=>array('optional' => array('active' => true)),
         );
         return $aRetrun;
     }
@@ -744,13 +622,221 @@ class ML_Hood_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             'Quantity'  => array('optional' => array('active' => true)),
             'EAN'       => array('optional' => array('active' => true)),
             'Variation' => array('optional' => array('active' => true)),
+            'Images' => array('optional' => array('active' => true)),//adding images field for sending the image related to each specific variation
         );
 
         return $aRetrun;
     }
 
-    protected function shouldSendShopData() {
-        return true;
+    protected function getProductArrayManageListingType(array $aMasterData, $startPrice = null) {
+        if ($aMasterData['ListingType'] == 'StoresFixedPrice') {
+            $aMasterData['ListingType'] = 'shopProduct';
+        }
+        if ($aMasterData['ListingType'] == 'FixedPriceItem') {
+            $aMasterData['ListingType'] = 'buyItNow';
+        }
+        if ($aMasterData['ListingType'] == 'Chinese') {
+            $aMasterData['ListingType'] = 'classic';
+            if($startPrice !== null) {
+                $aMasterData['StartPrice'] = $startPrice;
+            }
+
+        }
+        return $aMasterData;
     }
+    protected function getProductArrayVariationDataIndexCorrection(array $aMasterData) {
+        foreach ($aMasterData['Variations'] as $key => $value) {
+            foreach ($aMasterData['Variations'][$key]['Variation'] as $key2 => $value2) {
+
+                $aMasterData['Variations'][$key]['Variation'][$key2]['Name'] = $aMasterData['Variations'][$key]['Variation'][$key2]['name'];
+                $aMasterData['Variations'][$key]['Variation'][$key2]['Value'] = $aMasterData['Variations'][$key]['Variation'][$key2]['value'];
+                unset($aMasterData['Variations'][$key]['Variation'][$key2]['name']);
+                unset($aMasterData['Variations'][$key]['Variation'][$key2]['value']);
+            }
+        }
+        return $aMasterData;
+    }
+
+    protected function getProductArrayManageMasterEAN(array $aMasterData) {
+        if (isset($aMasterData['EAN']) && $aMasterData['EAN'] == "") {
+            foreach ($aMasterData['Variations'] as $key => $value) {
+                if (isset($aMasterData['Variations'][$key]['EAN']) && $aMasterData['Variations'][$key]['EAN'] != "") {
+                    $aMasterData['EAN'] = $aMasterData['Variations'][$key]['EAN'];
+                    break;
+                }
+            }
+        }
+        return $aMasterData;
+    }
+
+    protected function getProductArrayManageVariationAndQuantity(array $aVariants, ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, ML_Shop_Model_Product_Abstract $oMaster, array $aDefineVariant, array $aMasterData) {
+        foreach ($aVariants as $key => $oVariant) {
+            /* @var $oVariant ML_Shop_Model_Product_Abstract */
+            $aPreparedVariant = $this->replacePrepareData($oPrepareHelper
+                ->setPrepareList(null)
+                ->setProduct($oVariant)
+                ->setMasterProduct($oMaster)
+                ->getPrepareData($aDefineVariant, 'value')
+            );
+
+            $aPreparedVariant['ShopProductInstance'] = $oVariant;
+
+            $aPreparedVariant['SortOrder'] = $key;
+            $aMasterData['Variations'][] = $aPreparedVariant;
+            foreach ($aMasterData['Variations'] as $key => $value) {
+                unset($aMasterData['Variations'][$key]['ShopProductInstance']);
+            }
+
+            $aMasterData['Quantity'] += (int)$aPreparedVariant['Quantity']; //when Product have several variants , master quantity is sum of all variants quantity
+        }
+        return $aMasterData;
+    }
+
+    protected function getProductArraySingleProduct(ML_Shop_Model_Product_Abstract $oMaster, ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, ML_Shop_Model_Product_Abstract $oVariant, array $aDefineComplete, array $aOut) {
+        $aOut[$oMaster->get('id')] = $this->replacePrepareData(
+            $oPrepareHelper
+                ->setPrepareList(null)
+                ->setProduct($oVariant)
+                ->setMasterProduct($oMaster)
+                ->getPrepareData($aDefineComplete, 'value')
+        );
+
+        if (!isset($aOut[$oMaster->get('id')]['Weight']['Unit']) || !isset($aOut[$oMaster->get('id')]['Weight']['Value'])) {
+            unset($aOut[$oMaster->get('id')]['Weight']);
+        }
+
+        $aOut[$oMaster->get('id')] = $this->getProductArrayManageListingType($aOut[$oMaster->get('id')], $aOut[$oMaster->get('id')]['Price']);
+
+        //categorise start
+        if (isset($aOut[$oMaster->get('id')]['PrimaryCategory']) || isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
+            $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array();
+            if (isset($aOut[$oMaster->get('id')]['PrimaryCategory'])) {
+                $aOut[$oMaster->get('id')]['MarketplaceCategories'][] = $aOut[$oMaster->get('id')]['PrimaryCategory'];
+            }
+            if (isset($aOut[$oMaster->get('id')]['SecondaryCategory'])) {
+                $aOut[$oMaster->get('id')]['MarketplaceCategories'][] = $aOut[$oMaster->get('id')]['SecondaryCategory'];
+            }
+            foreach ($aOut[$oMaster->get('id')]['MarketplaceCategories'] as $key => $value) {
+                if ($value == "") {
+                    unset($aOut[$oMaster->get('id')]['MarketplaceCategories'][$key]);
+                }
+            }
+        } else {
+            $aOut[$oMaster->get('id')]['MarketplaceCategories'] = array(0);
+        }
+        if (isset($aOut[$oMaster->get('id')]['StoreCategory']) || isset($aOut[$oMaster->get('id')]['StoreCategory2']) || isset($aOut[$oMaster->get('id')]['StoreCategory3'])) {
+            $iMasterId = $oMaster->get('id');
+            $aOut[$iMasterId]['StoreCategories'] = array(
+                isset($aOut[$iMasterId]['StoreCategory']) ? $aOut[$iMasterId]['StoreCategory'] : '',
+                isset($aOut[$iMasterId]['StoreCategory2']) ? $aOut[$iMasterId]['StoreCategory2'] : '',
+                isset($aOut[$iMasterId]['StoreCategory3']) ? $aOut[$iMasterId]['StoreCategory3'] : ''
+            );
+            foreach ($aOut[$oMaster->get('id')]['StoreCategories'] as $key => $value) {
+                if ($value == "") {
+                    unset($aOut[$oMaster->get('id')]['StoreCategories'][$key]);
+                }
+            }
+        } else {
+            if (isset($aOut[$oMaster->get('id')]['StoreCategories'])) {
+                unset($aOut[$oMaster->get('id')]['StoreCategories']);
+            }
+        }
+        //categorise end
+        $aOut[$oMaster->get('id')]['ShippingTime'] = array(
+            'Min' => MLModule::gi()->getConfig('shippingtime.min'),
+            'Max' => MLModule::gi()->getConfig('shippingtime.max')
+        );
+
+        $aOut[$oMaster->get('id')]['ShippingServices'] = $aOut[$oMaster->get('id')]['ShippingDetails']['ShippingServiceOptions'];
+
+        if (isset($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'])) {
+            foreach ($aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'] as $key => $value) {
+                $aOut[$oMaster->get('id')]['ShippingServices'][] = $aOut[$oMaster->get('id')]['ShippingDetails']['InternationalShippingServiceOption'][$key];
+            }
+        }
+
+        foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
+
+            $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingService'];
+            $aOut[$oMaster->get('id')]['ShippingServices'][$key]['Cost'] = $aOut[$oMaster->get('id')]['ShippingServices'][$key]['ShippingServiceCost'];
+        }
+        //foreach unset internationalshipping that have empty service value
+        foreach ($aOut[$oMaster->get('id')]['ShippingServices'] as $key => $value) {
+            if ($aOut[$oMaster->get('id')]['ShippingServices'][$key]['Service'] == "") {
+                unset($aOut[$oMaster->get('id')]['ShippingServices'][$key]);
+            }
+        }
+        return $aOut;
+    }
+
+    protected function getProductArrayVariationProduct(array $aVariants, array $aDefineMasterVariant, ML_Hood_Helper_Model_Table_Hood_PrepareData $oPrepareHelper, ML_Shop_Model_Product_Abstract $oMaster, array $aDefineMasterMaster, array $aDefineVariant, array $aOut) {
+        $oFirstVariant = current($aVariants);
+        $onlyPreparedData = $oPrepareHelper
+            ->setPrepareList(null)
+            ->setProduct($oFirstVariant)
+            ->getOnlyPreparedDate($this->getFieldDefineMasterPreparedData());
+        $aMasterData = $oPrepareHelper
+            ->setPrepareList(null)
+            ->setProduct($oMaster)
+            ->setMasterProduct($oMaster)
+            ->getPrepareData($aDefineMasterMaster, 'value');
+        foreach ($onlyPreparedData as $sKey => $mValue) {
+            if ($mValue !== null) {
+                $aMasterData[$sKey] = $mValue;
+            }
+        }
+        //prepared data are stored with variation product id, they could be got from oFirstVariant
+        $aDefineMasterVariant += $this->getFieldDefiedMasterShouldFromPrepare();
+        // set first variation data to master
+        $aMasterPreparedData = $oPrepareHelper
+            ->setPrepareList(null)
+            ->setProduct($oFirstVariant)
+            ->setMasterProduct($oMaster)
+            ->getPrepareData($aDefineMasterVariant, 'value');
+        foreach ($aMasterPreparedData as $sKey => $mValue) {
+            if ($mValue !== null) {
+                $aMasterData[$sKey] = $mValue;
+            }
+        }
+        $this->manageCategoriesWithVariations($aMasterData);
+
+        if (!isset($aMasterData['Weight']['Unit']) || !isset($aMasterData['Weight']['Value'])) {
+            unset($aMasterData['Weight']);
+        }
+
+        $aMasterData = $this->getProductArrayManageListingType($aMasterData);
+
+        $aMasterData['ShopProductInstance'] = $oMaster;
+        $aMasterData['Variations'] = array();
+        $aMasterData['Quantity'] = 0;
+
+        $aMasterData = $this->getProductArrayManageVariationAndQuantity($aVariants, $oPrepareHelper, $oMaster, $aDefineVariant, $aMasterData);
+
+        if (count($aMasterData['Variations']) == 1 && $aMasterData['Variations'][0]['Variation'] == array()) { //is master
+            $aMasterData = array_merge($aMasterData, $aMasterData['Variations'][0]);
+            $this->unsetShopRawData($aMasterData);
+            //unset($aMasterData['variation'], $aMasterData['Variations'], $aMasterData['VariationPictures'], $aMasterData['VariationDimensionForPictures']);
+        } else {
+            foreach ($aMasterData['Variations'] as &$aVariation) {
+                $aVariation = $this->replacePrepareData($aVariation);
+            }
+        }
+        //this function replace variation images data with respective pictures
+        $aMasterData = $this->ReplaceProductVariationsImage($oMaster, $aMasterData);
+
+        $aMasterData = $this->getProductArrayVariationDataIndexCorrection($aMasterData);
+
+        //fix EAN for a special situation that the master product doesn't fill EAN-value we give the first value ean of first variant to fill the masterproduct ean
+        $aMasterData = $this->getProductArrayManageMasterEAN($aMasterData);
+
+        $aMasterData = $this->replacePrepareData($aMasterData);
+        $this->manageShippingWithVariations($aMasterData);
+
+        unset($aMasterData['BasePriceString']);
+        $aOut[$oMaster->get('id')] = $aMasterData;
+        return $aOut;
+    }
+
+
 
 }

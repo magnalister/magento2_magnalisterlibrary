@@ -10,7 +10,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -68,7 +68,7 @@
 }
 
 .magnalisterForm .mlCollapse span {
-    background: url("../images/collapse_arrow.png") no-repeat scroll 0 0px
+    background: url("../images/collapse_arrow.png") no-repeat scroll 0 0
     transparent;
     height: 22px;
     width: 25px;
@@ -78,15 +78,6 @@
 
 .magnalisterForm table.tableHeadCarrierMatching th {
     border-right: 1px solid #dadada;
-}
-
-.magnalisterForm
-div.ml-duplicatematchingoption
-div.duplicate
-> div
-> span
-button.mlbtn.fullfont {
-    margin-top: 26px;
 }
 
 .magnalisterForm .borderCollapseInitial {
@@ -103,4 +94,50 @@ button.mlbtn.fullfont {
 
 .ml-transparentBackground {
     background-color: transparent !important;
+}
+/* Flexible layout for parent container and its children */
+
+.magnalisterForm .ml-form-subfields-main-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 20px;
+    margin-bottom: 15px;
+    flex: 1;
+}
+.magnalisterForm .ml-subfield-field-container {
+    display: flex;
+    flex-wrap: nowrap;
+    flex: 0 0 auto !important;
+    min-width: fit-content;
+    align-items: center;
+    padding-bottom: 10px;
+}
+
+.magnalisterForm .ml-subfield-field-container span {
+    display: flex;
+    align-items: center;
+}
+
+.magnalisterForm .ml-subfield-field-container > span:last-child {
+    flex: 1;
+}
+
+.magnalisterForm .ml-subfield-field-container label {
+    margin-right: 5px;
+    white-space: nowrap;
+    width: min-content;
+}
+@media (max-width: 768px) {
+    .magnalisterForm .ml-subfield-field-container label {
+        white-space: nowrap;
+        width: 100%;
+    }
+}
+
+.ml-field-flex-align-center {
+    display: flex;
+    align-items: center;
+    gap: 3px;
 }

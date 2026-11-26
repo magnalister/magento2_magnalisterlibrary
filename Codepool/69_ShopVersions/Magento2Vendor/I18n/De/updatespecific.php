@@ -1,0 +1,2 @@
+<?php
+MLI18n::gi()->ML_Magento2Vendor_MESSAGE_BEFORE_UPDATE_TEXT = 'Führen Sie den folgenden Composer-Befehl aus, um das magnalister-Erweiterungspaket auf die neueste Version zu aktualisieren:<br/><br/>Schritt 1:<br/><b>composer require redgecko/magnalister --with-all-dependencies</b><br/><br/>Schritt 2:<br/><b>bin/magento magnalister:afterupdate</b>';

@@ -55,6 +55,18 @@ class ML_Database_Model_Db_Mysqli extends ML_Database_Model_Db_Abstract {
                 $this->access['sock'] = $this->access['host'];
                 $this->access['host'] = '';
             }
+            // check if the socket really exists
+            if (!file_exists($this->access['sock'])) {
+                // if not, fallback to tcp/ip and remove the socket information, sometimes we still have a hostname
+                $socket = $this->access['sock'];
+                $this->access['type'] = 'tcpip';
+                $this->access['sock'] = null;
+
+                // if we also don't have a hostname, throw an exception
+                if (!$this->access['host']) {
+                    throw new Exception('No valid MySQL configuration found, the socket does not exist: '.$socket);
+                }
+            }
         } elseif (!isset($this->access['port'])) {
             $this->access['type'] = 'tcpip';
             $mport = array();
@@ -75,19 +87,104 @@ class ML_Database_Model_Db_Mysqli extends ML_Database_Model_Db_Abstract {
         $this->access['host'] = str_replace(':'.$this->access['port'], '', $this->access['host']);//if the port is added to host it will remove it
     }
 
+    /**
+     * How long (in seconds) the result of one connection probe stays valid.
+     * Matches the interval ML_ShopwareCloud_Model_Db_Mysqli used before it was folded in here.
+     */
+    const CONNECTION_PROBE_INTERVAL = 1.0;
+
+    /** @var float microtime of the last real probe, 0.0 = never probed for this handle */
+    protected $fLastConnectionProbe = 0.0;
+
+    /** @var bool result of the last real probe */
+    protected $blLastConnectionProbe = false;
+
+    /**
+     * Tell whether $this->oInstance is still a usable connection.
+     *
+     * isConnected() is called on practically every database operation, so the probe is
+     * throttled: a real probe runs at most once per CONNECTION_PROBE_INTERVAL and the
+     * result is reused in between. Without that throttle a query-heavy page performs one
+     * network round trip per call, which on a large product list is hundreds of thousands
+     * of them (OTRS 615886: 486,198 on a single page).
+     *
+     * @return bool
+     */
     public function isConnected() {
+        if (!is_object($this->oInstance)) {
+            return false;
+        }
         try {
-            // there seems to be no other way than to surpress the error message
-            // in order to detect that the connection has been closed,
-            // which is a shame.
-            //*/
-            return is_object($this->oInstance) && @$this->oInstance->ping();
-
-
+            $fNow = microtime(true);
+            if (
+                   $this->fLastConnectionProbe > 0.0
+                && ($fNow - $this->fLastConnectionProbe) < self::CONNECTION_PROBE_INTERVAL
+            ) {
+                return $this->blLastConnectionProbe;
+            }
+            $this->fLastConnectionProbe = $fNow;
+            $this->blLastConnectionProbe = $this->probeConnection();
+            return $this->blLastConnectionProbe;
         } catch (Exception $e) {
             MLMessage::gi()->addError($e);
             return false;
         }
+    }
+
+    /**
+     * One real liveness probe. Must talk to the server: the connection can be closed from
+     * the server side (wait_timeout, a KILL, a restart) and no client-side property
+     * reflects that until I/O is attempted.
+     *
+     * PHP 8.4 deprecates mysqli::ping(), because 8.2 removed the reconnect feature that
+     * gave it a purpose. Calling it there raises an E_DEPRECATED per call; Symfony's error
+     * handler builds a backtrace for every deprecation and Shopware's prod Monolog buffers
+     * everything below error level in a fingers_crossed handler declared without
+     * buffer_size, i.e. unbounded, which never flushes because no error-level record
+     * arrives. On OTRS 615886 that consumed 4 GB in about 13 seconds, with nothing written
+     * to var/log/prod-*.log. Note the old @ suppressed only the DISPLAY of the
+     * deprecation, not the deprecation itself, so the handler still paid for each one.
+     *
+     * mysqli::stat() is used instead. It performs a round trip (COM_STATISTICS) without
+     * executing a statement, so unlike a query such as "DO 1" it leaves insert_id intact,
+     * and it reports a dropped connection by returning false rather than throwing.
+     * Measured against a connection killed by the server on PHP 8.2 and 8.4:
+     *
+     *   probe     open    server-killed   keeps insert_id
+     *   ping()    true    throws          yes
+     *   DO 1      true    throws          NO (0)
+     *   stat()    true    false           yes
+     *
+     * @return bool
+     */
+    protected function probeConnection() {
+        try {
+            if (PHP_VERSION_ID < 80400) {
+                // there seems to be no other way than to surpress the error message
+                // in order to detect that the connection has been closed,
+                // which is a shame.
+                return (bool)@$this->oInstance->ping();
+            }
+            return @$this->oInstance->stat() !== false;
+        } catch (Exception $e) {
+            return false;
+        } catch (Error $e) {
+            // PHP 8 throws on a handle that is already closed, and @ does not suppress a
+            // throw. The Error class does not exist on PHP 5.6, but this clause can only
+            // ever match on PHP 7+, so it stays safe on the supported floor.
+            return false;
+        }
+    }
+
+    /**
+     * Discard the throttled probe result, so the next isConnected() really asks the server.
+     * Called whenever the handle is replaced.
+     *
+     * @return void
+     */
+    protected function resetConnectionProbe() {
+        $this->fLastConnectionProbe = 0.0;
+        $this->blLastConnectionProbe = false;
     }
 
     protected $counterman = 0;
@@ -95,6 +192,9 @@ class ML_Database_Model_Db_Mysqli extends ML_Database_Model_Db_Abstract {
     public function connect() {
         ob_start();
 
+        // a new handle must not inherit the previous handle's probe result: connect()
+        // itself calls isConnected() below to decide whether the connection succeeded.
+        $this->resetConnectionProbe();
         $this->oInstance = mysqli_init();
         $client_flags = 0;
 
@@ -162,7 +262,7 @@ class ML_Database_Model_Db_Mysqli extends ML_Database_Model_Db_Abstract {
             if ( //in some case , we should put port at the end of host
                    (strpos($this->access['host'], ':'.$this->access['port']) === false)
                 && $this->access['port'] != ''
-                && ($this->access['socket'] == '' || strpos($this->access['host'], ':'.$this->access['socket']) !== false)
+                && ($this->access['sock'] == '' || strpos($this->access['host'], ':'.$this->access['sock']) !== false)
             ) {
                 $this->access['host'] .= ':'.$this->access['port'];
                 return $this->connect();
@@ -179,7 +279,14 @@ class ML_Database_Model_Db_Mysqli extends ML_Database_Model_Db_Abstract {
     public function close() {
 
         if ($this->isConnected()) {
-            return $this->oInstance->close();
+            $blClosed = $this->oInstance->close();
+            // Drop the throttled probe result and the handle itself. isConnected() has
+            // just cached a "true" for this handle, and without clearing it the next calls
+            // within CONNECTION_PROBE_INTERVAL would report the closed connection as alive
+            // and let query()/escape()/getServerInfo() dereference it, which throws.
+            $this->resetConnectionProbe();
+            $this->oInstance = null;
+            return $blClosed;
         }
         return false;
     }

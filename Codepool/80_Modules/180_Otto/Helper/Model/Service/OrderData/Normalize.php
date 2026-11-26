@@ -35,7 +35,7 @@ class ML_Otto_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
     protected function normalizeOrder() {
         parent::normalizeOrder();
 
-        $this->aOrder['Order']['Status'] = MLModul::gi()->getConfig('orderstatus.open');
+        $this->aOrder['Order']['Status'] = MLModule::gi()->getConfig('orderstatus.open');
 
         foreach ($this->aOrder['Totals'] as $aTotal) {
                 $this->aOrder['Order']['Payed'] = true;
@@ -45,12 +45,12 @@ class ML_Otto_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
     }
 
     protected function ottoFindCustomerIdent ($sBuyer, $sDefault) {
-        if (MLModul::gi()->getConfig('customersync')) {
+        if (MLModule::gi()->getConfig('customersync')) {
             $sResult = MLDatabase::getDbInstance()->fetchOne("
                 SELECT orderdata
                 FROM magnalister_orders
                 WHERE orderdata like  '%\"BuyerId\":\"".$sBuyer."\"%'
-                AND platform = '".  MLModul::gi()->getMarketPlaceName()."'
+                AND platform = '".  MLModule::gi()->getMarketPlaceName()."'
                 ORDER BY inserttime desc
                 LIMIT 1
             ");
@@ -69,9 +69,23 @@ class ML_Otto_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
         parent::normalizeMpSpecific();
 
         $this->aOrder['MPSpecific']['InternalComment'] =
-            sprintf(MLI18n::gi()->get('ML_GENERIC_AUTOMATIC_ORDER_MP_SHORT'), MLModul::gi()->getMarketPlaceName(false) )."\n".
-            MLModul::gi()->getMarketPlaceName(false).' '.MLI18n::gi()->get('ML_LABEL_ORDER_ID').': '.$this->aOrder['MPSpecific']['OttoOrderNumber']."\n\n"
+            sprintf(MLI18n::gi()->get('ML_GENERIC_AUTOMATIC_ORDER_MP_SHORT'), MLModule::gi()->getMarketPlaceName(false) )."\n".
+            MLModule::gi()->getMarketPlaceName(false).' '.MLI18n::gi()->get('ML_LABEL_ORDER_ID').': '. $this->aOrder['MPSpecific']['OttoOrderNumber']."\n\n"
             .$this->aOrder['Order']['Comments']
         ;
+    }
+
+    protected function getShippingCode($aTotal) {
+        $sShippingMethod = MLModule::gi()->getConfig('orderimport.shippingmethod');
+        if (!empty($sShippingMethod)) {
+            if ('textfield' == $sShippingMethod) {
+                $sShipping = MLModule::gi()->getConfig('orderimport.shippingmethod.name');
+                return $sShipping == '' ? MLModule::gi()->getMarketPlaceName() : $sShipping;
+            }
+
+            return $sShippingMethod;
+        }
+
+        return MLModule::gi()->getMarketPlaceName();
     }
 }

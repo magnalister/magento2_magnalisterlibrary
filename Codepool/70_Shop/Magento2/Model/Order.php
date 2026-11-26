@@ -21,6 +21,12 @@ MLFilesystem::gi()->loadClass('Shop_Model_Order_Abstract');
 class ML_Magento2_Model_Order extends ML_Shop_Model_Order_Abstract {
 
     /**
+     * Shop wide, does not change per order -- see isKnownShopShippingModuleValue()
+     * @var array|null
+     */
+    private static $aShopShippingModuleValues = null;
+
+    /**
      *
      * @return Magento\Sales\Model\Order
      * @throws Exception
@@ -100,14 +106,107 @@ class ML_Magento2_Model_Order extends ML_Shop_Model_Order_Abstract {
 
     }
 
+    /**
+     * Returns the carrier id of this order in the same id-space as
+     * ML_Magento2_Model_ConfigForm_Shop::getShopShippingModuleValues() (keyed by Magento carrier code,
+     * see Magento\Shipping\Model\Config\Source\Allmethods::toOptionArray()).
+     *
+     * Resolution order (OTRS #613788):
+     *   1. carrier_code of the last tracking number of the newest shipment that has one (shipment
+     *      specific!) -- the only place where the actual carrier of THIS shipment is known, e.g. ShipperHQ
+     *      writes 'shqtracker1' with title 'DPD'. The checkout shipping method may be a generic rate
+     *      ('tablerate_tablerate') that says nothing about who actually carried the parcel.
+     *   2. carrier part of the order's checkout shipping method (e.g. 'tablerate' out of
+     *      'tablerate_tablerate') -- fallback for orders flagged as shipped without any track,
+     *      and for tracks whose carrier the merchant never mapped (see
+     *      isKnownShopShippingModuleValue()).
+     */
     public function getShopOrderCarrierOrShippingMethodId() {
         try {
+            // 1) shipment specific carrier code
+            $sTrackCarrierCode = null;
+            $oTrack = $this->getLastShipmentTrack();
+            if ($oTrack !== null) {
+                $sCarrierCode = $oTrack->getData('carrier_code');
+                // 'custom' is Magento's placeholder for a free text track, it identifies no carrier
+                if (!empty($sCarrierCode) && $sCarrierCode !== 'custom') {
+                    $sTrackCarrierCode = $sCarrierCode;
+                }
+            }
+            if ($sTrackCarrierCode !== null && $this->isKnownShopShippingModuleValue($sTrackCarrierCode)) {
+                return $sTrackCarrierCode;
+            }
+
+            // 2) fallback: carrier of the checkout shipping method
             $oOrder = $this->getShopOrderObject();
-            $sCarrierCode = $oOrder->getShipmentsCollection()->getLastItem()->getTracksCollection()->getLastItem()->getCarrierCode();
-            return empty($sCarrierCode) ? null : $sCarrierCode;
+            $sShippingMethod = $oOrder->getShippingMethod();
+            if (empty($sShippingMethod)) {
+                return $sTrackCarrierCode;
+            }
+            $aParts = explode('_', $sShippingMethod, 2);
+            if ($sTrackCarrierCode !== null && !$this->isKnownShopShippingModuleValue($aParts[0])) {
+                // neither of both can be matched -- then the shipment specific one is the more truthful
+                return $sTrackCarrierCode;
+            }
+            return $aParts[0];
         } catch (Exception $oEx) {
             return null;
         }
+    }
+
+    /**
+     * The carrier/shipmethod matching (SyncOrderStatus/Abstract.php::getCarrier()) can only find a
+     * mapping for values that exist in getShopShippingModuleValues() -- that is the very list the
+     * merchant picked the mapping from -- and it has no fallback of its own: an unmatched value is
+     * logged as '#carrier-code# is not matched correctly!' and no carrier is submitted at all.
+     *
+     * A track may well carry a carrier the merchant never mapped, because Magento fills the track
+     * carrier dropdown from isTrackingAvailable() while the config list comes from
+     * getAllowedMethods(). Such a value must not shadow the checkout shipping method (OTRS #612619,
+     * the METRO use case of a1272df8b), so it is checked before it is preferred.
+     *
+     * @param string $sValue
+     * @return bool
+     */
+    private function isKnownShopShippingModuleValue($sValue) {
+        if (self::$aShopShippingModuleValues === null) {
+            try {
+                self::$aShopShippingModuleValues = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
+            } catch (Exception $oEx) {
+                self::$aShopShippingModuleValues = array();
+            }
+        }
+        if (empty(self::$aShopShippingModuleValues)) {// cannot tell, do not discard anything
+            return true;
+        }
+        return array_key_exists($sValue, self::$aShopShippingModuleValues);
+    }
+
+    /**
+     * Returns the last tracking number of the NEWEST shipment that has one, or null. Partial
+     * shipments are common, and the newest one may well be the untracked one -- taking only the
+     * last shipment into account would then discard the tracking information of an older one.
+     * Note: Magento collections return an EMPTY MODEL (not null) from getLastItem(),
+     * therefore getId() has to be checked as well.
+     *
+     * @return Magento\Sales\Model\Order\Shipment\Track|null
+     */
+    private function getLastShipmentTrack() {
+        try {
+            $aShipments = $this->getShopOrderObject()->getShipmentsCollection()->getItems();
+            foreach (array_reverse($aShipments) as $oShip) {
+                if ($oShip === null || !$oShip->getId()) {
+                    continue;
+                }
+                $oTrack = $oShip->getTracksCollection()->getLastItem();
+                if ($oTrack !== null && $oTrack->getId()) {
+                    return $oTrack;
+                }
+            }
+        } catch (Exception $oEx) {
+            return null;
+        }
+        return null;
     }
 
     public function getShippingDateTime() {
@@ -148,10 +247,9 @@ class ML_Magento2_Model_Order extends ML_Shop_Model_Order_Abstract {
     }
 
     public function getShippingTrackingCode() {
-        $oOrder = $this->getShopOrderObject();
-        $oShip = $oOrder->getShipmentsCollection()->getLastItem();
-        $oTrack = $oShip->getTracksCollection()->getLastItem();
-        return $oTrack->getNumber() !== null ? $oTrack->getNumber() : '';
+        // same track the carrier is resolved from, so both belong to the same shipment
+        $oTrack = $this->getLastShipmentTrack();
+        return $oTrack !== null && $oTrack->getNumber() !== null ? $oTrack->getNumber() : '';
     }
 
     public function getShopOrderLastChangedDate() {
@@ -212,7 +310,7 @@ class ML_Magento2_Model_Order extends ML_Shop_Model_Order_Abstract {
     }
 
     public function getShopOrderTotalTax() {
-        $this->getShopOrderObject()->getTaxAmount();
+        return $this->getShopOrderObject()->getTaxAmount();
     }
 
     public function getShopOrderInvoice($sType) {

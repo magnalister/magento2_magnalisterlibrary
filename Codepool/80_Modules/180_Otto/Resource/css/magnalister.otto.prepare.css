@@ -27,6 +27,18 @@ table.attributesTable tr.borderTopNone>* {
     border-top: none !important;
 }
 
+/*
+ * Safety net against row misalignment in the attribute matching tables: if a
+ * select in the input column is (for whatever reason) not converted to a
+ * select2 container, the taller native <select> must not push the button/info
+ * cells down. Top-aligning the cells keeps the "-"/"(bereits gematcht)" buttons
+ * on the same baseline as the required-attributes section.
+ */
+table.attributesTable td.input,
+table.attributesTable td.info {
+    vertical-align: top;
+}
+
 .refresh-btn {
     background-image: url('../images/icons/buttonbox.png');
     background-position: -65px 6px;

@@ -40,8 +40,8 @@ class ML_Hood_Model_ConfigForm_Modul extends ML_Modul_Model_ConfigForm_Modul_Abs
         if (MLHttp::gi()->isAjax()) {
             $aFields = MLRequest::gi()->data('field');
             $sSite = $aFields['site'];
-        } elseif (MLModul::gi()->getConfig('site') != null) {
-            $sSite = MLModul::gi()->getConfig('site');
+        } elseif (MLModule::gi()->getConfig('site') != null) {
+            $sSite = MLModule::gi()->getConfig('site');
         } else {
             $sSite = '';
         }
@@ -74,20 +74,20 @@ class ML_Hood_Model_ConfigForm_Modul extends ML_Modul_Model_ConfigForm_Modul_Abs
     public function getListingFixedDurations() {
         $sRequest = 'FixedPriceItem';
 
-        if (MLModul::gi()->hasStore()) {
+        if (MLModule::gi()->hasStore()) {
             $sRequest = 'StoresFixedPrice';
         }
 
-        return MLModul::gi()->getListingDurations($sRequest);
+        return MLModule::gi()->getListingDurations($sRequest);
     }
 
 
     public function getListingChineseDurations() {
-        return MLModul::gi()->getListingDurations('Chinese');
+        return MLModule::gi()->getListingDurations('Chinese');
     }
 
     public function getCarrier() {
-        $aData = MLModul::gi()->getCarrier();
+        $aData = MLModule::gi()->getCarrier();
         return array_merge(array('--' => MLI18n::gi()->ML_OPTION_EMPTY), $aData);//in hood carrier is optional (checked Hood API 2.0.1)
     }
 }

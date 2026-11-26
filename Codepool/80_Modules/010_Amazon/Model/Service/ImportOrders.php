@@ -17,7 +17,7 @@
  */
 
 class ML_Amazon_Model_Service_ImportOrders extends ML_Modul_Model_Service_ImportOrders_Abstract {
-    private $sBlackListedMailPrefix = 'blacklisted-';
+    protected $sBlackListedMailPrefix = 'blacklisted-';
 
     public function canDoOrder(ML_Shop_Model_Order_Abstract $oOrder, &$aOrder) {
         if ($oOrder->get('orders_id') === null) {//only new orders

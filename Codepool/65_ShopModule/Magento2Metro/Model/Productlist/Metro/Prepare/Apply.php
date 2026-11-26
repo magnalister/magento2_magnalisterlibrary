@@ -26,8 +26,10 @@ class ML_Magento2Metro_Model_ProductList_Metro_Prepare_Apply extends ML_Magento2
             ->limit()
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter')
+            ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

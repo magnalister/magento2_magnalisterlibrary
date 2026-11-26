@@ -43,7 +43,21 @@ class ML_Magento2_Model_Shop extends ML_Shop_Model_Shop_Abstract {
     }
 
     public function initializeDatabase () {
-        MLDatabase::getDbInstance()->query($this->getDbConnection()['initStatements']);
+        // Magento 2.4.8-p5 removes the obsolete 'initStatements' key from the DB
+        // connection config during setup:upgrade (DbInitStatementsCleanup). On PHP 8
+        // an unguarded access raises "Undefined array key", which Magento turns into
+        // an exception and breaks the admin order grid. See ticket #2026071710000157
+        // / TicketID 613277.
+        //
+        // The initStatements query ("SET NAMES utf8;") was also the only place that set
+        // the charset on magnalister's own DB connection, so when the key is absent we
+        // set it explicitly instead (matches Shopify/Prestashop/ZzzzDummy shop models).
+        $aConnection = $this->getDbConnection();
+        if (isset($aConnection['initStatements']) && $aConnection['initStatements'] !== '') {
+            MLDatabase::getDbInstance()->query($aConnection['initStatements']);
+        } else {
+            MLDatabase::getDbInstance()->setCharset('utf8');
+        }
         return $this;
     }
 

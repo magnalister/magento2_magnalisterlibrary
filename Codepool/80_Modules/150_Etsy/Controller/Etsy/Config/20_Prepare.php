@@ -48,4 +48,24 @@ class ML_Etsy_Controller_Etsy_Config_Prepare extends ML_Form_Controller_Widget_F
         }
     }
 
+    public function callAjaxSaveProcessingProfile() {
+        try {
+            MLModule::gi()->saveProcessingProfile();
+            MLCache::gi()->flush();
+            $aField = $this->getField('processingprofile');
+            $aField['type'] = 'select';//type seems missing from getField
+            $sField = $this->includeTypeBuffered($aField);
+            MLMessage::gi()->addSuccess(MLI18n::gi()->ML_LABEL_SAVED_SUCCESSFULLY);
+            MLSetting::gi()->add('aAjaxPlugin', array(
+                'dom' => array(
+                    '#etsy_prepare_apply_form_field_processingprofile' => $sField,
+                ),
+            ));
+        } catch (MagnaException $e) {
+            MLMessage::gi()->addError($e->getMessage());
+        } catch (Exception $e) {
+            MLMessage::gi()->addDebug($e);
+        }
+    }
+
 }

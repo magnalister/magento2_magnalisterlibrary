@@ -32,7 +32,6 @@ class ML_Etsy_Model_Table_Etsy_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'PreparedTS' => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'Verified' => array(
@@ -55,6 +54,21 @@ class ML_Etsy_Model_Table_Etsy_Prepare extends ML_Database_Model_Table_Prepare_A
         ),
         'ShippingProfile' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'New column for Etsy V3 API'
+        ),
+        'ReturnPolicy' => array(
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'Etsy return_policy_id for each prepared product'
+        ),
+        'ProductionPartner' => array(
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'Etsy production_partner_ids (JSON list), only sent when Whomade = someone_else'
+        ),
+        'GpsrManufacturer' => array(
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'GPSR manufacturer: empty = config default, "none", "seller" or an Etsy economic_operator_id'
+        ),
+        'GpsrResponsiblePerson' => array(
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'GPSR EU responsible person: empty = config default, "none", "seller" or an Etsy economic_operator_id'
+        ),
+        'ProcessingProfile' => array(
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => 'New column for Etsy V3 API to define processing time in each variation'
         ),
         'Whomade' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''

@@ -22,6 +22,8 @@ class ML_Hitmeister_Controller_Hitmeister_Prepare_Match_Auto extends ML_Form_Con
 
     protected $aParameters = array('controller');
 
+    protected $iPrepareProductsLimit = 25;
+
     public function construct() {
         parent::construct();
         $this->oPrepareHelper->bIsSinglePrepare = $this->oSelectList->getCountTotal() === '1';
@@ -68,47 +70,45 @@ class ML_Hitmeister_Controller_Hitmeister_Prepare_Match_Auto extends ML_Form_Con
      * @throws MLAbstract_Exception
      */
     protected function insertAutoMatchedProduct() {
-        $itemsPerCall = MLRequest::gi()->get('itemsPerCall');
-
-        if (is_int(MLRequest::gi()->get('total'))) {
+        if (is_numeric(MLRequest::gi()->get('total'))) {
             $total = MLRequest::gi()->get('total');
         } else {
             $total = $this->oSelectList->getCountTotal();
         }
         $stats = array(
-            'success' => MLRequest::gi()->get('success') ?: 0,
-            'almost' => MLRequest::gi()->get('almost') ?: 0,
+            'success' => (int)MLRequest::gi()->get('success') ?: 0,
+            'almost' => (int)MLRequest::gi()->get('almost') ?: 0,
             'offset' => (int)MLRequest::gi()->get('offset') ?: 0,
             'total' => (int)$total,
-            'nosuccess' => MLRequest::gi()->get('nosuccess') ?: 0,
-            '_timer' => microtime(true)
+            'nosuccess' => (int)MLRequest::gi()->get('nosuccess') ?: 0,
+            '_timer' => microtime(true),
+            'itemsPerCall' => $this->iPrepareProductsLimit,
         );
 
-        $chunks = array_chunk($this->oSelectList->getList(), $itemsPerCall);
-
-        foreach ($chunks[0] as $selectedProduct) {
+        // Since the list will be limited by the iPrepareProductsLimit property, we can just iterate over the complete list
+        foreach ($this->oSelectList->getList() as $selectedProduct) {
             $product = $this->oPrepareHelper->getProductInfoById($selectedProduct->pID);
-            $searchResults = $this->oPrepareHelper->searchOnHitmeister($product['EAN'], 'EAN');
 
             $iMatchedArrayKey = null;
-            if (!empty($searchResults)) {
-                foreach ($searchResults as $sKey => $searchResult) {
+            if (!empty($product['Results'])) {
+                foreach ($product['Results'] as $sKey => $searchResult) {
                     if ($searchResult['ean_match'] === true) {
                         $iMatchedArrayKey = $sKey;
                         break;
                     }
                 }
             } else {
-                $searchResults = array();
+                $product['Results'] = array();
             }
 
             if (   $iMatchedArrayKey === null
-                && count($searchResults) != 1
+                && count($product['Results']) != 1
             ) {
-                if (count($searchResults) > 0) {
+                if (count($product['Results']) > 0) {
                     $stats['almost']++;
+                } else {
+                    $stats['nosuccess']++;
                 }
-                $stats['nosuccess']++;
                 MLDatabase::getDbInstance()->delete(TABLE_MAGNA_SELECTION, array(
                     'pID' => $product['Id'],
                     'mpID' => MLModule::gi()->getMarketPlaceId(),
@@ -120,19 +120,18 @@ class ML_Hitmeister_Controller_Hitmeister_Prepare_Match_Auto extends ML_Form_Con
                 $iMatchedArrayKey = 0;
             }
             $oModul = MLModule::gi();
-            $matchedProduct = array(
+            $matchedProduct = array_merge(array(
                 'mpID' => $oModul->getMarketPlaceId(),
                 'products_id' => $product['Id'],
-                'Title' => $searchResults[$iMatchedArrayKey]['title'],
-                'EAN' => reset($searchResults[$iMatchedArrayKey]['eans']),
+                'Title' => $product['Results'][$iMatchedArrayKey]['title'],
+                'EAN' => reset($product['Results'][$iMatchedArrayKey]['eans']),
                 'ItemCondition' => $oModul->getPrepareDefaultConfig('itemcondition'),
                 'HandlingTime' => $oModul->getPrepareDefaultConfig('handlingtime'),
                 'ItemCountry' => $oModul->getPrepareDefaultConfig('itemcountry'),
                 'Comment' => '',
                 'PrepareType' => 'auto',
-                'PreparedTS' => date('Y-m-d H:i:s'),
                 'Verified' => 'OK'
-            );
+            ), MLHelper::gi('PreparedTimestamp')->getData());
 
             MLDatabase::getDbInstance()->insert(TABLE_MAGNA_HITMEISTER_PREPARE, $matchedProduct, true);
 

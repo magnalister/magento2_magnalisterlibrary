@@ -32,6 +32,34 @@ abstract class ML_Productlist_Controller_Widget_ProductList_Abstract extends ML_
      * @var ML_Productlist_Model_ProductList_Abstract
      */
     protected $oList=null;
+
+    /**
+     * Reset fields provided in product list keys are field names in the form
+     * values are column names in the database
+     * IMPORTANT: the translations have to have at the beginning "Productlist_Prepare_aResetValues__checkboxes__"
+     * and have to end with field names
+     *
+     * Example:
+     * @var array
+     */
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+        'reset_attributes' => 'ShopVariation',
+    );
+    /**
+     * Reset filed values set in the prepare table
+     * by default we set the columns to null
+     * in order to override you can add array of
+     * column names and values you want to be set in the prepare table
+     *
+     * Example ShopVariation => array()
+     *
+     * @var array
+     */
+    protected $aPreparationResetFieldsValues = array();
+
     /**
      * @throws Exception list ist not possible
      * @return string
@@ -111,7 +139,8 @@ abstract class ML_Productlist_Controller_Widget_ProductList_Abstract extends ML_
     public function __construct(){
         parent::__construct();
         $oModul = MLModule::gi();
-        if ($oModul->getConfig('currency') !== null && (boolean)$oModul->getConfig('exchangerate_update')) {
+        // PHP 8.5: the (boolean) cast is deprecated, (bool) is the same cast and works in all PHP versions
+        if ($oModul->getConfig('currency') !== null && (bool)$oModul->getConfig('exchangerate_update')) {
             try {
                 MLCurrency::gi()->updateCurrencyRate($oModul->getConfig('currency'));
             } catch(Exception $oEx) {}
@@ -119,6 +148,85 @@ abstract class ML_Productlist_Controller_Widget_ProductList_Abstract extends ML_
         MLSetting::gi()->add('productListProfile_'.$this->getIdent(), array('construct' => microtime(true)));
         $this->getProductList();//ML_Filesystem_Exception
         $this->setFilter();
+        $this->resetPreparation();
+    }
+
+    public function getPreparationResetFields(){
+        return $this->aPreparationResetFields;
+    }
+
+    /**
+     * Name of the product selection the reset operates on. Defaults to 'apply', which is the
+     * selection used by the prepare product list of most marketplaces. Marketplaces whose
+     * prepare list uses a different selection (e.g. idealo uses 'match') override this so the
+     * reset targets the products the user actually selected.
+     *
+     * @return string
+     */
+    protected function getResetSelectionName() {
+        return 'apply';
+    }
+
+    /**
+     * Here we reset preparation table data
+     *
+     * @return void
+     */
+    public function resetPreparation()
+    {
+        try {
+            $mExecute = $this->oRequest->get('view');
+            // Undo Preparation
+            $marketplaceName = MLModule::gi()->getMarketPlaceName();
+            if ($mExecute == 'unprepare') {
+                $oModel = MLDatabase::factory($marketplaceName . '_prepare');
+                $oList = MLDatabase::factory('selection')->set('selectionname', $this->getResetSelectionName())->getList();
+                foreach ($oList->get('pid') as $iPid) {
+                    $oModel->init()->set('products_id', $iPid)->delete();
+                }
+            } elseif ( // partly undo preparation (set to null = use always from web shop)
+                is_array($mExecute)
+                && !empty($mExecute)) {
+                foreach ($this->aPreparationResetFields as $inputName => $columnNames) {
+                    if (in_array($inputName, $mExecute)) {
+                        $oModel = MLDatabase::factory($marketplaceName . '_prepare');
+                        $oList = MLDatabase::factory('selection')->set('selectionname', $this->getResetSelectionName())->getList();
+
+                        $aProductIds = $oList->get('pid');
+                        $aProductIdsChunk = array_chunk($aProductIds, 100);
+
+                        $aData = array();
+                        if (in_array($inputName, $mExecute)) {
+                            if (is_array($columnNames)) {
+                                foreach ($columnNames as $columnName) {
+                                    $aData[$columnName] = isset($this->aPreparationResetFieldsValues[$columnName]) ? $this->aPreparationResetFieldsValues[$columnName] : null;
+                                }
+                            } else {
+                                $aData[$columnNames] = isset($this->aPreparationResetFieldsValues[$inputName]) ? $this->aPreparationResetFieldsValues[$inputName] : null;
+                            }
+                        }
+
+                        $sProductIdColumnName = $marketplaceName == 'amazon' ? 'ProductsID' : 'products_id';
+                        foreach ($aProductIdsChunk as $aChunk) {
+                            $sQuery = " AND ".$sProductIdColumnName." IN (";
+                            foreach ($aChunk as $iProductId) {
+                                $sQuery .= "'" . MLDatabase::getDbInstance()->escape($iProductId) . "', ";
+                            }
+                            $sQuery = rtrim($sQuery, ", ");
+                            $sQuery .= ") ";
+                            MLDatabase::getDbInstance()->update(
+                                $oModel->getTableName(),
+                                $aData,
+                                array('mpID' => MLModule::gi()->getMarketPlaceId()),
+                                $sQuery
+                            );
+                        }
+                    }
+                }
+            }
+        } catch (Exception $oEx) {
+            MLMessage::gi()->addDebug($oEx->getMessage());
+        }
     }
 
     /**

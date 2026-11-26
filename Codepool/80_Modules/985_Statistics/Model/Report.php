@@ -58,7 +58,7 @@ class ML_Statistics_Model_Report {
     public function showChart($sType) {
         $this->sChartType = $sType;
        
-        $aPlatformResult = magnaGetInvolvedMarketplaces(); // array('amazon', 'ebay', 'meinpaket');
+        $aPlatformResult = MLHelper::gi('Marketplace')->magnaGetInvolvedMarketplaces(); // array('amazon', 'ebay', 'meinpaket');
 
         if (empty($aPlatformResult)) {
             return '<div style="text-align:center;margin-top: 70px;">'.MLI18n::gi()->ML_LABEL_NO_DATA.'</div>';

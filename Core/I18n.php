@@ -231,7 +231,21 @@ class MLI18n extends MLRegistry_Abstract {
         $this->$data = $aTempData;
         return $this;
     }
-    
+
+    /**
+     * catches exeption
+     * @see MLRegistry::set()
+     * @param string $sName
+     * @param mixed $mValue
+     */
+    public function __set($sName, $mValue) {
+        try {
+            $this->set($sName, $mValue,true);
+        } catch(Exception $oEx) {
+
+        }
+    }
+
     /**
      * alternative for array_replace_recursive in php < 5.3
      * http://stackoverflow.com/questions/2874035/php-array-replace-recursive-alternative
@@ -704,6 +718,14 @@ class MLI18n extends MLRegistry_Abstract {
         return $sCallingPath;
     }
 
+    /**
+     * Retrieves a value based on the provided key and replaces placeholders if specified.
+     * If the setting to show translation keys is enabled, it alters the returned value.
+     *
+     * @param string $sName The key to retrieve the value for.
+     * @param array $aReplace Optional array of placeholders to replace in the value.
+     * @return mixed The retrieved value, modified if necessary based on the configuration.
+     */
     public function get($sName, $aReplace = array()) {
         $value = parent::get($sName, $aReplace);
         if (MLSetting::gi()->blShowTranslationKeys) {

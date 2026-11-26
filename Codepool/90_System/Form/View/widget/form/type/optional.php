@@ -66,7 +66,7 @@ if ($this->valueIsSaved() !== null) {
 } else {
     ?>
     <div class="optional">
-        <div>
+        <div class="ml-field-flex-align-center">
             <select class="optional<?php echo array_key_exists('optional', $aField) && array_key_exists('editable', $aField['optional']) && $aField['optional']['editable'] == true ? ' editable' : ''; ?>"<?php echo is_array($aCheckbox)?' style="display:none"':'' ?> id="<?php echo $aField['id'].'_'.$this->sOptionalIsActivePrefix?>" name="<?php echo  MLHTTP::gi()->parseFormFieldName($this->sOptionalIsActivePrefix.'['. (isset($aField['optional']['name'])?$aField['optional']['name']:$aField['realname']) . ']') ?>">
                 <option value="false"<?php echo !$blActive?' selected="selected"':''?>><?php echo $aField['i18n']['optional']['select']['false'] ?></option>
                 <option value="true"<?php echo $blActive?' selected="selected"':''?>><?php echo $aField['i18n']['optional']['select']['true'] ?></option>

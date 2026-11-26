@@ -44,7 +44,7 @@ if (!class_exists('ML', false))
             <span class="ml-js-ui-dialog-titlebar-additional">
                 <a class="ui-icon ui-corner-all ui-state-focus global-ajax ui-icon-arrowrefresh-wrap ml-js-noBlockUi"
                    id="importCategories" title="<?php echo MLI18n::gi()->get('ML_EBAY_IMPORT_CATEGORIES') ?>"
-                   href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModul::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>">
+                   href="<?php echo MLHttp::gi()->getUrl(array('mpid' => MLModule::gi()->getMarketPlaceId(), 'do' => 'ImportCategories')); ?>">
                     <span class="ui-icon ui-icon-arrowrefresh-1-n">reload</span>
                 </a>
             </span>
@@ -62,7 +62,7 @@ if (!class_exists('ML', false))
     } catch (Exception $oEx) {
         MLSetting::gi()->set('catSelectorJSInit', true);
         ?>
-        <script type="text/javascript">//<![CDATA[
+        <script type="text/javascript">/*<![CDATA[*/
             (function($) {
                 function escapeSelector(s){
                     return s.replace( /(:|\.|\[|\])/g, "\\$1" );
@@ -97,7 +97,7 @@ if (!class_exists('ML', false))
                         });
                         eModal.parents('.ui-dialog').find('.ui-dialog-titlebar').append(eModal.find('.ml-js-ui-dialog-titlebar-additional').addClass('ml-ui-dialog-titlebar-additional'));
                     });
-                    //js for loader needs to be added on the new popup
+                    /* js for loader needs to be added on the new popup */
                     jqml('#importCategories').click(function(){
                         var currentA = jqml(this);
                         currentA.magnalisterRecursiveAjax({
@@ -109,7 +109,7 @@ if (!class_exists('ML', false))
                                 sSuccess    : '<?php echo $this->__s('ML_OTTO_IMPORT_CATEGORIES_SUCCESS',array('\'')) ?>'
                             },
                             onFinalize: function(){
-                                window.location=window.location;//reload without post
+                                window.location=window.location;/* reload without post */
                             },
                             onProgessBarClick:function(data){
                                 console.dir({data:data});
@@ -121,5 +121,5 @@ if (!class_exists('ML', false))
                     });
                 });
             })(jqml);
-        //]]></script>
+        /*]]>*/</script>
 <?php } ?>

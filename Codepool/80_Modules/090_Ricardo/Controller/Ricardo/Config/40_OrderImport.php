@@ -30,4 +30,15 @@ class ML_Ricardo_Controller_Ricardo_Config_OrderImport extends ML_Form_Controlle
         return self::calcConfigTabActive(__class__, false);
     }
     
+    public function getI18nForm() {
+        $aForm = $this->getFormArray('aI18n');
+        $i18nForm = [];
+
+        foreach ($aForm as $item) {
+            $i18nForm = array_merge($i18nForm, $item);
+        }
+
+        return $i18nForm;
+    }
+
 }

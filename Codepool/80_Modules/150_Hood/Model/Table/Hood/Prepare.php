@@ -28,7 +28,6 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'PreparedTS' => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'StartTime' => array(
@@ -91,12 +90,6 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
         ),
         'StoreCategory3' => array(
             'Type' => 'bigint(11)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
-        ),
-        'PrimaryCategoryAttributes' => array(
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
-        ),
-        'SecondaryCategoryAttributes' => array(
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
             'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
@@ -256,7 +249,7 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
             FROM ".$this->sTableName." prepare
             INNER JOIN ".MLDatabase::factory('product')->getTableName()." product on product.id = prepare.products_id
             INNER JOIN ".$oCat->getTableName()." cat on cat.categoryid = ".$sField."
-            WHERE prepare.mpid = ".MLModul::gi()->getMarketPlaceId()."
+            WHERE prepare.mpid = ".MLModule::gi()->getMarketPlaceId()."
             GROUP BY ".$sField."
             ORDER BY count(".$sField.")/count(product.parentid)+count(distinct product.parentid)-1 desc
             LIMIT 10

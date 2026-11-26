@@ -15,8 +15,8 @@
                     $this->includeType($aProfile);
                     $aDiscount=array('name'=>$aField['realname'].'discount');
                     $aDiscount=$this->getField($aDiscount);
+                    $aDiscount['i18n']['valuehint'] = $aDiscount['i18n']['label'];
                     $this->includeType($aDiscount);
-                    echo '&nbsp;'.$aDiscount['i18n']['label']
                 ?>
             </div>
         </div>

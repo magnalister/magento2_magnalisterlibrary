@@ -289,20 +289,29 @@ class ML_Database_Model_Query_Select {
     }
 
     /**
-     * Limit results in query
-     * @param int $iFrom
-     * @param int $iLimit
-     * @return ML_Database_Model_Query_Select
-     * @todo refactor to natural speech
-     * - limit from, count
-     * - limit count
+     * Whether a LIMIT clause has been applied to this query.
+     *
+     * @see https://otrs.magnalister.com ticket #610757 (callers use this to decide
+     *  whether the result set's row count can stand in for an explicit COUNT(*))
+     * @return bool
      */
-    public function limit( $iFrom ,$iLimit=null) {
+    public function hasLimit() {
+        return !empty($this->aLimit['limit']) || !empty($this->aLimit['from']);
+    }
+
+    /**
+     * Sets a limit and offset for the results.
+     *
+     * @param int $offset The offset value to begin from.
+     * @param int|null $limit The number of results to limit to. If null, the offset acts as the limit.
+     * @return $this Returns the current instance for method chaining.
+     */
+    public function limit($offset, $limit = null) {
         $this->aResult = null;
-        $this->iResult=null;
+        $this->iResult = null;
         $this->aLimit = array(
-            'from' => $iLimit===null?'0':$iFrom ,
-            'limit' =>  $iLimit===null?$iFrom:$iLimit ,
+            'from' => $limit === null ? '0' : $offset,
+            'limit' => $limit === null ? $offset : $limit,
         );
         return $this;
     }
@@ -557,6 +566,7 @@ class ML_Database_Model_Query_Select {
     
     /**
      * return array of rows
+     * ignore from, limit and groupby
      * @return array 
      */
     public function getAll() {

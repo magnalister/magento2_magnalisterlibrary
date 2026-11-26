@@ -14,7 +14,16 @@ MLSettingRegistry::gi()->addCss('magnalister.tools.sql.css');
                     <?php foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) { ?>
                         <input type="hidden" name="<?php echo $sName ?>" value="<?php echo $sValue ?>"/>
                     <?php } ?>
-                    <textarea id="magnaSql" name="<?php echo MLHttp::gi()->parseFormFieldName('SQL') ?>"><?php echo((MLRequest::gi()->SQL !== null) ? MLRequest::gi()->get('SQL') : ''); ?></textarea>
+                    <textarea id="magnaSql" name="<?php echo MLHttp::gi()->parseFormFieldName('SQL') ?>"><?php
+                        $sSqlDisplay = '';
+                        if (MLRequest::gi()->data('SQLEncoded') !== null && MLRequest::gi()->data('SQLEncoded') !== '') {
+                            $sSqlDisplay = base64_decode(MLRequest::gi()->data('SQLEncoded'));
+                        } elseif (MLRequest::gi()->SQL !== null) {
+                            $sSqlDisplay = MLRequest::gi()->get('SQL');
+                        }
+                        echo htmlspecialchars($sSqlDisplay, ENT_QUOTES, 'UTF-8');
+                    ?></textarea>
+                    <input type="hidden" id="magnaSqlEncoded" name="<?php echo MLHttp::gi()->parseFormFieldName('SQLEncoded') ?>" value=""/>
                     <input class="button" type="submit" value="CTRL + enter (senden)">
                 </form>
             </td>
@@ -29,7 +38,7 @@ MLSettingRegistry::gi()->addCss('magnalister.tools.sql.css');
             </td>
         </tr>
     </table>
-    <?php if (MLRequest::gi()->SQL!==null) {?>
+    <?php if (MLRequest::gi()->SQL !== null || (MLRequest::gi()->data('SQLEncoded') !== null && MLRequest::gi()->data('SQLEncoded') !== '')) {?>
         <div id="sql_out">
             <?php if($this->getError()=='' && count($this->getResult())>0){ ?>
                 <?php $aData=$this->getResult();?>

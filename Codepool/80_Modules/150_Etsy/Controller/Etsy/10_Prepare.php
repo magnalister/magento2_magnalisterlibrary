@@ -25,7 +25,7 @@ class ML_Etsy_Controller_Etsy_Prepare extends ML_Tabs_Controller_Widget_Tabs_Fil
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public static function getTabDefault() {
@@ -33,6 +33,7 @@ class ML_Etsy_Controller_Etsy_Prepare extends ML_Tabs_Controller_Widget_Tabs_Fil
     }
     
     public function __construct() {
+        MLSetting::gi()->add('aJs', 'etsy.processingProfile.js');
         parent::__construct();
         try {
             $mExecute = $this->oRequest->get('view');

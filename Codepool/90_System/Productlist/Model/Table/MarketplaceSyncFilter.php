@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -46,6 +46,7 @@ class ML_Productlist_Model_Table_MarketplaceSyncFilter extends ML_Database_Model
     );
     protected $aTableKeys = array(
         'MMUniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'MarketplaceId, MagnalisterProductId'),
+        'ProductMarketplace' => array('Non_unique' => '1', 'Column_name' => 'MagnalisterProductId, MarketplaceId'),
     );
 
 

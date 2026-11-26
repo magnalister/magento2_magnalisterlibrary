@@ -59,6 +59,11 @@ class ML_Hitmeister_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         $sDate = (preg_replace('#[ 0:-]#', '', $sDate) === '') ? date('Y-m-d') : $sDate;
         $sDate = date('Y-m-d', strtotime($sDate));
         $sSync = $this->getConfig('stocksync.tomarketplace');
+        // The API has to know whether the price sync is active: Kaufland requires a listing
+        // price > 0 on PATCH /units, so a stock-only sync still has to send a price. Without
+        // this key the API falls back to its own (possibly outdated) inventory value and can
+        // reset a price that was changed on Kaufland in the meantime.
+        $sPriceSync = $this->getConfig('inventorysync.price');
         $sMinimumPrice = $this->getConfig('minimumpriceautomatic');
         return array_merge(
             array(
@@ -66,6 +71,7 @@ class ML_Hitmeister_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                 'import'                  => array('api' => 'Orders.Import', 'value' => ($this->getConfig('import') ? 'true' : 'false')),
                 'preimport.start'         => array('api' => 'Orders.Import.Start', 'value' => $sDate),
                 'stocksync.tomarketplace' => array('api' => 'Callback.SyncInventory', 'value' => isset($sSync) ? $sSync : 'no'),
+                'inventorysync.price' => array('api' => 'Price.Sync', 'value' => isset($sPriceSync) ? $sPriceSync : 'auto'),
                 'minimumpriceautomatic' => array('api' => 'Price.MinimumPriceAutomatic', 'value' => $sMinimumPrice === '0' ? '0' : '1'),
             ), $this->getInvoiceAPIConfigParameter()
         );
@@ -137,4 +143,13 @@ class ML_Hitmeister_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         }
         return $bReturn;
     }
+
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'lang' => 'config_prepare',
+        );
+    }
+
 }

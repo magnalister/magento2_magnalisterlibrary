@@ -23,6 +23,25 @@ class ML_Metro_Controller_Metro_Prepare_Apply_Form extends ML_Form_Controller_Wi
     /** @var ML_Metro_Helper_Model_Table_Metro_PrepareData $oPrepareHelper */
     protected $oPrepareHelper = null;
 
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Metro variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+
+        // Load unified React override for form submission
+        MLSettingRegistry::gi()->addJs(array(
+                'magnalister.react.prepareform.recursive.ajax.js'
+            )
+        );
+    }
+
     public function processingTimeField(&$aField) {
         ML::gi()->instance('helper_model_table_metro_configdata')->processingTimeField($aField);
     }
@@ -42,17 +61,19 @@ class ML_Metro_Controller_Metro_Prepare_Apply_Form extends ML_Form_Controller_Wi
     }
 
     protected function currencyIdField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('currency');
+        $aField['value'] = MLModule::gi()->getConfig('currency');
     }
 
     protected function shippingProfileField(&$aField) {
-        $aDefaultTemplate = MLModul::gi()->getConfig('shippingprofile');
-        $aTemplateName = MLModul::gi()->getConfig('shippingprofile.name');
-        $aTemplateCost = MLModul::gi()->getConfig('shippingprofile.cost');
+        $aDefaultTemplate = MLModule::gi()->getConfig('shippingprofile');
+        $aTemplateName = MLModule::gi()->getConfig('shippingprofile.name');
+        $aTemplateCost = MLModule::gi()->getConfig('shippingprofile.cost');
         $aField['type'] = 'select';
         $aField['autooptional'] = false;
-        foreach ($aDefaultTemplate as $iKey => $sValue) {
-            $aField['values'][] = $aTemplateName[$iKey].' ('.number_format((float)$aTemplateCost[$iKey], 2, '.', '').' Euro)';
+        if (is_array($aDefaultTemplate)) {
+            foreach ($aDefaultTemplate as $iKey => $sValue) {
+                $aField['values'][] = $aTemplateName[$iKey] . ' (' . number_format((float)$aTemplateCost[$iKey], 2, '.', '') . ' Euro)';
+            }
         }
     }
 
@@ -61,8 +82,10 @@ class ML_Metro_Controller_Metro_Prepare_Apply_Form extends ML_Form_Controller_Wi
         $aGroupName = MLModule::gi()->getConfig('shipping.group.name');
         $aField['type']='select';
         $aField['autooptional'] = false;
-        foreach ($aDefaultGroup as $iKey => $sValue) {
-             $aField['values'][]= $aGroupName[$iKey];
+        if (is_array($aDefaultGroup)) {
+            foreach ($aDefaultGroup as $iKey => $sValue) {
+                $aField['values'][]= $aGroupName[$iKey];
+            }
         }       
     }
 

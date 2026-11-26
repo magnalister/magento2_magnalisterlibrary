@@ -16,9 +16,9 @@
  * -----------------------------------------------------------------------------
  */
 
-MLFilesystem::gi()->loadClass('Core_Controller_Abstract');
+MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_ListingAbstract');
 
-abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML_Core_Controller_Abstract {
+abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML_Listings_Controller_Widget_Listings_ListingAbstract {
 
     protected $marketplace = '';
     protected $aSetting = array();
@@ -28,16 +28,24 @@ abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML
     private $numberofitems = 0;
     protected $aData = array();
     protected $iOffset = 0;
+    protected $search = '';
+    /** @var int set in the listing query; declared so PHP 8.2+ does not create them dynamically (OTRS 615886) */
+    protected $pages = 0;
+    /** @var int */
+    protected $currentPage = 1;
     
     public function __construct() {
         parent::__construct();
+        $this->aSetting['itemLimit'] = $this->initItemLimit(50);
         $this->aPostGet = MLRequest::gi()->data();
         $this->marketplace = MLModule::gi()->getMarketPlaceName();
         $aConfig = MLModule::gi()->getConfig();
         $this->aSetting['maxTitleChars'] = 40;
-        $this->aSetting['itemLimit'] = 50;
         $this->aSetting['language'] = $aConfig['lang'];
         $this->sCurrency = $aConfig['currency'];   
+        if (isset($this->aPostGet['tfSearch']) && is_string($this->aPostGet['tfSearch'])) {
+            $this->search = $this->aPostGet['tfSearch'];
+        }
     }
 
     public function initAction(){
@@ -61,6 +69,9 @@ abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML
         $oSelect = MLDatabase::factorySelectClass();
 		$oSelect->from('magnalister_listings_deleted');
         $oSelect->where('mpID = ' . MLModule::gi()->getMarketPlaceId());
+        if ($this->search !== '') {
+            $oSelect->where("productsSku LIKE '%" . MLDatabase::getDbInstance()->escape($this->search) . "%'");
+        }
 		
         $this->numberofitems = (int) $oSelect->getCount();
         $this->pages = ceil($this->numberofitems / $this->aSetting['itemLimit']);
@@ -170,7 +181,7 @@ abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML
     }
     
     protected function isSearchable() {
-        return false;
+        return true;
     }
 
     protected function getCurrentPage() {
@@ -182,7 +193,7 @@ abstract class ML_Listings_Controller_Widget_Listings_DeletedAbstract extends ML
     }
 
     public function getEmptyDataLabel() {
-        return 'ML_GENERIC_NO_DELETED_ITEMS_YET';
+        return $this->search === '' ? 'ML_GENERIC_NO_DELETED_ITEMS_YET' : 'ML_LABEL_NO_SEARCH_RESULTS';
     }
 
 }

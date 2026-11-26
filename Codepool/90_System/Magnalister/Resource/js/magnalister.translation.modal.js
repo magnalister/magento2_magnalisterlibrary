@@ -71,7 +71,7 @@
                     </form>\
                 ';
 
-            initialData = initialData || $.parseJSON(wrapperEl.find('.data').html());
+            initialData = initialData || JSON.parse(wrapperEl.find('.data').html());
 
             function bootstrap() {
                 bootstrapContent();
@@ -100,21 +100,14 @@
 
             function onOpen() {
                 tinyMCE.init({
-                    mode : "exact",
-                    elements: "ml_translation_new_text",
-                    theme: "advanced",
-                    skin : "o2k7",
-                    skin_variant : "silver",
+                    selector : "#ml_translation_new_text",
                     forced_root_block : '',
-                    plugins : "safari,pagebreak,style,layer,table,save,advhr,advimage,advlink,emotions,iespell,inlinepopups,insertdatetime,preview,media,searchreplace,print,contextmenu,paste,directionality,fullscreen,noneditable,visualchars,nonbreaking,xhtmlxtras,template",
-                    theme_advanced_buttons1 : "undo,redo,|,bold,italic,underline,strikethrough,|,justifyleft,justifycenter,justifyright,justifyfull,|,bullist,numlist,outdent,indent,|,link,unlink,|,formatselect,fontselect,fontsizeselect",
-                    theme_advanced_buttons2 : "",
-                    theme_advanced_buttons3 : "",
-                    theme_advanced_toolbar_location : "top",
-                    theme_advanced_toolbar_align : "left",
-                    theme_advanced_statusbar_location : "bottom",
-                    theme_advanced_resizing : true,
-                    theme_advanced_resize_horizontal : false
+                    plugins : "table lists link image code fullscreen preview searchreplace media charmap nonbreaking visualchars directionality",
+                    toolbar : "undo redo | bold italic underline strikethrough | align | bullist numlist outdent indent | link unlink | blocks fontfamily fontsize",
+                    statusbar : true,
+                    resize : "vertical",
+                    promotion : false,
+                    license_key : "gpl"
                 });
             }
 
@@ -188,10 +181,10 @@
                         "ml[unique]" : ((new Date()).getTime())+':'+(Math.random()+'').replace(/^0\.0*/, '')
                     },
                     success: function(response) {
-                        var data = $.parseJSON(response);
+                        var data = JSON.parse(response);
 
                         if (data.success) {
-                            if ($.isFunction(success)) {
+                            if (typeof success === 'function') {
                                 success.call(self, data);
                             }
                             return;
@@ -385,7 +378,7 @@
             var wrapperEl, translationData, modal;
             
             wrapperEl = $(this).attr("data-ml-translate-modal");
-            translationData = $.parseJSON($(wrapperEl).find('.data').html());
+            translationData = JSON.parse($(wrapperEl).find('.data').html());
 
             if (translationData && translationData.translationKeys) {
                 modal = new MultikeyTranslationDialog(wrapperEl, translationData.translationKeys);

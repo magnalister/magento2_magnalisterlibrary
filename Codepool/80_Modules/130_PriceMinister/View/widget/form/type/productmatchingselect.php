@@ -365,7 +365,7 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
                     style="border: none; display: none;">
                     <input type="hidden" disabled="disabled"
                            id="hidden_<?php echo $sSelector . '_marketplace_value_' . $i ?>"
-                           name="<?php echo 'ml[field]' . $sName . '[' . $i . '][Marketplace][Key]' ?>" value="manual">
+                           name="<?php echo 'ml[field]' . $sName . '[' . $i . '][Marketplace][Key]' ?>" value="<?php echo isset($aValue['Marketplace']['Key']) && $aValue['Marketplace']['Key'] != null ? $aValue['Marketplace']['Key'] : 'manual'; ?>" >
                     <input type="text" id="text_for_upload_<?php echo $sSelector . '_marketplace_value_' . $i ?>"
                            style="width:100%;">
                 </td>
@@ -389,12 +389,12 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
                         if ($(this).val() === "freetext") {
                             $('#<?php echo $sSelector . '_button_delete' . $i?>').hide();
                             $('#<?php echo $sSelector . '_button_add' . $i?>').show();
-                            $("td #free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").show();
+                            $("#free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").show();
                             $("#hidden_<?php echo $sSelector . '_marketplace_value_' . $i?>").removeAttr("disabled");
                         } else {
                             $('#<?php echo $sSelector . '_button_delete' . $i?>').show();
                             $('#<?php echo $sSelector . '_button_add' . $i?>').hide();
-                            $("td #free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
+                            $("#free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
                             $("#hidden_<?php echo $sSelector . '_marketplace_value_' . $i?>").attr("disabled", "disabled");
                         }
                     }).trigger("change");
@@ -422,6 +422,10 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
     (function($) {
         var isShopMultiSelect = <?php echo json_encode($isShopMultiSelect); ?>,
             isMPMultiSelect = <?php echo json_encode($isMPMultiSelect); ?>;
+        // Namespace for the delegated change handlers so an AJAX re-render of the
+        // same attribute can remove its previous registration before re-binding
+        // (delegated handlers live on document and would otherwise accumulate).
+        var mlMatchNs = 'change.mlMatch<?php echo md5($sName); ?>';
 
         $(document).ready(function() {
             $('select option[value="separator_line_3"]').attr('disabled', 'disabled');
@@ -435,15 +439,16 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
             }
         });
 
-        $('[name="ml[field]<?php echo $sName ?>[0][Shop][Key]"]').on('change', function() {
-            var val = $('[name="ml[field]<?php echo $sName ?>[0][Shop][Key]"] option:selected').html(),
-                shopValue = $('[name="ml[field]<?php echo $sName ?>[0][Shop][Value]"]');
+        $(document).off(mlMatchNs, '[name="ml[field]<?php echo $sName ?>[0][Shop][Key]"]').on(mlMatchNs, '[name="ml[field]<?php echo $sName ?>[0][Shop][Key]"]', function() {
+            var val = $(this).find('option:selected').html(),
+                $row = $(this).closest('tr'),
+                shopValue = $row.find('[name="ml[field]<?php echo $sName ?>[0][Shop][Value]"]');
 
             shopValue.val(val);
-            $('td #multiselect_shop_<?php echo $sLast ?>').find('select').hide();
+            $row.find('[id^="multiselect_shop_"]').find('select').hide();
 
             if ($(this).val() === 'multiSelect') {
-                var shopMultiSelect = $('div #multiselect_shop_<?php echo $sLast ?>').find('select');
+                var shopMultiSelect = $row.find('[id^="multiselect_shop_"]').find('select');
 
                 shopMultiSelect.show();
                 $(shopMultiSelect).change(function() {
@@ -453,11 +458,14 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
                 });
             }
         });
+        $('[name="ml[field]<?php echo $sName ?>[0][Shop][Key]"]').trigger('change');
 
-        $('[name="ml[field]<?php echo $sName ?>[0][Marketplace][Key]"]').on('change', function() {
-            var val = $('[name="ml[field]<?php echo $sName ?>[0][Marketplace][Key]"] option:selected').html(),
-                oldValue = $('[name="ml[field]<?php echo $sName ?>[0][Marketplace][Key]"]').defaultValue,
-                mpValue = $('[name="ml[field]<?php echo $sName ?>[0][Marketplace][Value]"]');
+        $(document).off(mlMatchNs, '[name="ml[field]<?php echo $sName ?>[0][Marketplace][Key]"]').on(mlMatchNs, '[name="ml[field]<?php echo $sName ?>[0][Marketplace][Key]"]', function() {
+            var $row = $(this).closest('tr');
+            var $freetextTd = $row.find('td[id^="freetext_"]');
+            var val = $(this).find('option:selected').html(),
+                oldValue = $(this).prop('defaultValue'),
+                mpValue = $row.find('[name="ml[field]<?php echo $sName ?>[0][Marketplace][Value]"]');
 
             mpValue.val(val);
 
@@ -491,22 +499,22 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
             }
 
             if ($(this).val() === 'manual') {
-                $('td #freetext_<?php echo $sLast?>').show();
+                $freetextTd.show();
             } else {
-                $('td #freetext_<?php echo $sLast?>').hide();
+                $freetextTd.hide();
             }
 
-            $('div #multiselect_marketplace_<?php echo $sLast?>').find('select').hide();
+            $row.find('[id^="multiselect_marketplace_"]').find('select').hide();
 
             if ($(this).val() === 'multiSelect') {
-                var mpMultiSelect = $('div #multiselect_marketplace_<?php echo $sLast ?>').find('select').show();
+                var mpMultiSelect = $row.find('[id^="multiselect_marketplace_"]').find('select').show();
                 $(mpMultiSelect).change(function() {
                     // When value is changed in shop multi select, value should be formed as array and serialized.
                     // Then it should be set in hidden input for shop value as value.
                     $(mpValue).val(JSON.stringify(formatMultiValues(this)));
                 });
             }
-        });
+        }).trigger('change');
 
         // Helper function for forming values array both for shop and marketplace attributes.
         function formatMultiValues(self) {

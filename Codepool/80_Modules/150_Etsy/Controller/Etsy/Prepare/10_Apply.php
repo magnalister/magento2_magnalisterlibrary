@@ -20,54 +20,15 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selecti
 
 class ML_Etsy_Controller_Etsy_Prepare_Apply extends ML_Productlist_Controller_Widget_ProductList_Selection {
 
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Image',
+        'reset_attributes' => 'ShopVariation',
+        'reset_whenmade' => 'Whenmade',
+    );
     public static function getTabTitle() {
         return MLI18n::gi()->get('etsy_prepare_apply');
-    }
-
-    public static function getTabDefault() {
-        $sValue = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.ean')->get('value');
-        return (empty($sValue)) ? false : true;
-    }
-
-    protected function getListName() {
-        $sValue = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.ean')->get('value');
-        if (empty($sValue)) {
-            MLMessage::gi()->addError($this->__('ML_ERROR_MISSING_PRODUCTS_EAN'), array('md5' => 1423132127));
-            throw new Exception($this->__('ML_ERROR_MISSING_PRODUCTS_EAN'), 1423132127); //message will be rendered inside tab by md5
-        }
-        return parent::getListName();//'apply';
-    }
-
-    public function __construct() {
-        parent::__construct();
-        try {
-            $sExecute = $this->oRequest->get('view');
-            if ($mExecute == 'unprepare') {
-                $oModel = MLDatabase::factory('etsy_prepare');
-                $oList = MLDatabase::factory('selection')->set('selectionname', 'apply')->getList();
-                foreach ($oList->get('pid') as $iPid) {
-                    $oModel->init()->set('products_id', $iPid)->delete();
-                }
-            } elseif (
-                is_array($mExecute)
-                && !empty($mExecute)
-                && (
-                    in_array('reset_whenmade', $mExecute)
-                )
-            ) {
-                $oModel = MLDatabase::factory('etsy_prepare');
-                $oList = MLDatabase::factory('selection')->set('selectionname', 'apply')->getList();
-                foreach ($oList->get('pid') as $iPid) {
-                    $oModel->init()->set('products_id', $iPid);
-                    if (in_array('reset_whenmade', $mExecute)) {
-                        $oModel->set('whenmade', MLDatabase::factory('preparedefaults')->getValue('whenmade'));
-                    }
-                    $oModel->save();
-                }
-            }
-        } catch (Exception $oEx) {
-            //echo $oEx->getMessage();
-        }
     }
 
 }

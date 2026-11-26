@@ -1,6 +1,5 @@
 <?php
 
-
 MLI18n::gi()->{'ricardo_prepare_form__field__dedescription__hint'} = '
     Lista de marcadores de posición disponibles para la descripción del producto:
     <dl>

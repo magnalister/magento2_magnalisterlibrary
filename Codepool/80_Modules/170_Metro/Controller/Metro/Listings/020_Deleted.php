@@ -33,7 +33,7 @@ class ML_Metro_Controller_Metro_Listings_Deleted extends ML_Listings_Controller_
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     protected function getFields() {

@@ -17,14 +17,30 @@
 
 (function ($) {
     $(document).ready(function () {
-        // Shipping Destination und Origin - No Crossborder Trade
-        jqml('#metro_config_account_field_shippingdestination').on('change', function () {
-            jqml('#metro_config_account_field_shippingorigin').val(jqml(this).val());
-        });
+        let $shipping_destination = jqml('#metro_config_country_field_shippingdestination');
+        let $shipping_origin = jqml('#metro_config_country_field_shippingorigin');
+        let cross_border_combinations = $shipping_destination.data('originDestinationCombinations');
 
-        jqml('#metro_config_account_field_shippingorigin').on('change', function () {
-            jqml('#metro_config_account_field_shippingdestination').val(jqml(this).val());
-        });
+        if ($shipping_destination.length && $shipping_origin.length && cross_border_combinations) {
+            $shipping_origin.on('change', function () {
+                let origin_key = $shipping_origin.val().replace(/_MAIN$/, '');
+
+                jqml('> option[value]', $shipping_destination).each(function () {
+                    let $this = jqml(this);
+                    let idx = cross_border_combinations[origin_key].indexOf(
+                        $this.val().replace(/_MAIN$/, ''));
+                    if (-1 !== idx) {
+                        $this.removeAttr('disabled');
+                    } else {
+                        $this.attr('disabled', 'disabled');
+                    }
+                });
+
+                if (jqml('> option:selected', $shipping_destination).attr('disabled')) {
+                    $shipping_destination.val($shipping_origin.val());
+                }
+            });
+        }
 
         // Volume Prices
         var dropdownEnableVolumePrice = $('*[name="ml[field][volumepricesenable]"]'),

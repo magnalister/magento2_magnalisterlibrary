@@ -23,49 +23,116 @@ require_once(DIR_MAGNALISTER_MODULES.'magnacompatible/crons/MagnaCompatibleSyncI
 require_once(DIR_MAGNALISTER_MODULES.'amazon/amazonFunctions.php');
 
 class AmazonSyncInventory extends MagnaCompatibleSyncInventory {
-    private $bopisStoresConfig = array();
 
     protected function getPriceObject(){
-        //$oProduct=$this->oProduct;// amazon dont need it
+        //$oProduct=$this->oProduct;// amazon don't need it
         return MLModule::gi()->getPriceObject();
     }
 
-	protected function updateCustomFields(&$data) {
-        $shopData = MLShop::gi()->getShopInfo();
-        if ($this->oProduct->exists() && $shopData['DATA']['IsBopisPilot'] === 'yes') {
-            //if (isset($this->cItem['BopisStoresQuantity'])) {
-            $storeQuantityUpdate = $this->updateBopisStoresQuantity(empty($data));
+    /**
+     * Overwrite the generic updatePrice function so it returns always false
+     *      But the parent function is used in updateCustomFields()
+     *
+     * @return bool|float
+     */
+    protected function updatePrice() {
+        return false;
+    }
 
-            if ($storeQuantityUpdate !== false) {
-                $data['BopisStoresQuantity'] = $storeQuantityUpdate;
-                $this->log("\n\t" .
-                    'BOPIS Stores Quantity updated...'
-                );
+    /**
+     * Updates the custom fields for the provided data array by modifying or adding BusinessPrice, Price, and ShippingTime as required.
+     *
+     * Known limitation: the handling time only leaves the shop together with a quantity or price
+     * change. An item whose quantity and price are unchanged produces an empty $data and is skipped
+     * below, so editing only the delivery time of an item in the shop reaches the marketplace with
+     * the next change to that item, or with the next upload. Submitting it on its own would mean an
+     * UpdateItems request per item on every run; doing it properly needs the marketplace to report
+     * its current handling time per item so it can be compared, which GetInventory does not.
+     *
+     * @param array $data The reference to the data array to be updated with custom fields such as BusinessPrice, Price, and ShippingTime.
+     * @return void
+     */
+    protected function updateCustomFields(&$data) {
+        $businessPrice = $this->updateBusinessPrice();
+
+        if ($businessPrice) {
+            $data['BusinessPrice'] = $businessPrice;
+
+            // the price needs to be submitted if it's not only B2B otherwise it will be after only B2B on Amazon
+            if (!array_key_exists('Price', $data) && ((float)$this->cItem['Price'] !== 0.0 && $this->cItem['Price'] !== null)) {
+                $data['Price'] = parent::updatePrice();
+
+                // if updatePrice() === false - so price is not changed, use price from inventory response
+                // needed to submit, so magnalister API knows to update B2C and B2B price
+                if ($data['Price'] === false) {
+                    $data['Price'] = (float)$this->cItem['Price'];
+                }
             }
+        } elseif ($this->cItem['Price'] !== null && (float)$this->cItem['Price'] !== 0.0) {
+            // if b2b price is not changed, we need to check also for default price
+            $price = parent::updatePrice();
+
+            // if updatePrice() !== false - so price is changed
+            if ($price !== false) {
+                $data['Price'] = $price;
+
+                // so b2b price was not changed so use data from inventory response
+                if (array_key_exists('BusinessPrice', $this->cItem)) {
+                    $data['BusinessPrice'] = (float)$this->cItem['BusinessPrice'];
+                }
+            }
+        } elseif ($this->syncPrice && !isset($this->cItem['BusinessPrice'])) {
+            // Price sync is enabled, but Amazon returned no usable price for this item:
+            // neither a B2C price (Price is null or 0) nor a B2B price (no BusinessPrice).
+            // A genuine B2B-only item would have a BusinessPrice and never reach here, so
+            // this is the "no price at all" case. Instead of silently omitting the price,
+            // log the reason for debugging and add a translated entry to the persistent
+            // error log so the merchant sees it in the Amazon error log.
+            $this->log("\n\t" .
+                'Price NOT synced: Amazon returned no price for SKU ' . $this->cItem['SKU'] .
+                ' (Price is ' . ($this->cItem['Price'] === null ? 'null' : (float)$this->cItem['Price']) . '). ' .
+                'This item has no B2C and no B2B price, so price sync is skipped.'
+            );
+            // addError() dedups by message+data (md5), so repeated sync runs only refresh
+            // the timestamp instead of creating duplicate rows.
+            MLErrorLog::gi()->addError(
+                isset($this->cItem['pID']) ? (int)$this->cItem['pID'] : 0,
+                $this->cItem['SKU'],
+                MLI18n::gi()->get('ML_AMAZON_ERROR_SYNC_PRICE_MISSING', array('SKU' => $this->cItem['SKU'])),
+                array('SKU' => $this->cItem['SKU'])
+            );
+        }
+
+        // If we don't get Price from API, the item is B2B only!
+        if ($this->cItem['Price'] === null) {
+            unset($data['Price']);
         }
 
 		if (empty($data)) {
 			return;
 		}
 
-        // Set shipping time
-        $data['ShippingTime'] = amazonGetLeadtimeToShip($this->mpID, $this->cItem['pID']);
-
-
-		if (isset($this->cItem['BusinessPrice'])) {
-			$pU = $this->updateBusinessPrice();
-			if ($pU !== false) {
-				$data['BusinessPrice'] = $pU;
-			}
-		}
+        // Set shipping time.
+        // Only submit a real, numeric value. An empty or '-' value makes the marketplace fall back
+        // to the account default handling time and overwrites what the merchant maintains in
+        // Seller Central, so in that case the field is left out of the request entirely.
+        $sShippingTime = amazonGetLeadtimeToShip($this->mpID, $this->cItem['pID'], $this->oProduct);
+        if ($sShippingTime !== '' && is_numeric($sShippingTime)) {
+            $data['ShippingTime'] = $sShippingTime;
+        }
 	}
 
     protected function getStockConfig() {
         return MLModule::gi()->getStockConfig();
     }
 
+	/**
+	 * We need to return false if no business price is provided by API but we need to always return business price when provided
+	 *
+	 * @return bool|float
+	 */
 	protected function updateBusinessPrice() {
-		if (!$this->oProduct->exists() || !$this->syncPrice) {
+		if (!$this->oProduct->exists() || !$this->syncPrice || !isset($this->cItem['BusinessPrice'])) {
 			return false;
 		} else {
 			$data = false;
@@ -73,12 +140,12 @@ class AmazonSyncInventory extends MagnaCompatibleSyncInventory {
 				$price = $this->oProduct->getSuggestedMarketplacePrice($this->getBusinessPriceObject());
 				if (($price > 0) && ((float) $this->cItem['BusinessPrice'] != $price)) {
 					$this->log("\n\t" .
-						'Business price changed (old: ' . $this->cItem['Price'] . '; new: ' . $price . ')'
+						'Business Price changed (old: ' . $this->cItem['BusinessPrice'] . '; new: ' . $price . ')'
 					);
 					$data = $price;
 				} else {
 					$this->log("\n\t" .
-						'Business price not changed (' . $price . ')'
+						'Business Price not changed (' . $price . ')'
 					);
 				}
 			}  catch (Exception $oExc){
@@ -99,7 +166,8 @@ class AmazonSyncInventory extends MagnaCompatibleSyncInventory {
 			$fFactor = (float)MLModule::gi()->getConfig('b2b.price.factor');
 			$iSignal = MLModule::gi()->getConfig('b2b.price.signal');
 			$iSignal = $iSignal === '' ? null : (int)$iSignal;
-			$blSpecial = (boolean)MLModule::gi()->getConfig('b2b.price.usespecialoffer');
+			// PHP 8.5: the (boolean) cast is deprecated, (bool) is the same cast and works in all PHP versions
+			$blSpecial = (bool)MLModule::gi()->getConfig('b2b.price.usespecialoffer');
 			$sGroup = MLModule::gi()->getConfig('b2b.price.group');
 			$oPrice = MLPrice::factory()->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial);
 		} else {
@@ -109,101 +177,38 @@ class AmazonSyncInventory extends MagnaCompatibleSyncInventory {
 		return $oPrice;
 	}
 
-    /**
-     * Check if a quantity of one or more BOPIS stores has been changed
-     *  if so update stock of the changed store quantities (could also remove existing store quantities)
-     *
-     * @return bool|array
-     */
-    private function updateBopisStoresQuantity($submitStoreStockAnyways) {
-        $return = array();
+	/**
+	 * Development-only test hook.
+	 *
+	 * The parent getInventory() routes to testGetInventory() whenever the sync is
+	 * triggered with ml[Testing]=1. This override feeds the sync from
+	 * 00_Dev/AmazonSynchTest/Resource/json/amazon-sample.json instead of the
+	 * magnalister API, so Amazon inventory sync (including the "no price" path)
+	 * can be tested locally without a real Amazon account.
+	 *
+	 * Combine with the blCronDryRun setting (Tools -> Settings -> Cron & Sync) so
+	 * the follow-up UpdateItems/UploadItems calls are not sent to the live API.
+	 *
+	 * Falls back to an empty result if the dev sample is unavailable (e.g. 00_Dev
+	 * stripped from a production build), so this stays inert in production.
+	 *
+	 * @return array
+	 */
+	protected function testGetInventory() {
+		try {
+			$aResource = MLFilesystem::gi()->findResource('resource/json/amazon-sample.json');
+			$aData = json_decode(file_get_contents($aResource['path']), true);
+		} catch (Exception $oEx) {
+			$aData = array();
+		}
+		if (!is_array($aData)) {
+			$aData = array();
+		}
+		return array(
+			'DATA'             => $aData,
+			'NUMBEROFLISTINGS' => count($aData),
+			'Client'           => array('Time' => 0),
+		);
+	}
 
-        // load configuration
-        if (empty($this->bopisStoresConfig)) {
-            $configStore = MLModule::gi()->getConfig('bopis.stockmanagement.store');
-            $quantityConfigType = MLModule::gi()->getConfig('bopis.stockmanagement.quantity.type');
-            $quantityConfigValue = MLModule::gi()->getConfig('bopis.stockmanagement.quantity.value');
-
-            foreach ($configStore as $index => $store) {
-                $this->bopisStoresConfig[$store] = array(
-                    'type' => $quantityConfigType[$index],
-                    'value' => $quantityConfigValue[$index],
-                );
-            }
-        }
-
-        $preparedProduct = MLDatabase::factory('amazon_prepare')->set('productsid', $this->oProduct->get('id'));
-
-        $bopisStores = $preparedProduct->get('BopisStores');
-
-        // no stores selected or not prepared
-        if (empty($bopisStores) || $bopisStores == 'null') {
-            //if store stock was returned from API set them all to 0
-            if (isset($this->cItem['BopisStoresQuantity']) && is_array($this->cItem['BopisStoresQuantity'])) {
-                // iterate through all Bopis stores
-                foreach ($this->cItem['BopisStoresQuantity'] as $storeId => $storeQuantity) {
-                    // only update when provided quantity is greater than 0
-                    if ($storeQuantity > 0) {
-                        $return[$storeId] = 0;
-                    }
-                }
-
-                return $return;
-            }
-
-            return false;
-        }
-
-        // used to hold stock for stores but when no changes are we not submit any stock
-        $cacheStock = array();
-        $useCache = false;
-
-        if (is_string($bopisStores)) {
-            $bopisStores = explode(',', $bopisStores);
-        }
-
-        // Compare all stores and quantity settings, if something has changed return array of data
-        foreach ($bopisStores as $storeId) {
-            $stock = $this->oProduct->getSuggestedMarketplaceStock(
-                $this->bopisStoresConfig[$storeId]['type'],
-                $this->bopisStoresConfig[$storeId]['value'],
-                isset($this->bopisStoresConfig[$storeId]['max']) ? $this->bopisStoresConfig[$storeId]['max'] : null
-            );
-
-            // when store is not configured
-            if (!array_key_exists($storeId, $this->bopisStoresConfig)) {
-                $stock = 0;
-            }
-
-            // when normal quantity is changed we also provide store stock
-            if ($submitStoreStockAnyways) {
-                $return[$storeId] = $stock;
-            } else {
-                $cacheStock[$storeId] = $stock;
-            }
-
-            // ToDo: Check if store is enabled if not submit 0 stock (optional)
-
-            // when store is newly prepared or not store stock is on marketplace
-            if (!isset($this->cItem['BopisStoresQuantity']) || !array_key_exists($storeId, $this->cItem['BopisStoresQuantity'])) {
-                $useCache = true;
-            } elseif ($this->cItem['BopisStoresQuantity'][$storeId] != $stock) { // when stock has changed for at least one store
-                $useCache = true;
-            }
-
-        }
-
-        // when changes should happen by stock cache
-        if ($useCache) {
-            $return = array_merge($return, $cacheStock);
-        }
-
-        // no changes
-        if (empty($return)) {
-            return false;
-        }
-
-        return $return;
-
-    }
 }

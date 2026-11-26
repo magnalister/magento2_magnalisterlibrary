@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -28,7 +28,6 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'PreparedTS'   => array (
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'StartTime'    => array (
@@ -45,10 +44,10 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'varchar(55)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'Description'  => array (
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>'', 'Collation' => 'utf8mb4_unicode_ci'
         ),
         'DescriptionMobile'  => array (
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>'', 'Collation' => 'utf8mb4_unicode_ci'
         ),
         'PictureURL'   => array (
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
@@ -87,10 +86,10 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 'Germany', 'Extra' => '', 'Comment'=>''
         ),
         'PrimaryCategory'               => array (
-            'Type' => 'int(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'int(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment'=>''
         ),
         'PrimaryCategoryName'           => array(
-            'Type' => 'varchar(256)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
+            'Type' => 'varchar(256)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'SecondaryCategory'             => array (
             'Type' => 'int(10)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
@@ -105,13 +104,16 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'bigint(11)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'PrimaryCategoryAttributes'     => array (
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'SecondaryCategoryAttributes'   => array (
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'only apply (legacy - contains JSON)'
+        ),
+        'ShopVariationId'          => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_ebay_prepare_longtext'
         ),
         'VariationThemeBlacklist' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
@@ -120,12 +122,15 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'enum(\'Chinese\',\'FixedPriceItem\',\'StoresFixedPrice\')', 'Null' => self::IS_NULLABLE_NO, 'Default' => 'FixedPriceItem', 'Extra' => '', 'Comment'=>''
         ),
         'ListingDuration'               => array (
-            'Type' => 'varchar(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'DispatchTimeMax'               => array (//cant make it to int for compatibility with older versions
             'Type' => 'varchar(10)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'PrivateListing'                => array (
+            'Type' => 'enum(\'0\',\'1\')', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment'=>''
+        ),
+        'AutoPay'                       => array (
             'Type' => 'enum(\'0\',\'1\')', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment'=>''
         ),
         'BestOfferEnabled'              => array (
@@ -135,13 +140,13 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'PaymentMethods'                => array (
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'shippingsellerprofile'                => array (
             'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'ShippingLocal'                 => array (
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'ShippingLocalProfile'          => array (
             'Type' => 'int(12)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
@@ -174,22 +179,19 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'varchar(43)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'deletedBy'    => array (
-            'Type' => 'enum(\'\',\'empty\',\'Sync\',\'Button\',\'expired\',\'notML\')', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'enum(\'\',\'empty\',\'Sync\',\'Button\',\'expired\',\'notML\')', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'topPrimaryCategory'            => array (
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'topSecondaryCategory'          => array (
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'topStoreCategory'              => array (
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'topStoreCategory2'             => array (
-            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
-        ),
-        'eBayPlus'             => array (
-            'Type' => 'enum(\'false\',\'true\')', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'mwst'   => array (
             'Type' => 'decimal(15,4)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
@@ -198,11 +200,17 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
 
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
     );
 
-    public function __construct() {
-        parent::__construct();
-    }
+    /**
+     * Fields that should be stored in PrepareLongText table
+     * Overrides parent's empty array to enable LongText support
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid'
+    );
 
     /**
      * StartPrice was before possible as "frozen-price". Now StartPrice is null, if not chinese
@@ -230,13 +238,42 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
         return $this;
     }
 
+    /**
+     * Override load() to fetch long text fields from PrepareLongText table
+     * Uses common logic from parent class
+     * @return $this
+     */
+    public function load() {
+        $return = parent::load();
+        $this->loadLongTextFields();
+        return $return;
+    }
+
+    /**
+     * Override save() to save long text data to PrepareLongText table
+     *
+     * eBay-specific: Handles category names before calling common LongText save logic.
+     * Uses preserve/restore pattern because get() calls trigger load() which overwrites aData.
+     *
+     * @return $this
+     */
     public function save() {
+        // Preserve longtext values before get() calls that trigger load()
+        $aPreserved = $this->preserveLongTextValues();
+
+        // eBay-specific: Handle category names
+        // Note: get() calls here may trigger load() which overwrites aData
         foreach (array('primarycategory', 'secondarycategory') as $sCatType) {
             if ($this->get($sCatType) !== null) {
                 $this->set($sCatType.'name', MLDatabase::factory('ebay_categories')->set('categoryid', $this->get($sCatType))->getCategoryPath(false));
             }
         }
-        parent::save();
+
+        // Restore longtext values after potential load() overwrites
+        $this->restoreLongTextValues($aPreserved);
+
+        // Use common LongText save logic from parent
+        return $this->saveLongTextFields();
     }
     public function set($sName, $mValue) {
         $sName = strtolower($sName);
@@ -248,8 +285,9 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
         if ($sName == 'starttime' && $mValue !== null) {
             $iTime = strtotime(str_replace('/', '-', $mValue));
             $mValue = empty($iTime) ? null : date('Y-m-d H:i:s', $iTime);
-        } elseif (in_array($sName, array('price', 'buyitnowprice')) && $mValue !== null) {
-            $mValue = (float)str_replace(',', '.', $mValue);
+        } elseif (in_array($sName, array('price', 'startprice', 'buyitnowprice')) && $mValue !== null) {
+            // empty value stays empty (null), otherwise it would be saved as price 0
+            $mValue = trim((string)$mValue) === '' ? null : (float)str_replace(',', '.', $mValue);
         } elseif (
             in_array($sName, array('shippinglocaldiscount', 'shippinginternationaldiscount')) &&
             is_bool($mValue)

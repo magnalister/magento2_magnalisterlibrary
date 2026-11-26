@@ -20,6 +20,12 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selecti
 
 class ML_Ricardo_Controller_Ricardo_Prepare extends ML_Productlist_Controller_Widget_ProductList_Selection {
 
+    protected $aPreparationResetFields = array(
+        'reset_title' => array('DeTitle', 'FrTitle'),
+        'reset_subtitle' => array('DeSubtitle', 'FrSubtitle'),
+        'reset_description' => array('DeDescription', 'FrDescription'),
+        'reset_pictures' => 'Images',
+    );
     public function __construct() {
         parent::__construct();
         try {
@@ -36,7 +42,7 @@ class ML_Ricardo_Controller_Ricardo_Prepare extends ML_Productlist_Controller_Wi
                         }
                         case 'reset':{//set products title, description and images of ricardo_prepare to actual product values
                             if($oModel->exists()){
-                                $aLangs = MLModul::gi()->getConfig('langs');
+                                $aLangs = MLModule::gi()->getConfig('langs');
 
                                 MLProduct::factory()->set('id',$iPid)->setLang($aLangs['de']);
                                 $oModel->set('DeTitle', null);

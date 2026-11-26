@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -44,7 +44,7 @@ class ML_Sync_Controller_Frontend_Do_SyncInventory extends ML_Core_Controller_Ab
     
     protected function out($sStr){
         if(!MLHttp::gi()->isAjax()){//in ajax call in pluin we break maxitems and steps of each request so we don't need echo
-            echo $sStr;
+            echo print_r($sStr, true);
         }
         return $this;
     }
@@ -67,11 +67,10 @@ class ML_Sync_Controller_Frontend_Do_SyncInventory extends ML_Core_Controller_Ab
                 ));
             }
             $this->out( "\n##\n".'#######################################'."\n");
-            require_once MLFilesystem::getOldLibPath('php/callback/callbackFunctions.php');
             $sMessage='';
             $iRequestMp=  MLRequest::gi()->data('mpid');
-            foreach(magnaGetInvolvedMarketplaces() as $sMarketPlace){
-                foreach(magnaGetInvolvedMPIDs($sMarketPlace) as $iMarketPlace){
+            foreach(MLModule::getMarketplaceHelper()->magnaGetInvolvedMarketplaces() as $sMarketPlace){
+                foreach(MLModule::getMarketplaceHelper()->magnaGetInvolvedMPIDs($sMarketPlace) as $iMarketPlace){
                     if($iRequestMp===null||$iRequestMp==$iMarketPlace){
                         ML::gi()->init(array('mp'=>$iMarketPlace));
                         try{
@@ -92,8 +91,11 @@ class ML_Sync_Controller_Frontend_Do_SyncInventory extends ML_Core_Controller_Ab
             
             
         }catch(Exception $oEx){
-//            $this->out( $oEx->getMessage().'<br />');
+            $this->out( $oEx->getMessage().'<br />');
             
+        }
+        if (MLSetting::gi()->blDev === true) {
+            $this->out(MLDatabase::getDbInstance()->getTimePerQuery());
         }
 //        MLMessage::gi()->addInfo(
 //            '<strong>'.date(MLI18n::gi()->get('sDateTimeFormat'),time()).'</strong><br />'.

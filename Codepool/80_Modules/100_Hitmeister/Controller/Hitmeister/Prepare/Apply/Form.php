@@ -20,7 +20,26 @@ MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_PrepareWithVariationM
 
 class ML_Hitmeister_Controller_Hitmeister_Prepare_Apply_Form extends ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract {
     protected $numberOfMaxAdditionalAttributes = self::UNLIMITED_ADDITIONAL_ATTRIBUTES;
-     
+
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Hitmeister/Kaufland variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+
+        // Load unified React override for form submission
+        MLSettingRegistry::gi()->addJs(array(
+                'magnalister.react.prepareform.recursive.ajax.js'
+            )
+        );
+    }
+
     public function construct() {
         parent::construct();
         $this->oPrepareHelper->bIsSinglePrepare = $this->oSelectList->getCountTotal();
@@ -36,5 +55,9 @@ class ML_Hitmeister_Controller_Hitmeister_Prepare_Apply_Form extends ML_Form_Con
 
     protected function itemCountryField(&$aField) {
         $aField['values'] = $this->callApi('GetDeliveryCountries');
+    }
+
+    protected function commentField(&$aField) {
+        $aField['maxlength'] = 250;
     }
 }

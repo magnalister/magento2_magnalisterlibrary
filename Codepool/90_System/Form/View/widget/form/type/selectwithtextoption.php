@@ -56,7 +56,7 @@ if (isset($iValue) && is_int($iValue)) {
     }
 }
 
-MLSetting::gi()->add('aJs', 'jquery.magnalister.form.selectewithtextoption.js');
+MLSettingRegistry::gi()->addJs('jquery.magnalister.form.selectewithtextoption.js');
 ?>
 <table style="width:100%" class="ml-selectwithtextoption<?php echo ((isset($aField['required']) && empty($aField['value']))? ' ml-error' : ''); ?>" data-selectwithtextoption="<?php echo implode(' ', $aTextValues); ?>">
     <tbody>

@@ -136,6 +136,21 @@ class ML_Cdiscount_Helper_Model_Table_Cdiscount_ConfigData extends ML_Form_Helpe
     //        $aField['values'] = $orderStatusData['CarrierCodes'];
     //    }
 
+    /**
+     * Fill the cancellation reasons from the magnalister API.
+     *
+     * @param array $aField
+     */
+    public function orderstatus_cancellation_reasonField(&$aField)
+    {
+        $aField['values'] = $this->callApi(['ACTION' => 'GetCancellationReasons'], 3600);
+
+        // fallback value
+        if (empty($aField['value'])) {
+            $aField['value'] = 'seller-refusal';
+        }
+    }
+
     public function orderstatus_cancelreasonField(&$aField) {
         $orderStatusData = $this->callApi(array('ACTION' => 'GetOrderStatusData'), 60);;
         $aField['values'] = $orderStatusData['Reasons'];
@@ -198,10 +213,11 @@ class ML_Cdiscount_Helper_Model_Table_Cdiscount_ConfigData extends ML_Form_Helpe
      * @param $options
      * @param $aField
      * @param $matchType
+     * @param string $requestCarriers
      * @return mixed
      * @throws MLAbstract_Exception
      */
-    protected function selectWithMatchingOptionsFromTypeValueGenerator($options, $aField, $matchType) {
+    protected function selectWithMatchingOptionsFromTypeValueGenerator($options, $aField, $matchType, $requestCarriers = 'GetCarriers') {
         // list of available options
         if (empty($options)) {
             $options = array(
@@ -301,6 +317,5 @@ class ML_Cdiscount_Helper_Model_Table_Cdiscount_ConfigData extends ML_Form_Helpe
             $field['valuessrc'] = $field['valuessrc'] + $marketplaceDeliveryModes;
         }
 
-        return $field;
     }
 }

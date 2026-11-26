@@ -21,8 +21,10 @@
             mlShowLoading();
             var eForm = eElement.parentsUntil('form').parent(),
                 aData = jqml(eForm).serializeArray(),
-                aAjaxData = $.parseJSON(eElement.attr('data-ajax')),
-                aAjaxController = $.parseJSON(eElement.attr('data-ajax-controller')),
+                dataAjaxAttr = eElement.attr('data-ajax'),
+                aAjaxData = dataAjaxAttr ? JSON.parse(dataAjaxAttr) : [],
+                dataControllerAttr = eElement.attr('data-ajax-controller'),
+                aAjaxController = dataControllerAttr ? JSON.parse(dataControllerAttr) : null,
                 i;
 
             for (i in aAjaxData) {
@@ -41,7 +43,7 @@
                 complete: function(jqXHR, textStatus) {
                     var eRow;
                     try {// need it for ebay-categories and attributes, cant do with global ajax, yet
-                        var oJson = $.parseJSON(data);
+                        var oJson = JSON.parse(data);
                         var content = oJson.content;
                         eElement.html(content);
                     } catch (oExeception) {
@@ -71,11 +73,12 @@
 
         function updateExistingAjaxFormTrigger(searcSelectorsOnlyInEl) {
             var eElements = jqml('.magnalisterForm'),
-                els = eElements.find('.magnalisterAjaxForm').andSelf();
+                els = eElements.find('.magnalisterAjaxForm').addBack();
 
             els.each(function() {
                 var eElement = jqml(this),
-                    aAjaxController = $.parseJSON(eElement.attr('data-ajax-controller'));
+                    dataControllerAttr = eElement.attr('data-ajax-controller'),
+                    aAjaxController = dataControllerAttr ? JSON.parse(dataControllerAttr) : null;
 
                 if (aAjaxController !== null) {
                     jqml(searcSelectorsOnlyInEl).find(aAjaxController.selector).on(aAjaxController.trigger, function(event) {
@@ -94,12 +97,13 @@
         function initAjaxForm(eElements, onlyChildren) {
             var els = eElements.find('.magnalisterAjaxForm');
             if (!onlyChildren) {
-                els = els.andSelf();
+                els = els.addBack();
             }
 
             els.each(function() {
                 var eElement = jqml(this),
-                    aAjaxController = $.parseJSON(eElement.attr('data-ajax-controller')),
+                    dataControllerAttr = eElement.attr('data-ajax-controller'),
+                    aAjaxController = dataControllerAttr ? JSON.parse(dataControllerAttr) : null,
                     selectors = null;
 
                 if (aAjaxController !== null) {

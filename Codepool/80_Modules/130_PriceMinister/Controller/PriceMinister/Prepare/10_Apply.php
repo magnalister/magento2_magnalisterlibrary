@@ -20,8 +20,14 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selecti
 
 class ML_PriceMinister_Controller_PriceMinister_Prepare_Apply extends ML_Productlist_Controller_Widget_ProductList_Selection {
 
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'ItemTitle',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+        'reset_attributes' => 'ShopVariation',
+    );
     public static function getTabTitle() {
-        return MLI18n::gi()->get('priceminister_prepare_apply');
+        return MLI18n::gi()->get('module_tab_label_create_new_product');
     }
 
     public static function getTabDefault() {

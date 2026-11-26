@@ -1,3 +1,20 @@
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
+ *
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
+ *
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
+ */
+
 .magnalisterForm div.duplicate {
     display: table;
     width: 100%;
@@ -11,13 +28,11 @@
     position: relative;
 }
 .magnalisterForm div.duplicate > div > * {
-    display: table-cell;
-    vertical-align: top;
     padding: 14px;
 }
 
 .magnalisterForm #amazon_config_prepare_fieldset_b2b div.duplicate > div > div {
-    padding: 0px;
+    padding: 0;
 }
 
 #amazon_config_shippinglabel_fieldset_shippinglabel tr:nth-child(4) td.input div.duplicate > div,
@@ -32,35 +47,29 @@
 
 #amazon_config_shippinglabel_fieldset_shippinglabel tr:nth-child(4) td.input div.duplicate > div > div,
 #otto_config_order_fieldset_orderstatus tr:nth-child(5) td.input div.duplicate > div > div {
-    padding: 0px;
+    padding: 0;
 }
 
 #amazon_config_shippinglabel_fieldset_shippinglabel tr:nth-child(4) td.input,
 #otto_config_order_fieldset_orderstatus tr:nth-child(5) td.input {
-    padding-top: 0px;
+    padding-top: 0;
 }
 
 .amazon_config_shippinglabel_field_shippinglabel_default_dimension > div > table > tbody > tr > td:first-child,
 .otto_config_order_field_orderstatus_shippedaddress > div > table > tbody > tr > td:first-child {
-    padding-left: 0px;
+    padding-left: 0;
 }
 
 
 
 .magnalisterForm #amazon_config_orderimport_fieldset_orderstatus tr:nth-child(5) td.input div.duplicate div {
    /* width: 100%;*/
-    padding-left: 0px;
+    padding-left: 0;
 }
 input.ml-js-form-duplicate-radiogroup{
-    margin: -1px 3px 0px 5px;
+    margin: -1px 3px 0 5px;
 }
-/*.nobootstap .magnalisterForm div.duplicate > div > span,*/
-.magnalisterForm div.duplicate > div > span {
-    width: auto;
-    white-space: nowrap;
-    position: absolute;
-    right: 0;
-}
+
 div#content .magnalisterForm div.duplicate > div > span .button {
     font-size: 1.5em;
     margin: 0;
@@ -82,7 +91,7 @@ div.magnamain table .js-field td label p
 {
     font-weight: 700;
 }
-#amazon_config_bopis_fieldset_products tr:nth-child(2) td.input div.duplicate > div,
+
 #amazon_config_prepare_fieldset_b2b tr:nth-child(4) td.input div.duplicate > div,
 #amazon_config_orderimport_fieldset_orderstatus tr:nth-child(3) td.input div.duplicate > div,
 #amazon_config_orderimport_fieldset_orderstatus tr:nth-child(4) td.input div.duplicate > div,
@@ -114,15 +123,24 @@ div.magnamain table .js-field td label p
     width: 48.5%;
 }
 
-@media screen and (max-width: 1383px) {
-    table tbody#amazon_config_prepare_fieldset_shippingtemplate tr:nth-child(2) div.duplicate div {
-        justify-content: end;
-    }
-}
 
 @media screen and (max-width: 1550px) {
     div.magnamain table .js-field td label
     {
         white-space: initial;
     }
+}
+
+.magnalisterForm div.duplicate > div > span button[type="button"].mlbtn {
+    margin-top: 0;
+}
+
+.magnalisterForm div.duplicate > div > span {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 15px;
+    white-space: nowrap;
+    align-self: flex-end;
+    margin-left: auto;
 }

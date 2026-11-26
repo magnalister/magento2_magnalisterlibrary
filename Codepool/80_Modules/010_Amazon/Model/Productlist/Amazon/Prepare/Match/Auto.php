@@ -44,6 +44,32 @@ class ML_Amazon_Model_ProductList_Amazon_Prepare_Match_Auto extends ML_Productli
         return new ArrayIterator($this->aList);
     }
 
+    /**
+     * Returns the list of products with variants as entries.
+     *
+     * @return ArrayIterator
+     * @throws Exception
+     */
+    public function getListWithVariants() {
+        if ($this->aList === null) {
+            $this->aList = array();
+            $sSql = "
+                SELECT %s
+                  FROM magnalister_selection s,
+                       magnalister_products p
+                 WHERE     s.pID = p.ID
+                       AND s.session_id = '".MLShop::gi()->getSessionId()."'
+                       AND s.selectionname = 'match'
+                       AND mpid = '" . MLModule::gi()->getMarketPlaceId() . "'
+            ";
+            $this->iCountTotal = MLDatabase::getDbInstance()->fetchOne(sprintf($sSql, ' count(p.ID) '));
+            foreach (MLDatabase::getDbInstance()->fetchArray(sprintf($sSql, ' p.ID ')." limit ".$this->iOffset.", ".$this->iCountPerPage) as $aRow) {
+                $this->aList[$aRow['ID']] = MLProduct::factory()->set("id", $aRow['ID'])->load();
+            }
+        }
+        return new ArrayIterator($this->aList);
+    }
+
     public function setLimit($iFrom, $iCount) {
         $this->iOffset = $iFrom;
         $this->iCountPerPage = $iCount;
@@ -57,6 +83,27 @@ class ML_Amazon_Model_ProductList_Amazon_Prepare_Match_Auto extends ML_Productli
 
     public function getStatistic() {
         $this->getList();
+        $aOut = array(
+            'blPagination' => false,
+            'iCountPerPage' => $this->iCountPerPage,
+            'iCurrentPage' => 0,
+            'iCountTotal' => $this->iCountTotal,
+            'aOrder' => array(
+                'name' => '',
+                'direction' => ''
+            )
+        );
+        return $aOut;
+    }
+
+    /**
+     * Returns the statistic for variants as one entry.
+     *
+     * @return array
+     * @throws Exception
+     */
+    public function getStatisticWithVariants() {
+        $this->getListWithVariants();
         $aOut = array(
             'blPagination' => false,
             'iCountPerPage' => $this->iCountPerPage,

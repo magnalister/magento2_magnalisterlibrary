@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2019 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -27,6 +27,11 @@ MLI18n::gi()->add('formgroups_etsy', array(
         'info' => 'Legt fest, mit welchen Versandeinstellungen die Produkte bei {#setting:currentMarketplaceName#} eingestellt werden sollen.',
     ),
     'shippingprofile' => 'Neue Versandgruppe erstellen',
+    'processing' => array(
+        'title' => 'Bearbeitungsprofil',
+        'info' => 'Ein Bearbeitungsprofil definiert, wie und wann die Bestellung (das Produkt) des Käufers vorbereitet und an den Kunden versandt wird.',
+    ),
+    'processingprofile' => 'Neues Bearbeitungsprofil erstellen',
     'upload' => 'Artikel hochladen: Voreinstellungen',
     'orderstatus' => 'Synchronisation des Bestell-Status vom Shop zu {#setting:currentMarketplaceName#}',
     'prepare_details' => 'Angebotseinstellungen',

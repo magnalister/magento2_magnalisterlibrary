@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -28,7 +28,7 @@ class ML_Core_Model_Cache_Fs  extends ML_Core_Model_Cache_Abstract {
      */
     public function __construct() {
         if (!file_exists($this->getFilePath())) {
-            @mkdir($this->getFilePath(), 0777, true);
+            @mkdir($this->getFilePath(), 0755, true);
         }
     }
     
@@ -39,29 +39,28 @@ class ML_Core_Model_Cache_Fs  extends ML_Core_Model_Cache_Abstract {
      * @param mixed $mValue
      *    Value that will be cached
      * @param int $iLifeTime
-     *    Life time in seconds
+     *    Life time in seconds. Lifetime 0 means the cach is always valid
      * @return self
      */
     public function set($sKey, $sContent, $iLifetime) {
         // $sContent = json_encode($mContent) ;
         $sFilename = $this->getFilePath($sKey);
-        if (file_exists($sFilename)) {
-            unlink($sFilename);
-        }
         $sDir = dirname($sFilename);
         if (!file_exists($sDir)) {
-            @mkdir($sDir, 0777, true);
+            @mkdir($sDir, 0755, true);
         }
-        if (file_put_contents($sFilename, $sContent) !== false) {
-            if ($iLifetime == 0) {
-                $iMTime = filectime($sFilename);// timestamp can change during file_puts_contents()
-            } else {
-                $iMTime = time() + $iLifetime;// perhaps fs have other timestamp (remote fs)
+        if ($iLifetime !== 0) {
+            $sContent .= "\n" . (time() + $iLifetime);
+        } else {
+            $sContent .= "\n" . $iLifetime;
+        }
+        // write a temp file and rename it, so a parallel request never reads a missing or half-written file
+        $sTmpFilename = $sFilename.'.'.uniqid('', true).'.tmp';
+        if (file_put_contents($sTmpFilename, $sContent) === false || !@rename($sTmpFilename, $sFilename)) {
+            @unlink($sTmpFilename);
+            if (file_exists($sFilename)) {
+                unlink($sFilename);
             }
-            touch($sFilename, $iMTime);// sets modified time to timestamp in future, till this moment its living
-            @clearstatcache(true, $sFilename);// clearstatcache after touching file to get proper value of modification time , in php < 5.3 we didn't have these 2 parameter , so @ needed to don't show warning
-        } elseif (file_exists($sFilename)) {
-            unlink($sFilename);
         }
         return $this;
     }
@@ -76,15 +75,29 @@ class ML_Core_Model_Cache_Fs  extends ML_Core_Model_Cache_Abstract {
     public function get($sKey) {
         $sFilename = $this->getFilePath($sKey);
         if (file_exists($sFilename)) {
-            $iModified = filemtime($sFilename);
-            if (
-                    $iModified > time()
-                || (filectime($sFilename) - $iModified == 0) // forever
-            ) {
-                return file_get_contents($sFilename);
-            } else {
-                unlink($sFilename);
-                throw new ML_Filesystem_Exception("This cache key is too old: $sFilename");
+            $sContent = file_get_contents($sFilename);
+            $aContent = explode("\n", $sContent);
+            if (is_array($aContent)) {
+                $sExpirationDate = null;
+                if(is_numeric(end($aContent))){
+                    // for filesystem files which do not have lifetime set
+                    $sExpirationDate = array_pop($aContent);
+                    $sData = implode("\n", $aContent);
+                } else {
+                    // for filesystem files which do not have lifetime set
+                    $sData = $sContent;
+                }
+                if (
+                    isset($sExpirationDate)
+                    && $sExpirationDate < time()
+                    && $sExpirationDate !== '0'
+                    && file_exists($sFilename)
+                ) {
+                    @unlink($sFilename);
+                    throw new ML_Filesystem_Exception("This cache key is too old: $sFilename");
+                }
+
+                return $sData;
             }
         } else {
             throw new ML_Filesystem_Exception("This cache key does not exist: $sFilename");
@@ -103,29 +116,64 @@ class ML_Core_Model_Cache_Fs  extends ML_Core_Model_Cache_Abstract {
         $mContent = null;
         $mModifiedTime = null;
         $mCreatedTime = null;
-        $mDiff = null;
+        $sExpirationDate = null;
+        $sExpirationDateFormatted = null;
         $iTime = time();
+
         if (file_exists($sFilename)) {
             $blFileExists = true;
             $mModifiedTime = filemtime($sFilename);
             $mCreatedTime = filectime($sFilename);
-            $mDiff = $mCreatedTime - $mModifiedTime;
-            if (
-                $mModifiedTime > $iTime
-                || ($mDiff == 0) // forever
-            ) {
-                $blExpired = false;
+
+            // Read file content and check for expiration timestamp in last line
+            $sRawContent = file_get_contents($sFilename);
+            $aContent = explode("\n", $sRawContent);
+
+            if (is_array($aContent) && count($aContent) > 0) {
+                $sLastLine = end($aContent);
+
+                // Check if last line is numeric (expiration timestamp)
+                if (is_numeric($sLastLine)) {
+                    $sExpirationDate = $sLastLine;
+
+                    // Remove expiration line from content
+                    array_pop($aContent);
+                    $mContent = implode("\n", $aContent);
+
+                    // Check if expired
+                    if ($sExpirationDate === '0') {
+                        // Forever valid
+                        $blExpired = false;
+                        $sExpirationDateFormatted = 'Never (Forever)';
+                    } elseif ($sExpirationDate < $iTime) {
+                        // Expired
+                        $blExpired = true;
+                        $sExpirationDateFormatted = date('Y-m-d H:i:s', $sExpirationDate);
+                    } else {
+                        // Still valid
+                        $blExpired = false;
+                        $sExpirationDateFormatted = date('Y-m-d H:i:s', $sExpirationDate);
+                    }
+                } else {
+                    // No expiration timestamp found, assume forever valid
+                    $mContent = $sRawContent;
+                    $blExpired = false;
+                    $sExpirationDateFormatted = 'Never (No timestamp)';
+                }
+            } else {
+                $mContent = $sRawContent;
             }
-            $mContent = file_get_contents($sFilename);
         }
+
         return array(
-            'sKey'          => $sKey,
-            'blFileExists'  => $blFileExists,
-            'blExpired'     => $blExpired,
-            'mContent'      => $mContent,
-            'mModifiedTime' => array($mModifiedTime, date('Y-m-d H:i:s', $mModifiedTime)),
-            'mCreatedTime'  => array($mCreatedTime, date('Y-m-d H:i:s', $mCreatedTime)),
-            'mDiff'         => $mDiff,
+            'sKey'                      => $sKey,
+            'blFileExists'              => $blFileExists,
+            'blExpired'                 => $blExpired,
+            'mContent'                  => $mContent,
+            'mModifiedTime'             => array($mModifiedTime, date('Y-m-d H:i:s', $mModifiedTime)),
+            'mCreatedTime'              => array($mCreatedTime, date('Y-m-d H:i:s', $mCreatedTime)),
+            'sExpirationDate'           => $sExpirationDate,
+            'sExpirationDateFormatted'  => $sExpirationDateFormatted,
         );
     }
 

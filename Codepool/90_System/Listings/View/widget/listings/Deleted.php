@@ -21,6 +21,7 @@ $this->includeView('widget_listings_misc_listingbox');
     <?php
     $this->initAction();
     $this->prepareData();
+    $this->includeView('widget_listings_misc_filter');
     $this->includeView('widget_listings_misc_pagination'); ?>
     <table class="datagrid ml-plist-old-fix">
         <thead>
@@ -87,9 +88,9 @@ $this->includeView('widget_listings_misc_listingbox');
     <script type="text/javascript">/*<![CDATA[*/
         jqml(document).ready(function() {
             jqml('#selectAll').click(function() {
-                state = jqml(this).attr('checked') !== undefined;
+                var state = jqml(this).prop('checked');
                 jqml('.ml-js-plist input[type="checkbox"]:not([disabled])').each(function() {
-                    jqml(this).attr('checked', state);
+                    jqml(this).prop('checked', state);
                 });
             });
         });

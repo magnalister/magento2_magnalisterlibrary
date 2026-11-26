@@ -25,21 +25,21 @@ $tpR = is_array($tpR) ? $tpR : array();
 
 if (!empty($tpR)) {
     ?>
-    <table style="width:100%">
+    <table class="ml-devbar-sqllog" style="width:100%" data-ml-devbar-filterable>
         <tr>
             <th>Time</th>
             <th>Query</th>
             <th>Backtrace</th>
         </tr>
         <?php foreach ($tpR as $item) { ?>
-            <tr>
-                <td<?php echo $item['error'] ? ' class="error"' : '' ?>><?php echo microtime2human($item['time']) ?></td>
-                <td>
-                    <textarea style="width:100%;"><?php echo trim(htmlentities($item['query'], ENT_COMPAT, 'UTF-8')); ?></textarea>
+            <tr<?php echo $item['error'] ? ' class="ml-devbar-error"' : '' ?> data-ml-devbar-time="<?php echo (float)$item['time']; ?>">
+                <td style="width: 10%"<?php echo $item['error'] ? ' class="error"' : '' ?>><?php echo microtime2human($item['time']) ?></td>
+                <td style="width:50%;">
+                    <pre style="width:100%;" data-ml-devbar-copy><?php echo trim(htmlentities(MLHelper::getSecretInstance()->maskText($item['query']), ENT_COMPAT, 'UTF-8')); ?></pre>
                     <?php echo $item['error'] ?: ''; ?>
                 </td>
-                <td>
-                    <textarea style="width:100%;"><?php echo trim(htmlentities($item['back-trace'], ENT_COMPAT, 'UTF-8')); ?></textarea>
+                <td style="width:40%;">
+                    <textarea style="width:100%;" readonly data-ml-devbar-copy><?php echo trim(htmlentities(MLHelper::getSecretInstance()->maskText($item['back-trace']), ENT_COMPAT, 'UTF-8')); ?></textarea>
                 </td>
             </tr>
             <?php $totaltime += $item['time']; ?>

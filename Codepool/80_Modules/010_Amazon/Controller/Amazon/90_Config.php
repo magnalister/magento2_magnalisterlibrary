@@ -29,10 +29,6 @@ class ML_Amazon_Controller_Amazon_Config extends ML_Tabs_Controller_Widget_Tabs_
         MLSetting::gi()->add('aJs', 'magnalister.config.form.invoice.js?%s');
 
         $shopData = MLShop::gi()->getShopInfo();
-        if ($shopData['DATA']['IsBopisPilot'] === 'yes') {
-        //if (MLSetting::gi()->data('invoiceConfig') === true) {
-            MLSetting::gi()->add('aJs', 'magnalister.shopware.config.form.bopis.js?%s');
-        }
 
     }
     

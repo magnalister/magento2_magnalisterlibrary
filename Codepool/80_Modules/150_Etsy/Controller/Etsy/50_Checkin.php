@@ -21,7 +21,7 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_UploadA
 class ML_Etsy_Controller_Etsy_Checkin extends ML_Productlist_Controller_Widget_ProductList_UploadAbstract {
 
     protected function callAjaxDontShowWarning() {
-        MLModul::gi()->setConfig('checkin.dontshowwarning', 1, true);
+        MLModule::gi()->setConfig('checkin.dontshowwarning', 1, true);
         MLSetting::gi()->add(
             'aAjax', array(
                 'success' => true,

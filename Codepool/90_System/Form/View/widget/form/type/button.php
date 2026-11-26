@@ -20,19 +20,29 @@
 if (!class_exists('ML', false))
     throw new Exception();
 
-if (isset($aField['url'])) {
-    $sCssUrl = " href='{$aField['url']}'";
+if (isset($aField['url']) && $aField['url'] !== '') {
+    $sHref = $aField['url'];
+} elseif (!empty($aField['href'])) {
+    $sHref = $aField['href'];
 } else {
-    $sCssUrl = '';
+    $sHref = '#';
 }
 
-if (isset($aField['target'])) {
-    $sCssTarget = " target='{$aField['target']}'";
+if (isset($aField['target']) && $aField['target'] !== '') {
+    $sTarget = $aField['target'];
+    if ($sTarget === 'blank') {
+        $sTarget = '_blank';
+    }
 } else {
-    $sCssTarget = '';
+    $sTarget = '';
 }
+
+$sDisabled   = (isset($aField['disabled']) && $aField['disabled']) ? ' disabled="disabled"' : '';
+$sTargetAttr = $sTarget !== '' ? ' target="'.htmlspecialchars($sTarget, ENT_QUOTES).'"' : '';
+$sRel        = $sTarget === '_blank' ? ' rel="noopener noreferrer"' : '';
 ?>
-<a class="mlbtn abutton js-field" name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name'])?>"
-        <?php echo ((isset($aField['disabled']) && $aField['disabled']) ? ' disabled="disabled"' : ''); echo $sCssUrl; echo $sCssTarget; ?>>
+<a class="mlbtn abutton js-field"
+   name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name'])?>"
+   href="<?php echo htmlspecialchars($sHref, ENT_QUOTES)?>"<?php echo $sDisabled.$sTargetAttr.$sRel; ?>>
     <?php echo $aField['i18n']['buttontext']?>
 </a>

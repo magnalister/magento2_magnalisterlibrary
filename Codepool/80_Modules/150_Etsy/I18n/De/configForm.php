@@ -25,3 +25,6 @@ MLI18n::gi()->{'etsy_config_free_text_attributes_opt_group_value'} = 'Ordnen Sie
 MLI18n::gi()->{'etsy_config_carrier_option_matching_option'} = 'Matchen der vom Marktplatz unterstützten Versanddienstleister mit den im Shop-System definierten Versanddienstleister';
 MLI18n::gi()->{'etsy_config_carrier_matching_title_marketplace_carrier'} = 'Vom Marketplace unterstützte Versanddienstleister';
 MLI18n::gi()->{'etsy_config_carrier_matching_title_shop_carrier'} = 'Im Shop-System definierte Versanddienstleister (Versandoptionen)';
+MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_ready_to_ship'} = 'Versandfertig';
+MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_made_to_order'} = 'Auf Bestellung gefertigt';
+

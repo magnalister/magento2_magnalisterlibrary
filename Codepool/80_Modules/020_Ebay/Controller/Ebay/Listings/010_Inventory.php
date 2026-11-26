@@ -25,6 +25,7 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
     protected $aParameters = array('controller');
     protected $priceBrutto;
     protected $blHasDeleteTable = false;
+    protected $blLoadShopDataByAjax = true;
 
     public static function getTabTitle() {
         return MLI18n::gi()->get('ML_GENERIC_INVENTORY');
@@ -52,12 +53,14 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'sku',
                 'Getter' => 'getSKU',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => 'getItemShopTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'MarketplaceTitle' => array(
                 'Label' => $oI18n->ML_LABEL_EBAY_TITLE,
@@ -70,6 +73,7 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => null,
                 'Getter' => 'getEBayLink',
                 'Field' => null,
+                'ShopData' => true,
             ),
 //            'ePID' => array(
 //                'Label' => $oI18n->ML_LABEL_EBAY_EPID,
@@ -88,11 +92,19 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
-                'Label' => $this->__('ML_STOCK_SHOP_STOCK_EBAY') . '<br />' . $this->__('ML_LAST_SYNC'),
+                'Label' => $this->__('ML_STOCK_SHOP_STOCK_EBAY'),
                 'Sorter' => null,
                 'Getter' => 'getQuantities',
+                'Field' => null,
+                'ShopData' => true,
+            ),
+            'LastSync' => array(
+                'Label' => $this->__('ML_LAST_SYNC'),
+                'Sorter' => 'lastsync',
+                'Getter' => 'getLastSync',
                 'Field' => null,
             ),
             'DateAdded' => array(
@@ -111,9 +123,10 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
     }
 
     protected function getSKU($item) {
-        $html = '<td>' . $item['SKU'] . '</td>';
+        $sDisplaySku = isset($item['DisplaySKU']) ? $item['DisplaySKU'] : $item['SKU'];
+        $html = '<td>' . $sDisplaySku . '</td>';
         if (!empty($item['editUrl'])) {
-            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="' . $item['editUrl'] . '" target="_blank" title="' . MLI18n::gi()->ML_LABEL_EDIT . '">' . $item['SKU'] . '</a></div></td>';
+            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="' . $item['editUrl'] . '" target="_blank" title="' . MLI18n::gi()->ML_LABEL_EDIT . '">' . $sDisplaySku . '</a></div></td>';
         }
 
         return $html;
@@ -194,36 +207,9 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
                 $item['DateEnd'] = ('1' == $item['GTC'] ? '&mdash;' : strtotime($item['End']));
                 $item['LastSync'] = strtotime($item['LastSync']);
 
-                $oProduct = MLProduct::factory();
-                try {
-                    /* @var $oProduct ML_Shop_Model_Product_Abstract  */
-                    if (
-                            !$oProduct->getByMarketplaceSKU($item['SKU'])->exists() && !$oProduct->getByMarketplaceSKU($item['SKU'], true)->exists()
-                    ) {
-                        throw new Exception;
-                    }
-                    $item['ProductsID'] = $oProduct->get('productsid');
-                    // Product may exist, but have no quantity or price
-                    try {
-                        $item['ShopQuantity'] = $oProduct->getStock();
-                    } catch (Exception $oNoQuantityExc) {
-                        $item['ShopQuantity'] = '&mdash;';
-                    }
-                    try {
-                        $item['ShopPrice'] = $oProduct->getShopPrice();
-                    } catch (Exception $oNoPriceExc) {
-                        $item['ShopPrice'] = '&mdash;';
-                    }
-                    $item['ShopTitle'] = $oProduct->getName();
-                    $item['ShopVarText'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                } catch (Exception $oExc) {
-                    $item['ShopQuantity'] = $item['ShopPrice'] = $item['ShopTitle'] = '&mdash;';
-                    $item['ShopVarText'] = '&nbsp;';
-                    $item['ProductsID'] = 0;
-                    $item['editUrl'] = '';
-                    $item['ShopPrice'] = '&mdash;';
-                    MLMessage::gi()->addDebug($oExc);
+                $item['DisplaySKU'] = $item['SKU'];
+                if ($item['SKU'] === '' && !empty($item['ItemID'])) {
+                    $item['SKU'] = $item['ItemID'];
                 }
             }
 
@@ -231,8 +217,22 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
         }
     }
 
+    /**
+     * Shop data (cached for all marketplaces) plus the eBay parts.
+     * Search by the real SKU, the SKU of a row without SKU is the ItemID (see prepareData).
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $sSku = isset($item['DisplaySKU']) ? $item['DisplaySKU'] : $item['SKU'];
+        $item = array_merge($item, $this->getShopProductData(trim($sSku)));
+        $item['ShopVarText'] = !empty($item['found']) ? $item['ShopTitle'] : '&nbsp;';
+        return $item;
+    }
+
     protected function getItemPrice($item) {
-        $renderedShopPrice = (isset($item['Currency']) && isset($item['ShopPrice']) && 0 != $item['ShopPrice']) ? MLPrice::factory()->format($item['ShopPrice'], $item['Currency']) : '&mdash;';
+        $renderedShopPrice = $this->formatShopPrice($item, isset($item['Currency']) ? $item['Currency'] : null);
         if (    (isset($item['ManufacturersPrice']) || isset($item['OldPrice']))
              && (isset($item['Currency']) && isset($item['Price']) && 0 != $item['Price'])) {
                 $sMarketplacePrice = MLPrice::factory()->format($item['Price'], $item['Currency']);
@@ -250,10 +250,6 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
         return '<td title="' . fixHTMLUTF8Entities($item['ItemTitle'], ENT_COMPAT) . '">' . $item['ItemTitleShort'] . '<br /><span class="small">' . $item['VariationAttributesText'] . '</span></td>';
     }
 
-    protected function getQuantities($item) {
-        return '<td>' . $item['ShopQuantity'] . ' / ' . $item['Quantity'] . '<br />' . date("d.m.Y", $item['LastSync']) . ' &nbsp;&nbsp;<span class="small">' . date("H:i", $item['LastSync']) . '</span></td>';
-    }
-
     protected function getIcon($item) {
         return ('ml' == $item['listedBy']) ? '&nbsp;<img src="' . MLHttp::gi()->getResourceUrl('images/magnalister_11px_icon_color.png') . '" width=11 height=11 />' : '';
     }
@@ -263,7 +259,7 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
             foreach ($this->pendingItems as $sKye => $aPendingItems) {
                 if (!empty($aPendingItems['itemsCount'])) {
                     $this->sSynchMessages .= '<div class="successBoxBlue"> ' . $this->__('ML_EBAY_N_PENDING_UPDATES_TITLE_' . strtoupper($sKye)) . " "
-                            . ' ' . sprintf(ML_EBAY_N_PENDING_UPDATES_ESTIMATED_TIME_M, $aPendingItems['itemsCount'], $aPendingItems['estimatedWaitingTime'])
+                            . ' ' . sprintf(MLI18n::gi()->ML_EBAY_N_PENDING_UPDATES_ESTIMATED_TIME_M, $aPendingItems['itemsCount'], $aPendingItems['estimatedWaitingTime'])
                             . '</div>';
                 }
             }
@@ -304,6 +300,12 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
             'itemsCount' => $waitingItems,
             'estimatedWaitingTime' => $maxEstimatedTime
         );
+    }
+    protected function getInventory() {
+        $result = parent::getInventory();
+        // eBay sync test
+        //$result['DATA']=json_decode(file_get_contents(MLFilesystem::gi()->findResource('resource/json/sample.json')['path']), true);
+        return $result;
     }
 
 }

@@ -21,11 +21,48 @@ MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_VariationsAbstract');
 
 class ML_Metro_Controller_Metro_Prepare_Variations extends ML_Form_Controller_Widget_Form_VariationsAbstract {
 
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Metro variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addJs(array(
+                'magnalister.react.prepareform.recursive.ajax.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+    }
 
     protected function getCategoryName($sCategoryId){
 
-        $oCat = MLDatabase::factory(MLModul::gi()->getMarketPlaceName().'_categoriesmarketplace');
+        $oCat = MLDatabase::factory(MLModule::gi()->getMarketPlaceName().'_categoriesmarketplace');
         return $oCat->init(true)->set('categoryid', $sCategoryId)->get('categoryname');
 
+    }
+
+    /**
+     * Override saveAction to handle React-based variation matching
+     *
+     * @param bool $blExecute Whether to execute the action
+     * @return void
+     */
+    public function saveAction($blExecute = true) {
+        if ($blExecute) {
+            $aActions = $this->getRequest($this->sActionPrefix);
+            $savePrepare = isset($aActions['saveaction']) && $aActions['saveaction'] === '1';
+            $aMatching = $this->getRequestField();
+            $sIdentifier = isset($aMatching['variationgroups.value']) ? $aMatching['variationgroups.value'] : null;
+
+            if ($sIdentifier === 'none' || $sIdentifier === '') {
+                MLMessage::gi()->addError(self::getMessage('_prepare_match_variations_no_selection'));
+            } elseif ($savePrepare && $sIdentifier !== null) {
+                MLRequest::gi()->set('resetForm', true);
+                MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+            }
+        }
     }
 }

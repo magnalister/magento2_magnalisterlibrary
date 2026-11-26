@@ -40,6 +40,32 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
      */
     protected $oPrepareList = null;
 
+    // limit must be bigger than 1 there can be an issue with pagination when is set to 1
+    protected $iPrepareProductsLimit = 5;
+    protected $iPrepareProductsTotalCount = 0;
+
+    /**
+     * Whether this prepare action failed, for the 'error' flag of the ajax reply.
+     *
+     * Deliberately an own flag and not MLMessage: unrendered messages are kept in the
+     * session across requests, so asking MLMessage would let an older, never displayed
+     * error report the next, clean preparation as failed. And the other way round, the
+     * marketplace services register part of their errors as a warning or only in their
+     * own list, so a message is not there for every failure either.
+     * @var bool
+     */
+    protected $blPrepareError = false;
+
+    /**
+     * Marks this prepare action as failed. Call it wherever an error is registered that
+     * the merchant has to react to, together with the message that says what to correct.
+     * @return self
+     */
+    protected function setPrepareError() {
+        $this->blPrepareError = true;
+        return $this;
+    }
+
     /**
      * value of magnalister_selection.selectionname for create list-object
      * @return string
@@ -54,27 +80,14 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
     
     protected function construct() {
         $this->oPrepareHelper = MLHelper::gi('Model_Table_' . MLModule::gi()->getMarketPlaceName() . '_PrepareData');
-        $oTable = MLDatabase::factory('selection')->set('selectionname', $this->getSelectionNameValue());
-        $this->oSelectList = $oTable->getList();
+
+        $this->setProductTotalContAndSelectList();
         if ($this->oSelectList->getCountTotal() == 0) {
             MLMessage::gi()->addDebug('no product is selected');
             MLHttp::gi()->redirect($this->getParentUrl());
         }
-        $this->oPrepareList = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_prepare')->getList();
-        $this->oPrepareList->getQueryObject()->where($this->oPrepareHelper->getPrepareTableProductsIdField()." in ('" . implode("', '", $this->oSelectList->get('pid')) . "')");
-        if ($this->oSelectList->getCountTotal() == 1) {
-            $aList = $this->oSelectList->getList();
-            $this->oProduct = MLProduct::factory()->set('id', current($aList)->get('pid'));
-        } else {
-            $oProductList = MLDatabase::factory('product')->getList();
-            $oProductList->getQueryObject()->where('id in('.  implode(', ', $this->oSelectList->get('pid')).')');
-            $aParentIds = $oProductList->get('parentid', true);
-            if (count($aParentIds) == 1) {
-                $this->oProduct = MLProduct::factory()->set('id', current($aParentIds));
-            } else {
-                $this->oProduct = null;
-        }
-        }
+        $this->oPrepareList = $this->getPrepareListOfProducts($this->oSelectList->get('pid'));
+        $this->oProduct = $this->resolveProductFromSelection();
         $this->oPrepareHelper
             ->setRequestFields($this->aRequestFields)
             ->setRequestOptional($this->aRequestOptional)
@@ -82,8 +95,67 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
             ->setProduct($this->oProduct)
         ;
     }
-    
+
+    /**
+     * @param array $aProductIds magnalister_products.id
+     * @return ML_Database_Model_List prepare rows of these products in the current marketplace
+     */
+    protected function getPrepareListOfProducts($aProductIds) {
+        $oPrepareList = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_prepare')->getList();
+        $oPrepareList->getQueryObject()->where($this->oPrepareHelper->getPrepareTableProductsIdField()." in ('" . implode("', '", $aProductIds) . "')");
+        return $oPrepareList;
+    }
+
+    /**
+     * Resolves the single product the prepare form operates on.
+     *
+     * Returns the product when the current selection is exactly one product, or when all
+     * selected products share a single parent. Returns null when the selection spans more
+     * than one parent (a genuine multi-product prepare) or none can be resolved; in that
+     * case the single-product-only fields are not shown.
+     *
+     * @return ML_Shop_Model_Product_Abstract|null
+     */
+    protected function resolveProductFromSelection() {
+        if ($this->oSelectList->getCountTotal() === 1) {
+            $aList = $this->oSelectList->getList();
+            return MLProduct::factory()->set('id', current($aList)->get('pid'));
+        }
+        $aParentIds = $this->getSelectionDistinctParentIds();
+        if (count($aParentIds) === 1) {
+            return MLProduct::factory()->set('id', reset($aParentIds));
+        }
+        return null;
+    }
+
+    /**
+     * Distinct ParentId values of the products in the CURRENT selection only.
+     *
+     * The query is scoped to this form's own selection name (e.g. 'apply') so that rows
+     * from other selections in the same session (notably 'checkin'/Upload Items) are not
+     * counted; otherwise an unrelated, different-parent product left selected elsewhere
+     * would push the count above 1 and hide all single-product fields. OTRS #611625
+     *
+     * @return array list of ParentId values
+     */
+    protected function getSelectionDistinctParentIds() {
+        $oProductTable = MLDatabase::factory('product', ML_Shop_Model_Product_Abstract::class);
+        $oTable = MLDatabase::factory('selection', ML_Database_Model_Table_Selection::class)
+            ->set('selectionname', $this->getSelectionNameValue());
+
+        $oProductSelect = $oTable->getList()->getQueryObject()
+            ->select('DISTINCT `ParentId`', true)
+            ->join(array($oProductTable->getTableName(), 'p', $oTable->getTableName().'.pid=p.ID'), ML_Database_Model_Query_Select::JOIN_TYPE_INNER);
+
+        $aParentIds = array();
+        foreach ($oProductSelect->getResult() as $aRow) {
+            $aParentIds[] = $aRow['ParentId'];
+        }
+        return $aParentIds;
+    }
+
     protected function getFieldMethods($aField) {
+        //var_dump(get_class($this->oProduct));
         if (
             !isset($aField['singleproduct']) 
             || $aField['singleproduct'] == false
@@ -123,11 +195,15 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
     public function prepareAction($blExecute = true) {
         if ($blExecute) {
             $aSelectionToDelete =  array();
+            // assigned inside the try, but read in the ajax block below, which runs after
+            // an exception as well: staying on the form is the right answer then.
+            $blRedirect = false;
             try {
                 $oProductBackup = $this->oProduct;
                 $aCols = array_keys($this->oPrepareList->getModel()->getTableInfo());
-                $blError =false;                
-                foreach ($this->oSelectList->get('pid') as $sProductsId) {
+                $blError = false;
+                $data = $this->oSelectList->get('pid');
+                foreach ($data as $sProductsId) {
                     try {
                         $this->oProduct = MLProduct::factory()->set('id', $sProductsId);
                         $aSelectionToDelete[] = $sProductsId;
@@ -162,6 +238,11 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
                         }
                     } catch(Exception $oEx) {
                         MLMessage::gi()->addDebug($oEx);
+                        // also as an error, not debug only: this aborts the product and
+                        // the reply below reports the run as failed, so the merchant has
+                        // to be told why instead of facing a form that just stays put.
+                        MLMessage::gi()->addError($oEx, '', false);
+                        $this->setPrepareError();
                         $blError = true;
                     }
                 }
@@ -174,8 +255,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
                     $this->oPrepareHelper->saveToConfig();
                 }
                 if (method_exists($this->oPrepareList->getModel(), 'getPreparedTimestampFieldName')) {
-                    // one request = one timestamp, needed for filtering in productlists
-                    $this->oPrepareList->set($this->oPrepareList->getModel()->getPreparedTimestampFieldName(), date('Y-m-d H:i:s'));
+                    MLHelper::gi('PreparedTimestamp')->applyTo($this->oPrepareList);
                 }
                 $this->oPrepareList->save();
                 $this->aRequestFields = array();
@@ -188,13 +268,62 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
                     ->setProduct($this->oProduct)
                 ;
                 if ($blRedirect && !(MLSetting::gi()->blPreventRedirect)) {
-                    MLDatabase::factory('selection')->getList()->getQueryObject()->where('pid in ('.implode(',', $aSelectionToDelete).')')->doDelete();
-                    MLHttp::gi()->redirect($this->getParentUrl());
+                    if (!MLHttp::gi()->isAjax()) {
+                        MLHttp::gi()->redirect($this->getParentUrl());
+                    }
                 }
             } catch(Exception $oEx) {
-                MLMessage::gi()->addError($oEx);
+                // Recursive preparation reloads the form; keep the error for that page.
+                MLMessage::gi()->addError($oEx, '', false);
+                // the reply below reports the run as failed from this flag alone, so an
+                // exception that aborts the whole action has to set it too - without it
+                // the last page still answered success and the merchant got the green
+                // box for a run that saved nothing.
+                $this->setPrepareError();
             }
-            return $this;
+            if (MLHttp::gi()->isAjax()) {
+                $redirect = false;
+                if ($blRedirect && !(MLSetting::gi()->blPreventRedirect)) {
+                    $redirect = true;
+                }
+                if ((int)MLRequest::gi()->data('offset') === 0) {
+                    $currentOffset = $this->iPrepareProductsLimit;
+                } else {
+                    $requestOffset = (ctype_digit(MLRequest::gi()->data('offset'))) ? (int)MLRequest::gi()->data('offset') : 0;
+                    $currentOffset = $requestOffset + $this->iPrepareProductsLimit;
+                }
+
+                if ($currentOffset >= $this->iPrepareProductsTotalCount) {
+                    $success = true;
+                    if($blRedirect) {
+                        MLDatabase::factory('selection', ML_Database_Model_Table_Selection::class)->getList()->getQueryObject()->doDelete();
+                    }
+                } else {
+                    $success = false;
+                }
+                // The recursive-ajax dialog compares against true (=== true) and shows
+                // the green success box for everything else, so a hard-coded '' meant the
+                // merchant was told "saved" even when the preparation failed - a failed
+                // marketplace verification (missing mandatory data) being the case that
+                // brought this up.
+                MLSetting::gi()->add(
+                    'aAjax',
+                    array(
+                        'success' => $success,
+                        'error' => $this->blPrepareError,
+                        'offset' => $currentOffset,
+                        'info' => array(
+                            'total' => $this->iPrepareProductsTotalCount,
+                            'current' => $currentOffset,
+                            'purge' => false,
+                            'redirect' => $redirect
+                        ),
+                    )
+                );
+                $this->finalizeAjax();
+            } else {
+                return $this;
+            }
         } else {
             return array(
                 'aI18n' => array('label' => MLI18n::gi()->get('form_action_prepare')),
@@ -219,15 +348,40 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
             return $this;
         } else {
             return array(
-                'aI18n' => array('label' => MLI18n::gi()->get('form_action_unprepare')),
+                'aI18n' => array('buttontext' => MLI18n::gi()->get('form_action_unprepare')),
                 'aForm' => array(
-                    'type' => 'submit', 
+                    'type' => 'postbutton',
                     'position' => 'left',
+                    'action' => $this->getCurrentUrl(array()),  // Base URL without parameters
+                    'params' => array(
+                        MLHttp::gi()->parseFormFieldName('method')=>'unprepare'
+                    )  // POST parameters
                 )
             );
         }
     }
-    
+
+    public function callAjaxUnprepare() {
+            // In ajax requests oSelectList and oPrepareList only hold the first iPrepareProductsLimit selected
+            // products (see setProductTotalContAndSelectList()). Unprepare has to cover the whole selection:
+            // otherwise a product with more than 5 variants kept the other variants prepared, the form showed
+            // their category again after the reload and the attribute matching saved the removed variants back.
+            $aProductIds = array();
+            foreach ($this->oSelectList->getQueryObject()->getAll() as $aSelected) {
+                $aProductIds[] = $aSelected['pID'];
+            }
+            $this->oPrepareList = $this->getPrepareListOfProducts($aProductIds);
+            $this->oPrepareList->delete();
+            $this->aRequestFields=array();
+            $this->aRequestOptional=array();
+            $this->oPrepareHelper
+                ->setRequestFields($this->aRequestFields)
+                ->setRequestOptional($this->aRequestOptional)
+                ->setPrepareList($this->oPrepareList)
+            ;
+            return $this;
+    }
+
     /**
      * checks if a field is active, or not
      *
@@ -259,5 +413,27 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
         $aData = $this->oPrepareList->get(str_replace('.', '_', $sField), true);
 
         return is_array($aData) ? current($aData) : $aData;
+    }
+
+    /**
+     * Set the iPrepareProductsTotalCount and oSelectList for recursive ajax we use in progress bar functionality
+     *
+     * @return void
+     */
+    private function setProductTotalContAndSelectList() {
+        $oTableCurrentPage = MLDatabase::factory('selection',ML_Database_Model_Table_Selection::class)->set('selectionname', $this->getSelectionNameValue());
+        if (MLHttp::gi()->isAjax()){
+            if (MLRequest::gi()->data('total') === null) {
+                $oTableCurrentPage->setLimit(0, $this->iPrepareProductsLimit);
+                $this->iPrepareProductsTotalCount = $oTableCurrentPage->getList()->getCountTotal();
+                //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($this->iPrepareProductsTotalCount));
+            } else {
+                $this->iPrepareProductsTotalCount = (int)MLRequest::gi()->data('total') ;
+                $requestOffset = (int)MLRequest::gi()->data('offset');
+                //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($requestOffset,$this->iPrepareProductsTotalCount));
+                $oTableCurrentPage->setLimit($requestOffset, $this->iPrepareProductsLimit);
+            }
+        }
+        $this->oSelectList = $oTableCurrentPage->getList();
     }
 }

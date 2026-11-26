@@ -17,7 +17,8 @@
  */
 
 class ML_Cdiscount_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncOrderStatus_Abstract {
-    
+    protected $cancelApiAction = 'CancelOrder';
+
     protected function postProcessError($aError, &$aModels) {
         $sMarketplaceOrderId = null;
         if (isset($aError['DETAILS']) && isset($aError['DETAILS'][$this->sOrderIdentifier])) {
@@ -38,76 +39,28 @@ class ML_Cdiscount_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_
         }
     }
 
-    /**
-     * @param $oOrder
-     * @return array|mixed|string|null
-     */
-    protected function getCarrier($oOrder) {
+    public function getOrderstatusCarrier() {
         $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier.select');
-
-        switch ($sConfigCarrier) {
-            case 'matchShopShippingOptions':
-                $sCarrier = $oOrder->getShopOrderCarrierOrShippingMethodId();
-
-                $aCarrierShippingMethodMatching = MLModule::gi()->getConfig('orderstatus.carrier.matching');
-                $sMatchedKey = $this->findTheConfigKey($aCarrierShippingMethodMatching, $sCarrier, 'shopCarrier');
-                if (isset($sMatchedKey)) {
-                    if ($aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'] === 'UseShopValue') {
-                        return $oOrder->getShopOrderCarrierOrShippingMethod();
-                    }
-                    return $aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'];
-                } else {
-                    MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                        'Problem' => '#carrier-code# is not matched correctly!',
-                    ));
-                    return null;
-                }
-            case 'orderFreetextField':
-                $mData = $oOrder->getAdditionalOrderField('carrierCode');
-                if ($mData !== null) {
-                    return $mData;
-                } else {
-                    MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                        'Problem' => '#carrier-code# is not filled in order detail of shop or it is empty!',
-                    ));
-                    return null;
-                }
-            case 'freetext':
-                $sTextField = MLModule::gi()->getConfig('orderstatus.carrier.freetext');
-                if (!empty($sTextField)) {
-                    return $sTextField;
-                } else {
-                    MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                        'Problem' => 'For #carrier-code# "freetext" configuration right text field is empty!',
-                    ));
-                    return null;
-                }
-            default:
-            {
-                //order attribute freetext field(only in Shopware 5)
-                if (strpos($sConfigCarrier, 'a_') === 0) {
-                    return $oOrder->getAttributeValue($sConfigCarrier);
-                }
-
-                //Cdiscount predefined carrier
-                if (!empty($sConfigCarrier)) {
-                    return $sConfigCarrier;
-                }
-                MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                    'Problem' => '#carrier-code# is not configured!',
-                ));
-                return null;
-            }
-        }
-
+        return $sConfigCarrier;
     }
 
-    protected function findTheConfigKey($aConfigMatching, $sSearchedKey, $sKey) {
-        foreach ($aConfigMatching as $iIndex => $aMatching) {
-            if ($aMatching[$sKey] === (string)$sSearchedKey) {
-                return $iIndex;
+    /**
+     * Manipulates the request data.
+     *
+     * * Adds cancellation reasons to cancelled shipments.
+     *
+     * @param array $aRequest
+     * @return array
+     */
+    protected function manipulateRequest($aRequest)
+    {
+        $aConfig = MLModule::gi()->getConfig();
+        if ($aRequest['ACTION'] == $this->cancelApiAction) {
+            foreach ($aRequest['DATA'] as &$aOrder) {
+                $aOrder['CancellationReason'] = $aConfig['orderstatus.cancellation_reason'];
             }
         }
-        return null;
+
+        return $aRequest;
     }
 }

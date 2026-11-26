@@ -48,6 +48,13 @@ class ML_PriceMinister_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         return $mReturn;
     }
 
+    public function getStatusConfigurationKeyToBeConfirmedOrCanceled() {
+        $configFields = parent::getStatusConfigurationKeyToBeConfirmedOrCanceled();
+        $configFields = array_merge(['orderstatus.accepted', 'orderstatus.refused', 'orderstatus.shipped'],$configFields);
+
+        return $configFields;
+    }
+
     public function getStockConfig($sType = null) {
         return array(
             'type' => $this->getConfig('quantity.type'),
@@ -73,6 +80,12 @@ class ML_PriceMinister_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             'stocksync.tomarketplace' => array('api' => 'Callback.SyncInventory', 'value' => isset($sSync) ? $sSync : 'no'),
             'orderstatus.autoacceptance' => array('api' => 'Orders.AutoAcceptance', 'value' => $sOrderAcceptance),
             'orderimport.shippingfromcountry' => array('api' => 'Orders.ShippingFromCountry', 'value' => $sOrderShippingFromCountry),
+        );
+    }
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
         );
     }
 

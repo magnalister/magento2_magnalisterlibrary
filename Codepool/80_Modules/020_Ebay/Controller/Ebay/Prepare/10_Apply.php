@@ -19,78 +19,23 @@
 MLFilesystem::gi()->loadClass('Ebay_Controller_Widget_ProductList_Ebay_Abstract');
 
 class ML_Ebay_Controller_Ebay_Prepare_Apply extends ML_Ebay_Controller_Widget_ProductList_Ebay_Abstract {
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_subtitle' => 'Subtitle',
+        'reset_description' => 'Description',
+        'reset_pictures' => array('PictureURL', 'VariationPictures'),
+        'reset_attributes' => 'ShopVariation',
+        'reset_strikeprices' => 'StrikePrice',
+    );
+    protected $aPreparationResetFieldsValues = array(
+        'StrikePrice' => 'false'
+    );
     public static function getTabTitle() {
         return MLI18n::gi()->get('ebay_prepare_apply');
     }
 
     public function __construct() {
         parent::__construct();
-        try {
-            $mExecute = $this->oRequest->get('view');
-
-            // Undo Preparation
-            if ($mExecute == 'unprepare') {
-                $oModel = MLDatabase::factory('ebay_prepare');
-                $oList = MLDatabase::factory('selection')->set('selectionname', 'apply')->getList();
-                foreach ($oList->get('pid') as $iPid) {
-                    $oModel->init()->set('products_id', $iPid)->delete();
-                }
-            } elseif ( // partly undo preparation (set to null = use always from web shop)
-                is_array($mExecute)
-                && !empty($mExecute)
-                && (
-                    in_array('reset_title', $mExecute)
-                    || in_array('reset_subtitle', $mExecute)
-                    || in_array('reset_description', $mExecute)
-                    || in_array('reset_pictures', $mExecute)
-                    || in_array('reset_strikeprices', $mExecute)
-                )
-            ) {
-                $oModel = MLDatabase::factory('ebay_prepare');
-                $oList = MLDatabase::factory('selection')->set('selectionname', 'apply')->getList();
-
-                $aProductIds = $oList->get('pid');
-                $aProductIdsChunk = array_chunk($aProductIds, 100);
-
-                $aData = array();
-
-                if (in_array('reset_title', $mExecute)) {
-                    $aData['Title'] = null;
-                }
-                if (in_array('reset_subtitle', $mExecute)) {
-                    $aData['Subtitle'] = null;
-                }
-                if (in_array('reset_description', $mExecute)) {
-                    $aData['Description'] = null;
-                }
-                if (in_array('reset_pictures', $mExecute)) {
-                    $aData['PictureURL'] = null;
-                    $aData['VariationPictures'] = null;
-                }
-                if (in_array('reset_strikeprices', $mExecute)) {
-                    $aData['StrikePrice'] = 'false';
-                }
-
-                foreach ($aProductIdsChunk as $aChunk) {
-                    $sQuery = " AND products_id IN (";
-                    foreach ($aChunk as $iProductId) {
-                        $sQuery .= "'".MLDatabase::getDbInstance()->escape($iProductId)."', ";
-                    }
-                    $sQuery = rtrim($sQuery, ", ");
-                    $sQuery .= ") ";
-
-                    MLDatabase::getDbInstance()->update(
-                        $oModel->getTableName(),
-                        $aData,
-                        array('mpID' => MLModule::gi()->getMarketPlaceId()),
-                        $sQuery
-                    );
-                }
-
-            }
-        } catch (Exception $oEx) {
-            //            echo $oEx->getMessage();
-        }
     }
 
     /**

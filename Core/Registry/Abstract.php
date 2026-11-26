@@ -220,12 +220,16 @@ abstract class MLRegistry_Abstract {
         return $aOut;
     }
     static $aExceptionCache = array();
+
     /**
-     * Getter for setted values, Content can be replaced.
-     * @param string $sName
-     * @param array $aReplace
-     * @return mixed
-     * @throws MLAbstract_Exception
+     * Retrieves the value for the specified identifier, replacing placeholders if applicable.
+     * If the identifier contains a nested key structure, an attempt is made to resolve it.
+     * Throws an exception if the value does not exist and default value handling is disabled.
+     *
+     * @param string $sName The key identifier to retrieve the value for.
+     * @param array $aReplace An array of replacement data to substitute placeholders in the value.
+     * @return mixed The value associated with the specified identifier, after applying replacements.
+     * @throws Exception If the value does not exist and `blDefaultValue` is false.
      */
     public function get($sName, $aReplace = array()) {
         if (isset($this->aData[$sName])) {
@@ -247,7 +251,7 @@ abstract class MLRegistry_Abstract {
 
         }
     }
-    
+
     /**
      * looks in mdata for {#i18n:i18nkey#} and replace results with $this->get('i18nkey')
      * @param array $aReplace looks for {#key#} replace value
@@ -286,7 +290,7 @@ abstract class MLRegistry_Abstract {
                     }
                 }
             }
-            if (is_string($mData)) {
+            if (is_string($mData) && is_array($aReplace)) {
                 foreach ($aReplace as $sKey => $sValue) {
                     $mData = str_replace('{#'.$sKey.'#}', $sValue, $mData);
                 }
@@ -388,6 +392,28 @@ abstract class MLRegistry_Abstract {
             return null;
         }
     }
+
+    /**
+     * Removes a key.
+     *
+     * @param string $sName
+     * @return $this
+     */
+    public function remove($sName) {
+        unset($this->aData[$sName]);
+        return $this;
+    }
+
+    /**
+     * Returns if the key exists.
+     *
+     * @param string $sName
+     * @return bool
+     */
+    public function has($sName) {
+        return array_key_exists($sName, $this->aData);
+    }
+
     
     /**
      * Initilaize class. Resets all values to their default.

@@ -33,8 +33,16 @@ if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {
                 foreach ($aVariants as $oProduct) {
                     ?>
                         <tr class="child">
-                            <td></td>
-                            <td class="next-child" colspan="<?php echo count($oList->getHead())+($this instanceof ML_Productlist_Controller_Widget_ProductList_Selection?1:0); ?>"></td>
+                            <td colspan="2"></td>
+                            <td class="next-child" colspan="<?php echo count($oList->getHead())+($this instanceof ML_Productlist_Controller_Widget_ProductList_Selection?1:0)-1; ?>">
+                                <div class="title">
+                                    <?php echo $oProduct->getName(); ?>&nbsp;&nbsp;
+                                    <span>
+                                        [<span style="color: #000;"><?php echo MLI18n::gi()->get('ML_LABEL_ARTICLE_NUMBER'); ?></span>: <?php echo $oProduct->getSku(); ?>,
+                                        <span style="color: #000;"><?php echo MLI18n::gi()->get('ML_LABEL_SHOP_PRICE_BRUTTO'); ?></span>: <?php echo $oProduct->getShopPrice(true, true); ?>]
+                                    </span>
+                                </div>
+                            </td>
                         </tr>
                     <?php
                     if(!$oProduct->isSingle()){

@@ -38,8 +38,8 @@ MLI18n::gi()->add('formfields__stocksync.frommarketplace', array('help' => '
     <br>
     Additionally, you can synchronize stock changes, by setting a own cronjob to your following shop-link:<br>    <i>{#setting:sSyncInventoryUrl#}</i><br>
     <br>
-    Setting an own cronjob is permitted for customers within the service plan "Flat", only.<br>
-    Own cronjob-calls, exceeding a quarter of an hour, or calls from customers, who are not within the service plan "Flat", will be blocked.<br>
+    Setting an own cronjob is permitted for customers within the service plan "Enterprise", only.<br>
+    Own cronjob-calls, exceeding a quarter of an hour, or calls from customers, who are not within the service plan "Enterprise", will be blocked.<br>
     <br>
     <br>
     <br>

@@ -1,7 +1,7 @@
 <?php 
  if (!class_exists('ML', false))
      throw new Exception();
-$latestReport = MLModul::gi()->getConfig('inventory.import');
+$latestReport = MLModule::gi()->getConfig('inventory.import');
 ?>
 
 <table class="magnaframe">
@@ -9,7 +9,11 @@ $latestReport = MLModul::gi()->getConfig('inventory.import');
     <tbody><tr><td class="fullWidth">
         <table>
             <tbody>
-            <tr><td>
+            <tr>
+                <td><?= $this->__('ML_GENERIC_LASTSYNC') ?>:</td>
+                <td><?= (($latestReport > 0) ? date("d.m.Y &\b\u\l\l; H:i:s", $latestReport) : $this->__('ML_LABEL_UNKNOWN')) ?></td>
+            </tr>
+            <tr><td colspan="2">
                     <?php echo MLI18n::gi()->ML_METRO_DELETED_OFFER_PURGE_INFO; ?>
                 </td>
             </tr>

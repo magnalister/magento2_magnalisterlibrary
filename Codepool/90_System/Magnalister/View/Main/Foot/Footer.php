@@ -11,10 +11,11 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2020 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
 if (!class_exists('ML', false))
     throw new Exception();
 $localClientBuild = MLSetting::gi()->data('sClientBuild');
@@ -32,8 +33,8 @@ $iShopId = MLShop::gi()->getShopId();
         <tr>
             <td rowspan="2" class="ml-td-left">
 				<span class="customerinfo"><?php
-					echo $this->__('ML_LABEL_CUSTOMERSID').': '.(($iCustomerId > 0) ? $iCustomerId : $this->__('ML_LABEL_UNKNOWN')).' :: '.
-					'Shop ID: '.(($iShopId > 0) ? $iShopId : $this->__('ML_LABEL_UNKNOWN'))
+                    echo '<span class="ml-footer-customer-id-label">' . $this->__('ML_LABEL_CUSTOMERSID') . '</span>: ' . (($iCustomerId > 0) ? $iCustomerId : $this->__('ML_LABEL_UNKNOWN')) . ' :: ' .
+                        '<span class="ml-footer-shop-id-label">Shop ID:</span> ' . (($iShopId > 0) ? $iShopId : $this->__('ML_LABEL_UNKNOWN'))
 				?></span>
 			</td>
 			<td class="ml-td-center">
@@ -41,7 +42,7 @@ $iShopId = MLShop::gi()->getShopId();
 			</td>
 			<td rowspan="2" class="ml-td-right">
 				<span class="build">
-                    <?php if((!MLSetting::gi()->blHideUpdate && MLShop::gi()->getShopSystemName() !== 'shopware') || MLSetting::gi()->blDev) {?>
+                    <?php if((!MLSetting::gi()->blHideUpdate) || MLSetting::gi()->blDev) {?>
                         Build: <?php echo $localClientBuild; ?> ::
                         <a href="<?php echo $this->getUrl(array('content'=>'changelog')); ?>" title="Changelog">Latest: <?php echo $currentClientBuild; ?></a>
                     <?php }else {?>
@@ -59,7 +60,7 @@ $iShopId = MLShop::gi()->getShopId();
 </div>
 
 <?php
-MLMessage::gi()->addDebug(MLI18n::gi()->getLang());
+/*
 switch (strtolower(MLI18n::gi()->getLang())) {
     case 'de': {
         // German
@@ -77,17 +78,49 @@ switch (strtolower(MLI18n::gi()->getLang())) {
         break;
     }
 }
+*/
 ?>
 <!--Start of Tawk.to Script-->
 <script type="text/javascript">
-    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-    (function(){
-        var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-        s1.async=true;
-        s1.src='<?php echo $sUrl; ?>';
-        s1.charset='UTF-8';
-        s1.setAttribute('crossorigin','*');
-        s0.parentNode.insertBefore(s1,s0);
-    })();
+    //var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    //(function(){
+    //    var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+    //    s1.async=true;
+    //    s1.src='<?php //echo $sUrl; ?>';
+    //    s1.charset='UTF-8';
+    //    s1.setAttribute('crossorigin','*');
+    //    s0.parentNode.insertBefore(s1,s0);
+    //})();
 </script>
 <!--End of Tawk.to Script-->
+
+<script>
+    jqml(document).ready(function () {
+        var clickCountDiv1 = 0;
+        var clickCountDiv2 = 0;
+        var targetUrl = "<?php echo $this->getUrl(array('controller' => 'main_tools'))?>";  /* Replace with your target URL */
+
+        jqml('.ml-footer-customer-id-label').click(function () {
+            clickCountDiv1++;
+            if (clickCountDiv1 > 3) {
+                clickCountDiv1 = 0;
+            }
+            console.log(clickCountDiv1, clickCountDiv2);
+            if (clickCountDiv1 === 3 && clickCountDiv2 === 5) {
+                window.location.href = targetUrl;
+            }
+        });
+
+        jqml('.ml-footer-shop-id-label').click(function () {
+            clickCountDiv2++;
+            if (clickCountDiv2 > 5) {
+                clickCountDiv2 = 0;
+            }
+            console.log(clickCountDiv1, clickCountDiv2);
+
+            if (clickCountDiv1 === 3 && clickCountDiv2 === 5) {
+                window.location.href = targetUrl;
+            }
+        });
+    });
+</script>

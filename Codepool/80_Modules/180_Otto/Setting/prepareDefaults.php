@@ -18,7 +18,7 @@
 
 //prepare field in this array get their value from config automatically with getFirstValue
 MLSetting::gi()->otto_prepareDefaultsFields = array(
-    'shippingtype', 'processingtime', 'freightforwarding',
+    'processingtime', 'shippingprofile',
 );
 
 MLSetting::gi()->otto_prepareDefaultsOptionalFields = array(

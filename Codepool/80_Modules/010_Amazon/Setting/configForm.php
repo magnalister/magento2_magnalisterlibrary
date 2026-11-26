@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -62,6 +62,11 @@ MLSetting::gi()->add('amazon_config_prepare', array(
                 'name' => 'itemcondition',
                 'type' => 'select',
                 'default' => 'New'
+            ),
+            array(
+                'name' => 'prepare.bulletpointseparator',
+                'type' => 'separatorinput',
+                'default' => ',',
             ),
         ),
     ),
@@ -128,15 +133,8 @@ MLSetting::gi()->add('amazon_config_prepare', array(
     'shippingtemplate' => array(
         'fields' => array(
             array(
-                'name' => 'shipping.template',
-                'type' => 'duplicate',
-                'duplicate' => array(
-                    'radiogroup' => 'default',
-                    'field' => array('type' => 'subFieldsContainer')
-                ),
-                'subfields' => array(
-                    array('name' => 'shipping.template.name', 'type' => 'string'),
-                )
+                'name' => 'shipping.template.name',
+                'type' => 'select',
             ),
         )
     ),
@@ -177,8 +175,24 @@ MLSetting::gi()->add('amazon_config_price', array(
             ),
             array(
                 'name' => 'b2b.tax_code',
-                'type' => 'matching',
+                'type' => 'duplicate',
                 'cssclass' => 'js-b2b',
+                'duplicate' => array(
+                    'field' => array('type' => 'subFieldsContainer')
+                ),
+                'subfields' => array(
+                    'taxclass' => array(
+                        'name' => 'b2b.tax_code.taxclass',
+                        'type' => 'select',
+                        'cssclass' => 'js-b2b',
+                    ),
+                    'amazoncode' => array(
+                        'name' => 'b2b.tax_code.amazoncode',
+                        'type' => 'select',
+                        'cssclass' => 'js-b2b',
+                        'cascading' => true,
+                    ),
+                ),
             ),
             array(
                 'name' => 'b2b.tax_code_container',
@@ -385,7 +399,7 @@ MLSetting::gi()->add('amazon_config_orderimport', array(
                 'type' => 'selectwithtextoption',
                 'subfields' => array(
                     'select' => array('name' => 'orderimport.shippingmethod', 'type' => 'select'),
-                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string','default' => 'amazon',)
+                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => 'Amazon',)
                 ),
                 'expert' => true,
             ),
@@ -394,7 +408,7 @@ MLSetting::gi()->add('amazon_config_orderimport', array(
                 'type' => 'selectwithtextoption',
                 'subfields' => array(
                     'select' => array('name' => 'orderimport.paymentmethod', 'type' => 'select'),
-                    'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string','default' => 'amazon',)
+                    'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string', 'default' => 'Amazon',)
                 ),
                 'expert' => true,
             ),
@@ -450,6 +464,31 @@ MLSetting::gi()->add('amazon_config_orderimport', array(
                 'name' => 'mwstfallback',
                 'type' => 'string',
                 'default' => 19,
+            ),
+            array(
+                'i18n' => 'Business-Bestellung mit USt-IdNr.',
+                'name' => 'mwstbusiness',
+                'type' => 'bool',
+                'default' => false,
+            ),
+            'mwstbusiness.deducttax' => array(
+                'name' => 'mwstbusiness.deducttax',
+                'type' => 'amazon_dependentbool',
+                'enabledby' => array('mwstbusiness'),
+                'default' => false,
+                'expert' => true,
+            ),
+            'mwstbusiness.deducttax.shipping' => array(
+                'name' => 'mwstbusiness.deducttax.shipping',
+                'type' => 'amazon_dependentbool',
+                'enabledby' => array('mwstbusiness', 'mwstbusiness.deducttax'),
+                'default' => false,
+                'expert' => true,
+            ),
+            'mwst.fbawaitforvidr' => array(
+                'name' => 'mwst.fbawaitforvidr',
+                'type' => 'bool',
+                'default' => false,
             ),
             /*//{search: 1427198983}
             array(
@@ -845,114 +884,3 @@ MLSetting::gi()->add('amazon_config_vcs', array(
     'erpInvoice' => '{#setting:formgroups__config_erpInvoice#}',
 ), false);
 
-MLSetting::gi()->add('amazon_config_bopis', array(
-    'stores' => array(
-        'fields' => array(
-            array(
-                'name' => 'bopis.stores',
-                'type' => 'amazon_bopis_store_dropdown',
-                'incolumn' => true,
-                'cssclasses' => array('ml-bopisStoreForm'),
-            ),
-            array(
-                'name' => 'bopis.array.status',
-                'type' => 'bool',
-
-            ),
-            array(
-                'name' => 'bopis.array.alias',
-                'type' => 'string',
-            ),
-            array(
-                'name' => 'bopis.array.supplysourcecode',
-                'type' => 'string',
-                'placeholder' => 'example_store_0001'
-            ),
-            array(
-                'name' => 'bopis.array.address',
-                'type' => 'amazon_bopis_address',
-                'ismaster' => true,
-            ),
-            array(
-                'name' => 'bopis.array.configuration.timezone',
-                'type' => 'select',
-                'default' => '(+01:00) Europe/Berlin',
-            ),
-            array(
-                'name' => 'bopis.array.configuration.handlingtime',
-                'type' => 'amazon_bopis_handling_time',
-                'incolumn' => true,
-            ),
-            array(
-                'name' => 'bopis.array.configuration.operationalconfiguration',
-                'type' => 'amazon_bopis_operational_configuration',
-                'ismaster' => true,
-            ),
-            /*array(
-                'name' => 'bopis.array.capabilities',
-                'type' => 'amazon_bopis_capabilities',
-                'incolumn' => true,
-            ),*/
-            array(
-                'name' => 'bopis.array.capabilities.pickupchannel.inventoryholdperiod',
-                'type' => 'amazon_bopis_handling_time',
-                'incolumn' => true,
-            ),
-        ),
-    ),
-    'products' => array(
-        'fields' => array(
-            array(
-                'name' => 'bopis.stockmanagement',
-                'type' => 'duplicate',
-                'duplicate' => array(
-                    //'radiogroup' => 'default',
-                    'field' => array('type' => 'subFieldsContainer')
-                ),
-                'incolumn' => true,
-                'subfields' => array(
-                    array(
-                        'name' => 'bopis.stockmanagement.store',
-                        'type' => 'select',
-                    ),
-                    array(
-                        'name' => 'bopis.stockmanagement.quantity',
-                        'type' => 'selectwithtextoption',
-                        'subfields' => array(
-                            'select' => array('name' => 'bopis.stockmanagement.quantity.type', 'type' => 'select'),
-                            'string' => array('name' => 'bopis.stockmanagement.quantity.value', 'type' => 'string')
-                        )
-                    ),
-                ),
-            ),
-        ),
-    ),
-    'orderimport' => array(
-        'fields' => array(
-            array(
-                'name' => 'bopis.orderstatus.open',
-                'type' => 'select'
-            ),
-        ),
-    ),
-    'orders' => array(
-        'fields' => array(
-            array(
-                'name' => 'bopis.orderstatus.readyForPickup',
-                'type' => 'select'
-            ),
-            array(
-                'name' => 'bopis.orderstatus.pickedUp',
-                'type' => 'select'
-            ),
-            array(
-                'name' => 'bopis.orderstatus.refund',
-                'type' => 'select'
-            ),
-            array(
-                'name' => 'bopis.refund.reason',
-                'type' => 'select'
-            ),
-        ),
-    ),
-), false);

@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -76,7 +76,7 @@ class ML_Metro_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Ab
 
     /**
      * no need to upload
-     * @return ML_Modul_Model_Service_AddItems_Abstract|void
+     * @return void
      */
     protected function uploadItems() {
     }
@@ -116,7 +116,7 @@ class ML_Metro_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Ab
      * @return array
      */
     protected function replaceImages($aImages) {
-        $sSize = MLModul::gi()->getConfig('imagesize');
+        $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize === null ? 500 : (int)$sSize;
         $aOut = array();
         foreach ($aImages as $sImage) {

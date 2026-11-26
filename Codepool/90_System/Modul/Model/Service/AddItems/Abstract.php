@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -19,7 +19,6 @@
 abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_Service_Abstract {
     /** @var ML_Productlist_Model_ProductList_Abstract */
     protected $oList = null;
-    protected $blPurge = false;
     protected $sAction = 'AddItems';
     protected $sGetItemsFeeAction = 'GetArticlesFee';
     protected $aError = array();
@@ -32,6 +31,11 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
         return $this->oModul->getMarketPlaceName();
     }
 
+    /**
+     * @return $this
+     * @throws MagnaException
+     * @throws Exception
+     */
     public function execute() {
         $this->addItems();
         $this->uploadItems();
@@ -43,12 +47,23 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
         return $this;
     }
 
-    public function setPurge($blPurge) {
-        $this->blPurge = $blPurge;
-        return $this;
-    }
-
+    /**
+     * Uploads items to the specified marketplace by sending an API request.
+     * Processes any errors returned from the API and logs them accordingly.
+     *
+     * @return void
+     * @throws MagnaException
+     */
     protected function uploadItems() {
+        // In validation mode (prepare-form save -> VerifyAddItems) nothing must be
+        // uploaded. Skip the live UploadItems call so saving a product preparation
+        // never issues an unsolicited marketplace upload. Marketplaces whose upload
+        // runs from execute() and inherit this base method (e.g. Amazon, Hood) would
+        // otherwise fire a real UploadItems request on every prepare-save; a failure
+        // there would wrongly mark the product verified='ERROR'.
+        if ($this->sAction === 'VerifyAddItems') {
+            return;
+        }
         $aRequest = array(
             'ACTION' => 'UploadItems',
             'SUBSYSTEM' => $this->getSubSystem(),
@@ -76,8 +91,6 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
         MLMessage::gi()->addDebug('Api Response: upload', json_indent(json_encode((isset($aResponse) && !empty($aResponse)) ? $aResponse : $aRequest)));
         if (isset($oEx)) {
             throw $oEx;
-        } else {
-            return $this;
         }
     }
 
@@ -144,7 +157,15 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
             require $sHook;
         }
     }
-    
+
+    /**
+     * Adds items to the internal list and performs necessary operations including validation,
+     * data preparation, marketplace submission, and error handling. The method works with
+     * product data and interacts with the marketplace via an API to submit the items.
+     * It includes error detection, logging, and debugging to ensure smooth execution.
+     *
+     * @return $this The current instance with updated item data and response after submission.
+     */
     protected function addItems() {
         if (count($this->oList->getMasterIds(true)) > 0) {
             if (empty($this->aData)) {
@@ -155,15 +176,19 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
                 $this->aData[] = $aAddItemData;
             }
             $this->filterAndSplitSubmitData();
-            MLMessage::gi()->addDebug('Product data before check quantity : ', 'Data: '.json_indent(json_encode($this->aData)));
+            MLMessage::gi()->addDebug('Product data before check quantity : ', json_indent(json_encode($this->aData)));
             if ($this->checkQuantity()) {
                 $aRequest = array(
                     'ACTION' => $this->sAction,
                     'SUBSYSTEM' => $this->getSubSystem(),
-                    'MODE' => ($this->blPurge ? 'PURGE' : 'ADD'),
+                    'MODE' => 'ADD',
                     'MARKETPLACEID' => $this->oModul->getMarketPlaceId(),
                     'DATA' => array_values($this->aData)//use array_values() covert indexes to auto index , other indexes can make malform error specialy in Rakuten Additem 
                 );
+
+                // Add marketplace-specific parameters
+                $aRequest = array_merge($aRequest, $this->getAdditionalRequestParams());
+
                 try {
                     if (!MLSetting::gi()->get('blDryAddItems')) {
                         $this->aResponse = $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
@@ -187,7 +212,7 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
                 }
                 // if there is a problem with non utf-8 chars it will fix it (note: in submit request its already encoded)
                 arrayEntitiesToUTF8($aRequest);
-                MLMessage::gi()->addDebug('Api Response: addItems', json_indent(json_encode((isset($aResponse) && !empty($aResponse)) ? $aResponse : $aRequest)));
+                MLMessage::gi()->addDebug('Api Response: addItems', json_indent(json_encode((!empty($aResponse)) ? $aResponse : $aRequest)));
             }
             $aStatistic = $this->oList->getStatistic();
             if ($aStatistic['iCountPerPage'] != $aStatistic['iCountTotal']) {
@@ -224,7 +249,7 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
     }
 
     /**
-     * @param $oEx
+     * @param $oEx MagnaException
      */
     protected function handleException($oEx) {
         MLMessage::gi()->addError($oEx, '', false);
@@ -238,6 +263,27 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
 
     public function haveError() {
         return count($this->aError) > 0;
+    }
+
+    /**
+     * Add an error to the list.
+     *
+     * @param string $error
+     * @return void
+     */
+    public function addError($error) {
+        $this->aError[] = $error;
+    }
+
+    /**
+     * Return the first error.
+     *
+     * @return mixed|null
+     */
+    public function getFirstError() {
+        return $this->haveError()
+            ? $this->aError[array_key_first($this->aError)]
+            : null;
     }
 
     public function getErrors() {
@@ -268,8 +314,14 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
                 continue;
             }
 
-            $matchedAttributesCodeValueId = $this->getMatchedVariationAttributesCodeValueId($product);
-            //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($matchedAttributesCodeValueId));
+            // In order to reach this case $this->aData must have key "RawAttributesMatching".
+            // This functionality at the moment is only used by "Price Minister" it was used also by Cdiscount,
+            // but we disabled it by setting shouldSendShopData as true.
+            // We had issues with "UseShopValues" flag and "getMatchedVariationAttributesCodeValueId" function because it expects
+            // attributes "Values" key to be populated but in case "UseShopValues" the "Values" are always empty,
+            // that causes the "getMatchedVariationAttributesCodeValueId" return empty array witch later causes to unset all variations
+            // and set $this->aData as empty array.
+
             if ($this->shouldSendShopData()) {
                 // It is special case in which product is sent as is. Additional data needed for splitting is unset,
                 // because it is not needed in the request.
@@ -279,6 +331,13 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
                 $submitData[] = $product;
                 continue;
             }
+
+            // After the early return above: the marketplaces that send the shop data as
+            // is (eBay, Cdiscount) never used the result, it was built and dropped again
+            // one line later - including the PHP 8 warning it can raise on an attribute
+            // matched to a literal value, which aborted their whole AddItems run.
+            $matchedAttributesCodeValueId = $this->getMatchedVariationAttributesCodeValueId($product);
+            //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($matchedAttributesCodeValueId));
 
             // Getting only variations that are not skipped.
             $product['Variations'] = $this->getMatchedVariations($product, $matchedAttributesCodeValueId);
@@ -330,7 +389,13 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
         $matchedAttributeFormatted = array();
         // Go through all matched attributes.
         foreach ($allMatchedAttributes as $mpAttributeCode => $matchedAttribute) {
-            if (!is_array($matchedAttribute['Values']) ||
+            // An attribute matched to a literal value (freetext, attribute_value)
+            // carries no "Values" at all. The literal check below would skip it, but
+            // this line reads the key first: on PHP 8 the resulting warning is turned
+            // into a thrown ErrorException by the shop (Shopware 6), which aborts the
+            // whole AddItems/VerifyAddItems run before anything is sent to the API.
+            if (!isset($matchedAttribute['Values']) ||
+                !is_array($matchedAttribute['Values']) ||
                 $this->getAttributeMatchingHelper()->attributeMatchedValueIsLiteral($matchedAttribute) ||
                 in_array($mpAttributeCode, $variationBlackList) ||
                 //                (!empty($variationTheme) && !in_array($mpAttributeCode, $variationTheme[key($variationTheme)]))
@@ -702,5 +767,12 @@ abstract class ML_Modul_Model_Service_AddItems_Abstract extends ML_Modul_Model_S
      */
     protected function getAttributeMatchingHelper() {
         return MLHelper::gi('Model_Service_AttributesMatching');
+    }
+
+    /**
+     * @return array of additional request parameters
+     */
+    protected function getAdditionalRequestParams() {
+        return [];
     }
 }

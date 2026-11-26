@@ -19,6 +19,62 @@
 MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_ConfigData_Abstract');
 
 class ML_Metro_Helper_Model_Table_Metro_ConfigData extends ML_Form_Helper_Model_Table_ConfigData_Abstract {
+    /**
+     * @var array|null
+     */
+    private $crossBorderDefaultSettings = null;
+
+    /**
+     * Disable the field, if stock options can't be set due to cross borders limitation.
+     *
+     * @param array $aField
+     * @param string $tooltip
+     * @param string|null $default
+     * @return void
+     * @throws MLAbstract_Exception
+     * @throws ML_Filesystem_Exception
+     * @throws MagnaException
+     */
+    private function disableStockOptionWithTooltip(&$aField, $tooltip, $default = null) {
+        $module = MLModule::gi();
+        /** @var $module ML_Metro_Model_Modul */
+        if (!$module->canSetStockOptions()) {
+            if (!array_key_exists('i18n', $aField)) {
+                $aField['i18n'] = array();
+            }
+            $aField['i18n']['tooltip'] = $tooltip;
+            $aField['disabled'] = true;
+
+            if (null !== $default) {
+                $aField['value'] = $default;
+            }
+        }
+    }
+
+    /**
+     * Return the default value from the marketplace configuration which is responsible for stock options, if the
+     * current is not.
+     *
+     * @param string $key
+     * @return string|null
+     */
+    private function getStockOptionDisabledDefaultValue($key) {
+        $default = null;
+        /** @var ML_Metro_Model_Modul $module */
+        $module = MLModule::gi();
+        if (!$module->canSetStockOptions()) {
+            if (null === $this->crossBorderDefaultSettings) {
+                /** @var ML_Metro_Helper_Model_CrossBordersConfiguration $crossBorders */
+                $crossBorders = MLHelper::gi('Model_CrossBordersConfiguration');
+                $this->crossBorderDefaultSettings = $crossBorders->getMarketplace(
+                    $crossBorders->getCrossBordersStockOptionsMarketplaceId(
+                        $module->getMarketPlaceId()));
+            }
+            $default = $this->crossBorderDefaultSettings[$key];
+        }
+
+        return $default;
+    }
 
     public function processingTimeField(&$aField) {
         for ($i = 0; $i < 100; $i++) {
@@ -39,11 +95,167 @@ class ML_Metro_Helper_Model_Table_Metro_ConfigData extends ML_Form_Helper_Model_
         unset($aField['values'][0]);
     }
 
+    /**
+     * Adds the combinations for cross borders in the data attributes.
+     *
+     * @param array $aField
+     * @return void
+     * @throws MagnaException
+     */
+    public function shippingdestinationField(&$aField) {
+        $response = MagnaConnector::gi()->submitRequest(array(
+            'SUBSYSTEM' => 'METRO',
+            'ACTION' => 'GetOriginDestinationCombinations'
+        ));
+        // we got no valid data, stop here
+        if (!is_array($response) || !array_key_exists('STATUS', $response)
+            || 'SUCCESS' != $response['STATUS']
+        ) {
+            return;
+        }
+
+        if (!array_key_exists('html-data', $aField)) {
+            $aField['html-data'] = array();
+        }
+        $aField['html-data']['origin-destination-combinations'] = htmlspecialchars(json_encode($response['DATA']));
+    }
+
+    /**
+     * Adds the cross borders information for the JavaScript widget to the shipping origin field.
+     *
+     * @param array $aField
+     * @return void
+     */
+    public function shippingoriginField(&$aField) {
+        /** @var ML_Metro_Model_Modul $module */
+        $module = MLModule::gi();
+
+        $config = $module->getConfig();
+        $mpID = (int)$module->getMarketPlaceId();;
+        /** @var ML_Metro_Helper_Model_CrossBordersConfiguration $crossBorders */
+        $crossBorders = MLHelper::gi('Model_CrossBordersConfiguration');
+        $crossBordersSettings = $crossBorders->getCrossBorderSettings($mpID);
+        foreach ($crossBordersSettings as $key => $marketplace) {
+            $tabLabel = '';
+            if (!empty($config['tabident'][$marketplace['mpID']])) {
+                $tabLabel = $config['tabident'][$marketplace['mpID']];
+            }
+            if (!$tabLabel) {
+                $tabConfig = $crossBorders->getMarketplace($marketplace['mpID']);
+                $tabLabel = MLSetting::gi()->get('formgroups_metro__country__fields__shippingdestination__values__'.$tabConfig['shippingdestination']);
+            }
+            $crossBordersSettings[$key]['tab_label'] = $tabLabel;
+            $crossBordersSettings[$key]['tab_link'] = MLHttp::gi()->getUrl(array(
+                'controller' => 'metro:'.$marketplace['mpID'].'_config_priceandstock'
+            ));
+        }
+
+        $aField['clientKey'] = $module->getConfig('clientkey');
+        $aField['crossBorders'] = $crossBordersSettings;
+    }
+
+    /**
+     * Change the parameters for the quantity type field in price/stock settings.
+     *
+     * Disable the field with a tooltip, if it's not the first metro tab with the same account and origin setting.
+     * (Cross borders limitation)
+     *
+     * @param array $aField
+     * @return void
+     * @throws MLAbstract_Exception
+     * @throws ML_Filesystem_Exception
+     * @throws MagnaException
+     */
+    public function quantity_typeField(&$aField) {
+        parent::quantity_typeField($aField);
+
+        $this->disableStockOptionWithTooltip($aField,
+            MLI18n::gi()->get('ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_TOOLTIP'),
+            $this->getStockOptionDisabledDefaultValue('quantity.type'));
+    }
+
+    /**
+     * Change the parameters for the quantity type field in price/stock settings.
+     *
+     * Disable the field with a tooltip, if it's not the first metro tab with the same account and origin setting.
+     * (Cross borders limitation)
+     *
+     * @param array $aField
+     * @return void
+     * @throws MLAbstract_Exception
+     * @throws ML_Filesystem_Exception
+     * @throws MagnaException
+     */
+    public function quantity_valueField(&$aField) {
+        parent::quantity_valueField($aField);
+
+        $this->disableStockOptionWithTooltip($aField,
+            MLI18n::gi()->get('ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_TOOLTIP'),
+            $this->getStockOptionDisabledDefaultValue('quantity.value'));
+    }
+
+    /**
+     * Change the parameters for the max quantity stock field in price/stock settings.
+     *
+     * Disable the field with a tooltip, if it's not the first metro tab with the same account and origin setting.
+     * (Cross borders limitation)
+     *
+     * @param $aField
+     * @return void
+     * @throws MLAbstract_Exception
+     * @throws ML_Filesystem_Exception
+     * @throws MagnaException
+     */
+    public function maxquantityField(&$aField) {
+        $this->disableStockOptionWithTooltip($aField,
+            MLI18n::gi()->get('ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_TOOLTIP'),
+            $this->getStockOptionDisabledDefaultValue('maxquantity'));
+    }
+
+    /**
+     * Change the parameters for the stock sync to marketplace field in price/stock settings.
+     *
+     * Disable the field with a tooltip, if it's not the first metro tab with the same account and origin setting.
+     * (Cross borders limitation)
+     *
+     * @param $aField
+     * @return void
+     * @throws MLAbstract_Exception
+     * @throws ML_Filesystem_Exception
+     * @throws MagnaException
+     */
+    public function stocksync_toMarketplaceField(&$aField) {
+        parent::stocksync_toMarketplaceField($aField);
+
+        $this->disableStockOptionWithTooltip($aField,
+            MLI18n::gi()->get('ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_TOOLTIP'), 'no');
+    }
+
     public function businessModelField(&$aField) {
         $aField['values'] = array(
             '' => 'B2B / B2C',
             'B2B' => 'B2B',
         );
+    }
+
+    public function shippingprofile_costField(&$aField) {
+        if (!isset($aField['value']) || !is_array($aField['value'])) {
+            return;
+        }
+
+        foreach ($aField['value'] as &$shippingCost) {
+            $shippingCost = str_replace(',', '.', trim($shippingCost));
+            if ($shippingCost === '') {
+                $shippingCost = 0;
+            }
+
+            if (!is_numeric($shippingCost)) {
+                $this->addError($aField, MLI18n::gi()->get('metro_config_shippingprofile_cost_error'));
+            } else {
+                $shippingCost = number_format((float)$shippingCost, 2, '.', '');
+            }
+        }
+        unset($shippingCost);
     }
 
     public function orderstatus_acceptedField(&$aField) {
@@ -52,19 +264,50 @@ class ML_Metro_Helper_Model_Table_Metro_ConfigData extends ML_Form_Helper_Model_
     }
 
     public function orderstatus_cancellationreasonField(&$aField) {
-        $aField['values'] = MLModul::gi()->getMetroCancellationReasons();
+        $aField['values'] = MLModule::gi()->getMetroCancellationReasons();
     }
 
     public function primaryCategoryField(&$aField) {
         $aRequest = MLRequest::gi()->data();
-        if (MLModule::gi()->getMarketPlaceName().':'.MLModul::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
-            $aField['values'] = MLDatabase::factory(MLModul::gi()->getMarketPlaceName().'_variantmatching')->getTopPrimaryCategories();
+        if (MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
+            $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName().'_variantmatching')->getTopPrimaryCategories();
         } else {
-            $aField['values'] = MLDatabase::factory(MLModul::gi()->getMarketPlaceName().'_prepare')->getTopPrimaryCategories();
+            $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName().'_prepare')->getTopPrimaryCategories();
         }
     }
 
     public function orderstatus_carrierField(&$aField) {
+        $aField['type'] = 'string';
+    }
+
+    /**
+     * Supplies the marketplace-carrier / shop-carrier value lists for the "Spediteur" matching table
+     * (shown when "matchShopShippingOptions" is selected in the orderstatus.carrier field).
+     *
+     * @param array $field
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function orderstatus_carrier_matchingField(&$field) {
+        $field['i18n']['matching'] = array(
+            'titlesrc' => MLI18n::gi()->get('config_carrier_matching_title_marketplace_carrier'),
+            'titledst' => MLI18n::gi()->get('config_carrier_matching_title_shop_carrier')
+        );
+        $field['valuesdst'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+        $field['valuessrc'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+
+        $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
+        if (!empty($shopCarriers)) {
+            $field['valuesdst'] = $field['valuesdst'] + $shopCarriers;
+        }
+
+        // Pull carriers from METRO's delivery-carrier dictionary (GetCarriers ACTION)
+        $marketplaceCarriers = $this->callApiCarriers(array('ACTION' => 'GetCarriers'), 60);
+        if (!empty($marketplaceCarriers)) {
+            $field['valuessrc'] = $field['valuessrc'] + $marketplaceCarriers;
+        }
+
+        return $field;
     }
 
     /**

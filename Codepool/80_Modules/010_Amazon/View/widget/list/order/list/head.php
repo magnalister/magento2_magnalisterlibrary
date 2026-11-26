@@ -9,13 +9,6 @@
     <tr>
         <?php if($this->isSelectable()) { ?>
             <th style="width: 20px;">
-                <?php if(method_exists($this,'isBopis') && $this->isBopis()) { ?>
-                    <div class="nowrap" style="display: flex; align-items: center">
-                        <input type="checkbox" id="selectAll"/>
-                        <label for="selectAll"><?php echo $this->__('ML_LABEL_CHOICE') ?>
-                        </label>
-                    </div>
-                <?php } ?>
             </th>
         <?php } ?>
         <?php foreach ($oList->getHead() as $aHead) { ?>

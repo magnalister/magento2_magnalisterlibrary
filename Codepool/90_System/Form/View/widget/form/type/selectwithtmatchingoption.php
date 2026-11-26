@@ -37,7 +37,7 @@ if (isset($aSelect['matching']) && $aSelect['matching'] !== 'noMatching') {
 
 $aMatching = $aField['subfields']['matching'];
 $aMatching['type'] = isset($aMatching['type']) ? $aMatching['type'] : 'duplicate';
-MLSetting::gi()->add('aJs', 'jquery.magnalister.form.selectwithmatchingoption.js');
+MLSettingRegistry::gi()->addJs('jquery.magnalister.form.selectwithmatchingoption.js');
 ?>
 <table style="width:100%"  class="ml-selectwithmatchingoption <?php echo ((isset($aField['required']) && empty($aField['value']))? ' ml-error' : ''); ?>" data-matching="<?php echo $matchingOptionValue ?>">
     <tbody>

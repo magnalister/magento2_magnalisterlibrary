@@ -19,7 +19,9 @@
 if (!defined('_ML_INSTALLED'))
     throw new Exception('Direct Access to this location is not allowed.');
 
-class DeletedView extends ML_Core_Controller_Abstract {
+MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_ListingAbstract');
+
+class DeletedView extends ML_Listings_Controller_Widget_Listings_ListingAbstract {
 
     protected $marketplace;
     protected $settings = array();
@@ -45,6 +47,7 @@ class DeletedView extends ML_Core_Controller_Abstract {
                 ), $settings);
         $this->magnasession = &$_MagnaSession;
         $this->magnaShopSession = &$_MagnaShopSession;
+        $this->settings['itemLimit'] = $this->initItemLimit($this->settings['itemLimit']);
 
         if (array_key_exists('tfSearch', $aPost) && !empty($aPost['tfSearch'])) {
             $this->search = $aPost['tfSearch'];
@@ -139,6 +142,10 @@ class DeletedView extends ML_Core_Controller_Abstract {
                 $this->sort['type'] = 'DESC';
                 break;
         }
+    }
+
+    protected function isSearchable() {
+        return true;
     }
 
     protected function postDelete() { /* Nix :-) */
@@ -300,7 +307,7 @@ class DeletedView extends ML_Core_Controller_Abstract {
 					<td>' . $item['SKU'] . '</td>
 					<td title="' . fixHTMLUTF8Entities($item['ShopTitle'], ENT_COMPAT) . '">' . $item['ShopTitle'] . '<br /><span class="small">' . $item['ShopVarText'] . '</span></td>
 					<td title="' . fixHTMLUTF8Entities($item['Title'], ENT_COMPAT) . '">' . $item['ItemTitleShort'] . '<br /><span class="small">' . $item['VariationAttributesText'] . '</span></td>
-					<td><a class="ml-js-noBlockUi" href="http://www.hood.de/00' . $item['AuctionId'] . '.htm" target="_blank">' . $item['AuctionId'] . '</a></td>
+					'.$this->getHoodLink($item).'
 					<td>' . $renderedShopPrice . ' / ' . ((isset($item['Currency']) && isset($item['Price']) && 0 != $item['Price']) ? MLPrice::factory()->format($item['Price'], $item['Currency']) : '&mdash;') . '</td>
 					<td>' . date("d.m.Y", $item['LastSync']) . ' &nbsp;&nbsp;<span class="small">' . date("H:i", $item['LastSync']) . '</span></td>
 					<td>' . date("d.m.Y", $item['StartTime']) . ' &nbsp;&nbsp;<span class="small">' . date("H:i", $item['StartTime']) . '</span></td>
@@ -323,6 +330,7 @@ class DeletedView extends ML_Core_Controller_Abstract {
         }
         #echo print_m($this->renderableData, 'renderInventoryTable: $this->renderableData');
 
+        $html .= $this->includeViewBuffered('widget_listings_misc_filter');
         $html .= $this->includeViewBuffered('widget_listings_misc_pagination');
 
         if (!empty($this->renderableData)) {
@@ -338,9 +346,9 @@ class DeletedView extends ML_Core_Controller_Abstract {
         <script type="text/javascript">/*<![CDATA[*/
             jqml(document).ready(function () {
                 jqml('#selectAll').click(function () {
-                    state = jqml(this).attr('checked');
+                    var state = jqml(this).prop('checked');
                     jqml('#hoodinventory input[type="checkbox"]:not([disabled])').each(function () {
-                        jqml(this).attr('checked', state);
+                        jqml(this).prop('checked', state);
                     });
                 });
             });
@@ -395,10 +403,6 @@ class DeletedView extends ML_Core_Controller_Abstract {
 		            ' . $left . '
                 </div>
 		         <div class="ml-container-inner ml-container-sm">
-		            <div class="newSearch">
-                        <input id="tfSearch" name="' . MLHttp::gi()->parseFormFieldName('tfSearch') . '" type="text" value="' . fixHTMLUTF8Entities($this->search, ENT_COMPAT) . '"/>
-                        <button type="submit" class="mlbtn action" name="' . MLHttp::gi()->parseFormFieldName('search_go') . '" />  <span></span>
-                    </div>
 		            
                 </div>
                 <div class="ml-container-inner ml-container-sm">
@@ -424,6 +428,17 @@ class DeletedView extends ML_Core_Controller_Abstract {
 					});
 				});
 			/*]]>*/</script>';
+    }
+
+    protected function getHoodLink($item) {
+        $addStyle = (empty($item['ShopTitle']) || $item['ShopTitle'] === '&mdash;') ? 'style="color:#e31e1c;"' : '';
+        $sTitle = html_entity_decode(trim($item['Title']), ENT_QUOTES, 'UTF-8');
+        $sTitle = str_replace(array('ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'), array('ae', 'oe', 'ue', 'Ae', 'Oe', 'Ue', 'ss'), $sTitle);
+        $sTitle = function_exists('mb_strtolower') ? mb_strtolower($sTitle, 'UTF-8') : strtolower($sTitle);
+        // hood.de answers HTTP 400 for characters like | or % in the path, so keep only [a-z0-9-]; the item is found by the ID
+        // the trailing dash must stay: '/i/-<id>.htm' redirects to the item, '/i/<id>.htm' is 410 Gone
+        $sTitleNormalized = trim(preg_replace('/[^a-z0-9]+/', '-', $sTitle), '-').'-';
+        return '<td><a '. $addStyle .' class="ml-js-noBlockUi" href="https://www.hood.de/i/'.$sTitleNormalized.$item['AuctionId'].'.htm" target="_blank">'.$item['AuctionId'].'</a></td>';
     }
 
     protected function getTotalPage() {

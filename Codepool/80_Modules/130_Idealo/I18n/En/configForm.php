@@ -23,6 +23,7 @@ MLI18n::gi()->{'idealo_config_account_sync'} = 'Synchronization';
 MLI18n::gi()->{'idealo_config_account_orderimport'} = 'Order Import';
 MLI18n::gi()->{'idealo_config_account_emailtemplate'} = '{#i18n:configform_emailtemplate_legend#}';
 MLI18n::gi()->{'idealo_config_message_no_csv_table_yet'} = 'No CSV sheet created yet: Please trigger an article first. You will find the CSV-path after that here.';
+MLI18n::gi()->{'idealo_checkin_success_csv_hint'} = 'Synchronization complete.<br /><br /><strong>Important:</strong> For your items to appear on idealo, the CSV feed must be provided to idealo. You can find the CSV URL in the magnalister configuration under &ldquo;Direction to your CSV table&rdquo;. Please enter this URL in your idealo merchant account under &ldquo;Data Feed&rdquo; or &ldquo;Product Data&rdquo;.';
 MLI18n::gi()->{'idealo_methods_not_available'} = 'Please add and save the direct-buy-token in "Login Data" first.';
 MLI18n::gi()->{'idealo_configform_orderimport_payment_values__textfield__title'} = 'From textfield';
 MLI18n::gi()->{'idealo_configform_orderimport_payment_values__textfield__textoption'} = '1';

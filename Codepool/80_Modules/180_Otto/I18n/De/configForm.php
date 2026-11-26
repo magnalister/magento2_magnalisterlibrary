@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2020 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -28,7 +28,7 @@ MLI18n::gi()->add('otto_config_account', array(
             'help' => '{#i18n:ML_TEXT_TAB_IDENT#}'
         ),
         'token' => array(
-            'label' => 'OTTO API-Token'
+            'label' => 'OTTO API Zugriff'
         ),
     ),
 ), false);
@@ -40,6 +40,14 @@ MLI18n::gi()->add('otto_config_prepare__field__vat', array(
         'titlesrc' => 'Shop-Steuerklassen',
         'titledst' => 'OTTO-Steuer-Codes',
     )
+));
+MLI18n::gi()->add('otto_config_prepare__field__vat.taxclass', array(
+    'label' => 'Shop Steuerklasse',
+    'hint' => '',
+));
+MLI18n::gi()->add('otto_config_prepare__field__vat.ottocode', array(
+    'label' => 'OTTO Steuercode',
+    'hint' => '',
 ));
 MLI18n::gi()->otto_config_account_prepare = 'Artikelvorbereitung';
 MLI18n::gi()->add('otto_config_prepare', array(
@@ -68,11 +76,12 @@ MLI18n::gi()->{'formgroups_legend_quantity'} = 'Lager';
 MLI18n::gi()->{'otto_config_order__legend__orderstatusimport'} = 'Status der Bestellung: Import (Marktplatz zum Shop)';
 MLI18n::gi()->{'otto_config_order__legend__paymentandshipping'} = 'Zahlungs- und Versandservice der Bestellungen';
 MLI18n::gi()->{'otto_config_order__legend__orderstatus'} = 'Status der Bestellung: Synchronisation (Shop zum Marktplatz)';
+MLI18n::gi()->{'otto_config_order__legend__guidelines'} = 'OTTO Kommunikationsrichtlinien';
 
 MLI18n::gi()->{'sOtto_automatically'} = '-- Automatisch zuordnen --';
 
 MLI18n::gi()->{'otto_config_matching_options'} = 'Matching Options';
-MLI18n::gi()->{'otto_config_matching_shop_values'} = 'Shop Values';
+MLI18n::gi()->{'otto_config_matching_shop_values'} = 'Shop-Wert';
 MLI18n::gi()->{'otto_config_matching_otto_values'} = 'OTTO Market Values';
 
 /*----- Remove below -------*/
@@ -105,7 +114,7 @@ MLI18n::gi()->otto_configform_orderimport_payment_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -115,7 +124,7 @@ MLI18n::gi()->otto_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 

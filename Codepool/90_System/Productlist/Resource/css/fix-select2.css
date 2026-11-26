@@ -46,6 +46,13 @@ body.magna .select2-container .select2-selection--single {
   background-position: calc(100% - 13px) 15px;
 }
 
+/* Select2 draws no caret for a multiple select, so it gets the same arrow as a single one */
+body.magna .select2-container .select2-selection--multiple {
+  background: #fff url("../images/dropdown_arrow.png") no-repeat;
+  background-position: calc(100% - 13px) 15px;
+  padding-right: 50px;
+}
+
 body.magna .select2-container {
   margin-top: -5px;
 }
@@ -55,11 +62,13 @@ body.magna .select2-container--open .select2-dropdown--below {
   margin-top: 5px;
 }
 
+/* Select2 >= 4.1.0 renders its own caret again; this skin draws the arrow
+   as a background image above, so the native one has to stay hidden. */
 body.magna
 .select2-container--default
 .select2-selection--single
 .select2-selection__arrow {
-  height: 23px;
+  display: none;
 }
 
 

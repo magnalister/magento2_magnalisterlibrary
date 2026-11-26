@@ -24,11 +24,13 @@ MLI18n::gi()->hitmeister_config_country_title = 'Länder';
 MLI18n::gi()->hitmeister_config_account_prepare = 'Artikelvorbereitung';
 MLI18n::gi()->hitmeister_config_account_priceandstock = 'Preis und Lager';
 MLI18n::gi()->hitmeister_config_account_sync = 'Synchronisation';
-MLI18n::gi()->hitmeister_config_account_orderimport = 'Bestellimport';
+MLI18n::gi()->hitmeister_config_account_orderimport = 'Bestellungen';
 MLI18n::gi()->hitmeister_config_invoice = 'Rechnungen';
 MLI18n::gi()->hitmeister_config_checkin_badshippingcost = 'Die Versandkosten muss eine Zahl sein.';
 MLI18n::gi()->hitmeister_config_checkin_shippingmatching = 'Das Versandzeiten Matching wird von diesem Shop-System nicht unterstützt.';
 MLI18n::gi()->hitmeister_config_checkin_manufacturerfilter = 'Das Hersteller Filter wird von diesem Shop-System nicht unterstützt.';
+MLI18n::gi()->hitmeister_config_manufacturerguaranteeyears_none = 'Nicht übertragen';
+MLI18n::gi()->hitmeister_config_descriptionsource_shopdescription = 'Shop-Beschreibung (Standard)';
 
 MLI18n::gi()->add('hitmeister_config_account', array(
     'legend' => array(
@@ -90,9 +92,14 @@ MLI18n::gi()->add('hitmeister_config_prepare', array(
         'checkin.status' => array(
             'label' => 'Statusfilter',
             'valuehint' => 'nur aktive Artikel &uuml;bernehmen',
+            'help' => 'Im Web-Shop können Sie Artikel aktiv oder inaktiv setzen. Je nach Einstellung werden hier nur aktive Artikel beim Produkte hochladen angezeigt.'
         ),
         'lang' => array(
             'label' => 'Artikelbeschreibung',
+        ),
+        'prepare.descriptionsource' => array(
+            'label' => 'Beschreibung aus Feld',
+            'help' => 'W&auml;hlen Sie eine Eigenschaft, ein Zusatzfeld oder ein Standardfeld Ihres Shops, dessen Wert als Produktbeschreibung an Kaufland &uuml;bertragen wird. Bei Varianten wird zuerst die Variante, dann der Hauptartikel gelesen. Ist das Feld leer oder nichts ausgew&auml;hlt, wird die Produktbeschreibung des Shops verwendet.<br /><br />Die Beschreibung wird beim Hochladen gesendet, nicht mit der Preis- und Lagersynchronisation. Bereits vorbereitete oder eingestellte Artikel behalten ihre gespeicherte Beschreibung: W&auml;hlen Sie diese in der Vorbereiten-Liste aus, f&uuml;hren Sie &bdquo;Beschreibung zur&uuml;cksetzen&ldquo; aus (&uuml;bernimmt den Wert aus dem gew&auml;hlten Feld) und laden Sie die Artikel erneut hoch. &Uuml;ber das Produkt-Matching zugeordnete Angebote &uuml;bertragen keine Beschreibung. Im Vorbereiten-Formular k&ouml;nnen Sie die Beschreibung je Artikel weiterhin anpassen.',
         ),
          'imagepath' => array(
             'label' => 'Bildpfad',
@@ -112,10 +119,31 @@ MLI18n::gi()->add('hitmeister_config_prepare', array(
             'label' => 'Verkäufer-Versandgruppe',
             'help' => 'Die Kaufland Verkäufer-Versandgruppen enthalten Angaben zum Versand.',
         ),
+        'warehouse' => array(
+            'label' => 'Warenlager',
+            'help' => 'W&auml;hlen Sie das Kaufland Warenlager aus, in das Ihre Artikel eingestellt werden sollen. Wenn kein Warenlager ausgew&auml;hlt wird, verwendet Kaufland das Standard-Warenlager Ihres Verk&auml;uferkontos.',
+        ),
         'itemsperpage' => array(
             'label' => 'Ergebnisse',
             'help' => 'Hier k&ouml;nnen Sie festlegen, wie viele Produkte pro Seite beim Multimatching angezeigt werden sollen. <br\/>Je h&ouml;her die Anzahl, desto h&ouml;her auch die Ladezeit (bei 50 Ergebnissen ca. 30 Sekunden).',
             'hint' => 'pro Seite beim Multimatching',
+        ),
+        'prepare.manufacturerfallback' => array(
+            'label' => 'Alternativ-Hersteller',
+            'help' => 'Falls ein Produkt keinen Hersteller hinterlegt hat, wird der hier angegebene Hersteller verwendet.<br />Unter &bdquo;Globale Konfiguration&ldquo; &gt; &bdquo;Produkteigenschaften&ldquo; k&ouml;nnen Sie &bdquo;Hersteller&ldquo; auch generell auf Ihre Attribute matchen.',
+        ),
+        'manufacturerguaranteeyears' => array(
+            'label' => 'Herstellergarantie (Jahre)',
+            'help' => 'Dauer der kostenlosen Herstellergarantie f&uuml;r das gesamte Produkt in ganzen Jahren (1 bis 99). Kaufland zeigt damit das EU-Garantielabel, aber nur bei mehr als 2 Jahren und nur, wenn auch Hersteller und Herstellernummer vorhanden sind. Eigene Garantien des H&auml;ndlers oder kostenpflichtige Garantieverl&auml;ngerungen geh&ouml;ren nicht in dieses Feld.<br /><br />W&auml;hlen Sie ein Shop-Attribut, das die Garantie in Jahren enth&auml;lt, oder &bdquo;Eigene Angaben machen&ldquo; f&uuml;r einen festen Wert f&uuml;r alle Artikel. &Uuml;bertragen werden nur ganze Zahlen von 1 bis 99, und sie gelten immer als Jahre: Ein in Monaten gepflegter Wert wie 36 k&auml;me bei Kaufland als 36 Jahre an. Alles andere (z.&nbsp;B. &bdquo;5 Jahre&ldquo;, Dezimalzahlen, 0 oder Zahlen &uuml;ber 99) wird nicht &uuml;bertragen und im Fehlerlog aufgef&uuml;hrt.<br /><br />Der Wert wird beim Hochladen gesendet, nicht mit der Preis- und Lagersynchronisation. Ist nichts ausgew&auml;hlt, wird nichts gesendet und ein bei Kaufland eingetragener Wert bleibt bestehen. Ein einmal &uuml;bertragener Wert l&auml;sst sich nur im Kaufland Seller Portal l&ouml;schen.',
+        ),
+        'manufacturerguaranteeyears.type' => array(
+            'label' => '',
+        ),
+        'manufacturerguaranteeyears.matching' => array(
+            'label' => '',
+        ),
+        'manufacturerguaranteeyears.value' => array(
+            'label' => 'Jahre:',
         ),
         'checkin.variationtitle' => array(
             'label' => 'Varianten-Infos im Produkttitel',
@@ -123,7 +151,7 @@ MLI18n::gi()->add('hitmeister_config_prepare', array(
             'valuehint' => 'Produkttitel um Varianteninformation erweitern',
         ),
         'checkin.quantity' => array(
-            'label' => 'St&uuml;ckzahl Lagerbestand',
+            'label' => 'St&uuml;ckzahl',
             'help' => 'Geben Sie hier an, wie viel Lagermenge eines Artikels auf dem Marktplatz verf&uuml;gbar sein soll.<br>
                 <br>
                 Um &Uuml;berverkäufe zu vermeiden, k&ouml;nnen Sie den Wert<br>
@@ -134,8 +162,8 @@ MLI18n::gi()->add('hitmeister_config_prepare', array(
                 <strong>Hinweis:</strong>Wenn Sie Artikel, die im Shop inaktiv gesetzt werden, unabhängig der verwendeten Lagermengen<br>
                 auch auf dem Marktplatz als Lager "<i>0</i>" behandeln wollen, gehen Sie bitte wie folgt vor:<br>
                 <ul>
-                <li>"<i>Synchronisation des Inventars</i>" > "<i>Lagerveränderung Shop</i>" auf "<i>automatische Synchronisation per CronJob" einstellen</i></li>
-                <li>"<i>Globale Konfiguration" > "<i>Produktstatus</i>" > "<i>Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt" aktivieren</i></li>
+                <li>"<i>Preis und Lager</i>" > "<i>Synchronisation des Inventars</i>" > "<i>Lagerveränderung Shop</i>" auf "<i>automatische Synchronisation per CronJob" einstellen</i></li>
+                <li>"<i>Globale Konfiguration" > "<i>Inventar</i>" > "<i>Produktstatus</i>" > "<i>Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt" aktivieren</i></li>
                 </ul>',
         ),
     ),
@@ -174,8 +202,8 @@ MLI18n::gi()->add('hitmeister_config_priceandstock', array(
             ',
         ),
         'priceoptions' => array(
-            'label' => 'Preisoptionen',
-            'help' => '{#i18n:configform_priceandstock_field_priceoptions_help#}',
+            'label' => 'Verkaufspreis aus Kundengruppe',
+            'help' => '{#i18n:configform_price_field_priceoptions_help#}',
         ),
         'price.group' => array(
             'label' => '',
@@ -225,8 +253,8 @@ MLI18n::gi()->add('hitmeister_config_priceandstock', array(
             ',
         ),
         'priceoptions.lowest' => array(
-            'label' => 'Preisoptionen',
-            'help' => '{#i18n:configform_priceandstock_field_priceoptions_help#}',
+            'label' => 'Verkaufspreis aus Kundengruppe',
+            'help' => '{#i18n:configform_price_field_priceoptions_help#}',
         ),
         'price.lowest.group' => array(
             'label' => '',
@@ -236,29 +264,14 @@ MLI18n::gi()->add('hitmeister_config_priceandstock', array(
         ),
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung Kaufland',
             'help' => '
                 Wenn z. B. bei Kaufland ein Artikel 3 mal gekauft wurde, wird der Lagerbestand im Shop um 3 reduziert.<br><br>
                 <strong>Wichtig:</strong> Diese Funktion l&auml;uft nur, wenn Sie den Bestellimport aktiviert haben!
+                "Konfiguration" → "Bestellimport" → "Bestellimport" → "Import aktivieren"
             ',
         ),
         'inventorysync.price' => array(
@@ -274,11 +287,11 @@ MLI18n::gi()->add('hitmeister_config_priceandstock', array(
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Preisberechnung" werden berücksichtigt.
+                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Preis und Lager" werden berücksichtigt.
             ',
         ),
     )
@@ -287,8 +300,9 @@ MLI18n::gi()->add('hitmeister_config_priceandstock', array(
 MLI18n::gi()->add('hitmeister_config_orderimport', array(
     'legend' => array(
         'importactive' => 'Bestellimport',
+        'guidelines' => 'Kaufland Kommunikationsrichtlinien',
         'mwst' => 'Mehrwertsteuer',
-        'orderstatus' => 'Synchronisation des Bestell-Status vom Shop zu Kaufland',
+        'orderstatus' => 'Status der Bestellung: Synchronisation (Shop zum Marktplatz)',
     ),
     'field' => array(
         'orderimport.shop' => array(
@@ -335,10 +349,10 @@ MLI18n::gi()->add('hitmeister_config_orderimport', array(
                 werden Bestellungen voreingestellt st&uuml;ndlich importiert.<br><br>
 				Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in 
                 der Kopfzeile vom magnalister anklicken (oben rechts).<br><br>
-				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) 
+				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) 
                 auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen: <br>
     			<i>{#setting:sImportOrdersUrl#}</i><br><br>
-    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als 
+    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als 
                 viertelst&uuml;ndlich laufen, werden geblockt.   
             ',
         ),
@@ -357,7 +371,7 @@ MLI18n::gi()->add('hitmeister_config_orderimport', array(
             'hint' => '',
             'help' => '
                 Der Status, den eine von Kaufland neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
-                Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen (Konfiguration → Bestellstatus).
+                Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen.
             ',
         ),
         'orderstatus.fbk' => array(
@@ -365,8 +379,7 @@ MLI18n::gi()->add('hitmeister_config_orderimport', array(
             'hint' => '',
             'help' => 'Funktion nur f&uuml;r H&auml;ndler, die am Programm "Fulfillment by Kaufland" teilnehmen: <br/>Definiert wird der Bestellstatus, 
                 den eine von Kaufland importierte FBK-Bestellung im Shop automatisch bekommen soll. <br/><br/>
-                Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen (Konfiguration &rarr; 
-                Bestellstatus).',
+                Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen.',
         ),
         'customergroup' => array(
             'label' => 'Kundengruppe',
@@ -378,8 +391,15 @@ MLI18n::gi()->add('hitmeister_config_orderimport', array(
                 .'Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck und f&uuml;r '
                 .'die nachtr&auml;gliche Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
         ),
+        'blacklisting' => array(
+            'label'     => '{#i18n:formfields__orderimport.blacklisting__label#}',
+            'valuehint' => '{#i18n:formfields__orderimport.blacklisting__valuehint#}',
+            'help'      => '{#i18n:formfields__orderimport.blacklisting__help#}',
+        ),
     ),
 ), false);
+
+MLI18n::gi()->hitmeister_warehouse_default = 'Standard-Warenlager des Verk&auml;ufers';
 
 MLI18n::gi()->ML_HITMEISTER_NOT_CONFIGURED_IN_KAUFLAND_DE_ACCOUNT = 'nicht konfiguriert in Ihrem Kaufland Konto';
 

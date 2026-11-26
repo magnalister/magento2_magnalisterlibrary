@@ -49,7 +49,7 @@ class ML_Ricardo_Helper_Model_Service_ItemsFee extends ML_Modul_Helper_Model_Ser
 
     protected function getPrice() {
 		$sPrice = $this->oPrepare->get('FixPrice');
-		$sRicardoPrice = $this->oVariant->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+		$sRicardoPrice = $this->oVariant->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
 		$bEnable = $this->oPrepare->get('EnableBuyNowPrice');
 		if ($this->oPrepare->get('BuyingMode') === 'buy_it_now') {
             return $sRicardoPrice;
@@ -72,8 +72,8 @@ class ML_Ricardo_Helper_Model_Service_ItemsFee extends ML_Modul_Helper_Model_Ser
 
     protected function getQuantity() {
         $iQty = $this->oVariant->getSuggestedMarketplaceStock(
-            MLModul::gi()->getConfig('quantity.type'),
-            MLModul::gi()->getConfig('quantity.value')
+            MLModule::gi()->getConfig('quantity.type'),
+            MLModule::gi()->getConfig('quantity.value')
         );
         return $iQty < 0 ? 0 : $iQty;
     }

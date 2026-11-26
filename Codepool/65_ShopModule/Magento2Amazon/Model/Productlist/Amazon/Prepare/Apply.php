@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -29,9 +29,11 @@ class ML_Magento2Amazon_Model_ProductList_Amazon_Prepare_Apply extends ML_Magent
             ->limit()
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter')
+            ->registerDependency('marketplacesyncfilter')
             ->registerDependency('amazonpreparetypefilter', array('PrepareType' => 'apply'))
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
         return $this;
     }

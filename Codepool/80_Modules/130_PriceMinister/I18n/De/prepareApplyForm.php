@@ -44,7 +44,12 @@ MLI18n::gi()->add('priceminister_prepare_apply_form', array(
         ),
         'itemtitle' => array(
             'label' => 'Titel',
-            'hint' => 'Titel max. 200 Zeichen<br>Erlaubte Platzhalter: <br> #BASEPRICE# - Grundpreis',
+            'hint' => 'Titel max. 200 Zeichen<br>Erlaubte Platzhalter: <br> #BASEPRICE# - Grundpreis<br>Verwenden Sie die Funktion "{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}", um sicherzustellen, dass der Variantentitel aus dem Webshop übernommen wird.',
+            'optional' => array(
+                'checkbox' => array(
+                    'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
+                ),
+            ),
         ),
         'description' => array(
             'label' => 'Beschreibung',

@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -24,15 +24,26 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
      * @deprecated (1429879042) we dont take care of shipping data, but its deprecated, perhaps we need it
      */
     protected $sAddressIdDeprecated = null;
-    
+
+    /**
+     * @return array|mixed|string|null
+     */
+    protected function shippingMethodeConfig() {
+        return MLModule::gi()->getConfig('orderimport.shippingmethod');
+    }
+
     protected function getShippingCode($aTotal) {
-        $sShippingMethod = MLModule::gi()->getConfig('orderimport.shippingmethod');
+        $sShippingMethod = $this->shippingMethodeConfig();
         if ('textfield' == $sShippingMethod) {
             $sShippingName = MLModule::gi()->getConfig('orderimport.shippingmethod.name');
             $sShippingMethod = $sShippingName == '' ? $aTotal['Code'] : $sShippingName;
         } else if ($sShippingMethod === null || 'matching' === $sShippingMethod) {
-            if (!isset($aTotal['Code']) || in_array($aTotal['Code'], array('', 'none', 'None'))) {
-                $sShippingMethod = MLModule::gi()->getMarketPlaceName();
+            if (
+                !isset($sShippingMethod) ||//default value if the user never configures expert setting (shopify)
+                !isset($aTotal['Code']) ||
+                in_array($aTotal['Code'], array('', 'none', 'None'))
+            ) {
+                $sShippingMethod = MLModule::gi()->getMarketPlaceName(false);
             } else {
                 $sShippingMethod = $aTotal['Code'];
             }
@@ -42,12 +53,13 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
     
     protected function normalizeOrder() {
         parent::normalizeOrder();
+        // During order updates no product provided by API
         if (!isset($this->aOrder['Products']) || empty($this->aOrder['Products'])) {
             $aOrderData = MLOrder::factory()->getByMagnaOrderId($this->aOrder['MPSpecific']['MOrderID'])->get('orderdata');
             $this->aOrder['Order']['DatePurchased'] =
                 isset($this->aOrder['Order']['DatePurchased'])
                     ? $this->aOrder['Order']['DatePurchased']
-                    : $aOrderData['Order']['DatePurchased'];
+                    : ($aOrderData !== null ? $aOrderData['Order']['DatePurchased'] : null);
         }
         foreach ($this->aOrder['Totals'] as $aTotal) {
             if ($aTotal['Type'] == 'Payment' && isset($aTotal['Complete']) && $aTotal['Complete'] == true) {
@@ -69,10 +81,18 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
              && !empty($this->aOrder['MPSpecific']['ExtendedOrderID'])) {
             $this->aOrder['MPSpecific']['InternalComment'] .= 'ExtendedOrderID: ' . $this->aOrder['MPSpecific']['ExtendedOrderID'];
         }
-        $this->aOrder['MPSpecific']['InternalComment'] .= "\n" . str_replace('{#_platformName_#}', MLModule::gi()->getMarketPlaceName(false), MLI18n::gi()->BuyerUsername) . ': ' . $this->aOrder['MPSpecific']['BuyerUsername'];
+        if (!empty($this->aOrder['MPSpecific']['SellerUsername'])) {
+            $this->aOrder['MPSpecific']['InternalComment'] .= "\n" . str_replace('{#_platformName_#}', MLModule::gi()->getMarketPlaceName(false), MLI18n::gi()->SellerUsername) . ': ' . $this->aOrder['MPSpecific']['SellerUsername'];
+        }
+        if (!empty($this->aOrder['MPSpecific']['BuyerUsername'])) {
+            $this->aOrder['MPSpecific']['InternalComment'] .= "\n" . str_replace('{#_platformName_#}', MLModule::gi()->getMarketPlaceName(false), MLI18n::gi()->BuyerUsername) . ': ' . $this->aOrder['MPSpecific']['BuyerUsername'];
+        }
         // Move the Buyer Message (if any) to the end
         if (!empty($this->aOrder['Order']['Comments'])) {
             $this->aOrder['MPSpecific']['InternalComment'] = str_replace("\n".$this->aOrder['Order']['Comments'], '', $this->aOrder['MPSpecific']['InternalComment']) . "\n\n". $this->aOrder['Order']['Comments'] . "\n";
+        }
+        if ($this->hasForceMPTax($this->aOrder['Products'])) {
+            $this->aOrder['MPSpecific']['Tax'] = trim($this->aOrder['MPSpecific']['Tax'], " \t"). MLI18n::gi()->ML_EBAY_TAX_BY_EBAY."\n";
         }
         foreach ($this->aOrder['Totals'] as $aTotal) {
             if ($aTotal['Type'] == 'Payment' && isset($aTotal['Complete']) && $aTotal['Complete'] == true) {
@@ -119,6 +139,17 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
         return $this;
     }
 
+    protected function hasForceMPTax(array $products) {
+        foreach ($products as $product) {
+            if (is_array($product)) {
+                if (isset($product['ForceMPTax']) && (bool)$product['ForceMPTax'] === true) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     protected function ebayGetNotFinalizedOrder($iStart = 0) {
         // find existing order;
         $aClosedStatuses = MLModule::gi()->getConfig('orderstatus.closed');
@@ -131,6 +162,12 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
             ->where("status NOT IN('".implode("', '", $aClosedStatuses)."')")
             ->orderBy('orders_id DESC')
             ->limit($iStart, 1);
+        if(!empty($this->aOrder['Order']['DatePurchased'])){
+            $orderDate = date('Y-m-d 00:00:00', strtotime($this->aOrder['Order']['DatePurchased']. ' - 2 days'));
+            $oOrderList
+                ->getQueryObject()
+                ->where("insertTime > '".$orderDate."'");
+        }
         if (count($oOrderList->getList()) != 0) {
             $oOrder = current($oOrderList->getList());
             /** @var $oOrder ML_Shop_Model_Order_Abstract */

@@ -19,6 +19,7 @@
 MLI18n::gi()->metro_config_general_autosync = 'Automatische Synchronisierung per CronJob (empfohlen)';
 MLI18n::gi()->metro_config_general_nosync = 'keine Synchronisierung';
 MLI18n::gi()->metro_config_account_title = 'Zugangsdaten';
+MLI18n::gi()->metro_config_country_title = 'Länder';
 MLI18n::gi()->metro_config_account_prepare = 'Artikelvorbereitung';
 MLI18n::gi()->metro_config_account_price = 'Preisberechnung';
 MLI18n::gi()->metro_config_account_sync = 'Preis und Lager';
@@ -26,6 +27,7 @@ MLI18n::gi()->metro_config_account_orderimport = 'Bestellungen';
 MLI18n::gi()->metro_config_invoice = 'Rechnungen';
 MLI18n::gi()->metro_config_account_emailtemplate = 'Promotion-E-Mail Template';
 MLI18n::gi()->metro_config_account_producttemplate = 'Produkt Template';
+MLI18n::gi()->metro_config_shippingprofile_cost_error = 'Der Versandkostenaufschlag muss eine Zahl sein.';
 
 MLI18n::gi()->{'formfields_metro_freightforwarding_values'} = array(
     'true' => 'Ja',
@@ -62,7 +64,7 @@ MLI18n::gi()->metro_configform_orderimport_payment_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -72,7 +74,7 @@ MLI18n::gi()->metro_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -94,17 +96,27 @@ MLI18n::gi()->add('metro_config_account', array(
             'label' => 'METRO-Secret-Key',
             'help' => 'Geben Sie hier den “METRO-Secret-Key” ein.<br>Aktuell können Sie diesen ausschließlich beim METRO Marktplatz Seller-Support anfordern. Schreiben Sie dazu eine E-Mail an: seller@metro-marketplace.eu',
         ),
+    ),
+), false);
+
+MLI18n::gi()->add('metro_config_country', array(
+    'legend' => array(
+        'country' => 'Länder'
+    ),
+    'field' => array(
         'shippingdestination' => array(
-            'label' => 'METRO Site',
-            'help' => 'METRO Vorgabe: Aktuell ist keine Cross Border Trade möglich.',
+            'label' => 'METRO Site (Ziel-Versandland)',
+            'help' => 'Hier können Sie das Land wählen, <strong>in das</strong> Sie Ihre Ware versenden (Ziel-Versandland).<br><br>
+                <strong>Wichtiger Hinweis</strong>: In der Dropdown-Auswahlliste können einige Ziel-Versandländer ausgegraut sein. Dies ist eine Vorgabe von METRO und hängt damit zusammen, dass einige Kombinationen aus Herkunftsland (siehe “Versand aus”) und Ziel-Versandland nicht möglich sind.',
             'hint' => 'Auf welchem METRO Marktplatz Land sollen Ihre Produkte verkauft werden',
         ),
         'shippingorigin' => array(
-            'label' => 'Versand aus',
-            'help' => 'METRO Vorgabe: Aktuell ist keine Cross Border Trade möglich.',
+            'label' => 'Versand aus (Herkunftsland)',
+            'help' => 'Hier können Sie das Land wählen, <strong>aus dem</strong> Sie Ihre Ware versenden (Herkunftsland).<br><br>
+                <strong>Wichtiger Hinweis</strong>: Haben Sie mehrere METRO-Marktplätze in magnalister angebunden (Cross Border Trade), so können Sie nur in einem Marktplatz-Tab die Lagersynchronisation aktivieren und konfigurieren. Weitere Infos dazu finden Sie im Info-Icon unter “Preis und Lager” -> “Synchronisation des Inventars”. ',
             'hint' => 'Aus welchem Land werden Ihre Produkte verschickt',
         ),
-    ),
+    )
 ), false);
 
 
@@ -140,7 +152,7 @@ MLI18n::gi()->add('metro_config_prepare', array(
         'shippingprofile' => array(
             'label' => 'Versandkosten-Profile',
             'help' => 'Legen Sie hier ihre Versandkosten-Profile an. Sie können für jedes Profil unterschiedliche Versandkosten angeben (Beispiel: 4.95) und ein Standard-Profil bestimmen. Die angegebenen Versandkosten werden beim Produkt-Upload zum Artikelpreis hinzugerechnet, da Waren auf dem METRO Marktplatz ausschließlich versandkostenfrei eingestellt werden können.',
-            'hint' => '<span style="color: red">Der hier definierte Versandkostenaufschlag addiert sich zu der "Preisberechung" (Reiter: "Preis und Lager")</span><br><br>Bitte verwenden Sie den Punkt (.) als Trennzeichen für Dezimalstellen.',
+            'hint' => '<span style="color: red">Der hier definierte Versandkostenaufschlag addiert sich zu der "Preisberechung" (Reiter: "Preis und Lager")</span><br><br>Als Dezimaltrennzeichen können Sie Komma (,) oder Punkt (.) verwenden.',
         ),
         'shippingprofile.name' => array(
             'label' => 'Name des Versandkosten-Profils',
@@ -169,3 +181,5 @@ MLI18n::gi()->add('formgroups_metro', array(
 MLI18n::gi()->{'formfields__price__hint'} = '<span style="color: red">Zu dem hier definierten Preis addiert sich der unter "Artikelvorbereitung" ausgewählte Versandkostenaufschlag</span>';
 MLI18n::gi()->{'formfields__price__help'} = 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen.<br><br><span style="color: red">Zu dem hier definierten Preis addiert sich der unter "Artikelvorbereitung" ausgewählte Versandkostenaufschlag</span>';
 MLI18n::gi()->{'formfields__importactive__hint'} = 'Bitte beachten Sie: Bestellungen vom METRO Marktplatz werden automatisch mit der Übergabe an den Webshop (Bestellimport) akzeptiert.';
+
+MLI18n::gi()->metro_config_orderstatus_carrier_exact_match = 'Für den Spediteur ist „Versandart aus dem Shop“, „Freitext“ oder ein Webshop-Freitextfeld eingestellt.<br><br>METRO akzeptiert ab dem 01.11.2026 nur noch Spediteure aus der eigenen Liste: Der übertragene Wert muss exakt dem Namen oder der ID eines METRO-Transportunternehmens entsprechen (z. B. „DHL“; Groß-/Kleinschreibung egal), sonst wird er von METRO nicht akzeptiert.<br><br>Sicherer ist die Auswahl eines METRO-Transportunternehmens oder das Matching unter „Bestellungen“.';

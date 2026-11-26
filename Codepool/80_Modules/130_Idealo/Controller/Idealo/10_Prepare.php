@@ -19,23 +19,27 @@
 MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selection');
 
 class ML_Idealo_Controller_Idealo_Prepare extends ML_Productlist_Controller_Widget_ProductList_Selection  {
-    
-    public function __construct() {
-        parent::__construct();
-        try {
-            $mExecute = $this->oRequest->get('view');
-            if ($mExecute == 'unprepare') {
-                $oModel = MLDatabase::factory('idealo_prepare');
-                $oList = MLDatabase::factory('selection')->set('selectionname','match')->getList();
-                foreach ($oList->get('pid') as $iPid) {
-                    $oModel->init()->set('products_id', $iPid)->delete();
-                }
-            }
-        } catch(Exception $oEx) {
-//            echo $oEx->getMessage();
-        }
+
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Image',
+        // Resetting to null makes the upload fall back to the configuration values
+        // ("use from configuration"). Shipping cost resets both the amount and its method.
+        'reset_shippingcost' => array('ShippingCost', 'ShippingCostMethod'),
+        'reset_shippingtime' => 'ShippingTime',
+    );
+    /**
+     * The idealo prepare product list stores its selection under 'match' (not the default
+     * 'apply'), so the reset popup ("Reset (parts of) Item Preparation" and "Undo complete
+     * preparation") must operate on that selection to affect the products the user selected.
+     *
+     * @return string
+     */
+    protected function getResetSelectionName() {
+        return 'match';
     }
-    
+
     public function render(){
         $this->getProductListWidget();
         return $this;

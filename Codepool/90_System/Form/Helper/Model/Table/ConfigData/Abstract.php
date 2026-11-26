@@ -149,15 +149,91 @@ abstract class ML_Form_Helper_Model_Table_ConfigData_Abstract {
     }
 
     public function orderstatus_shippedField(&$aField) {
-        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $aField['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
     }
 
     public function orderstatus_canceledField(&$aField) {
-        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $aField['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
         if ($aField['value'] === null && MLFormHelper::getShopInstance()->getDefaultCancelStatus() !== null) {
             $aField['value'] = MLFormHelper::getShopInstance()->getDefaultCancelStatus();
         }
     }
+
+    /**
+     * @param $options
+     * @param $aField
+     * @param $matchType
+     * @return mixed
+     * @throws MLAbstract_Exception
+     */
+    protected function selectWithMatchingOptionsFromTypeValueGenerator($options, $aField, $matchType, $requestCarriers = 'GetCarriers') {
+        // list of available options
+       if (empty($options)) {
+            $options = array(
+                'marketplaceCarrier',
+                //'shopFreeTextField', -> only shopware 5 & 6
+                'matchShopShippingOptions',
+//                'orderFreeTextField',
+//                'freeText',
+            );
+        }
+
+        $optGroups = array();
+        $marketplaceCarriers = array();
+        $matchingElement = array();
+        $aFirstElement = array();
+        // First element is pure text that explains that nothing is selected so it should not be added
+        $aFirstElement[''] = MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT');
+
+        // Marketplace carriers
+        if (in_array('marketplaceCarrier', $options)) {
+            $apiMarketplaceCarriers = $this->callApiCarriers(array('ACTION' => $requestCarriers), 60);
+            foreach ($apiMarketplaceCarriers as $key => $marketplaceCarrier) {
+                $marketplaceCarriers[$marketplaceCarrier] = $marketplaceCarrier;
+            }
+
+            if (!empty($apiMarketplaceCarriers)) {
+                $marketplaceCarriers['optGroupClass'] = 'marketplaceCarriers';
+                $optGroups += array(MLI18n::gi()->get('config_carrier_option_group_marketplace_carrier') => $marketplaceCarriers);
+            }
+        }
+
+        // Free text fields - additional fields
+        if (in_array('shopFreeTextField', $options) && method_exists(MLFormHelper::getShopInstance(), 'getOrderFreeTextFieldsAttributes')) {
+            $aShopFreeTextFieldsAttributes = MLFormHelper::getShopInstance()->getOrderFreeTextFieldsAttributes();
+            if (!empty($aShopFreeTextFieldsAttributes)) {
+                $aShopFreeTextFieldsAttributes['optGroupClass'] = 'freetextfield';
+                $optGroups += array(MLI18n::gi()->get('config_carrier_option_group_shopfreetextfield_option_'.$matchType).':' => $aShopFreeTextFieldsAttributes);
+            }
+        }
+
+        if (in_array('defaultFieldValue', $options)) {
+            $matchingElement[-1] = MLI18n::gi()->get('orderstatus_carrier_defaultField_value_shippingname');
+        }
+
+        // matching option key value "returnCarrierMatching" must be the same as "matching" value on form fields
+        if (in_array('matchShopShippingOptions', $options)) {
+            $matchingElement['matchShopShippingOptions'] = MLI18n::gi()->get('config_carrier_option_matching_option_'.$matchType);
+        }
+
+        // Check for Order FreeText Field Option
+        if (in_array('shopFreeTextField', $options) && !method_exists(MLFormHelper::getShopInstance(), 'getOrderFreeTextFieldsAttributes')) {
+            $matchingElement['orderFreetextField'] = MLI18n::gi()->get('config_carrier_option_orderfreetextfield_option');
+        }
+
+        // Check for FreeText Option
+        if (in_array('freeText', $options)) {
+            $matchingElement['freetext'] = MLI18n::gi()->get('config_carrier_option_freetext_option_'.$matchType);
+        }
+        if (!empty($matchingElement)) {
+            $matchingElement['optGroupClass'] = 'matching';
+            $optGroups += array(MLI18n::gi()->get('config_carrier_option_group_additional_option') => $matchingElement);
+        }
+
+        $aField['values'] = $aFirstElement + $optGroups;
+        return $aField;
+    }
+
 
     protected function addError(&$aField, $sMessage) {
         $aField['cssclasses'] = isset ($aField['cssclasses']) ? $aField['cssclasses'] : array();
@@ -169,6 +245,19 @@ abstract class ML_Form_Helper_Model_Table_ConfigData_Abstract {
     }
 
     protected function callApi($aRequest, $iLifeTime) {
+        try {
+            $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest, $iLifeTime);
+            if ($aResponse['STATUS'] == 'SUCCESS' && isset($aResponse['DATA']) && is_array($aResponse['DATA'])) {
+                return $aResponse['DATA'];
+            } else {
+                return array();
+            }
+        } catch (MagnaException $e) {
+            return array();
+        }
+    }
+
+    protected function callApiCarriers($aRequest, $iLifeTime) {
         try {
             $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest, $iLifeTime);
             if ($aResponse['STATUS'] == 'SUCCESS' && isset($aResponse['DATA']) && is_array($aResponse['DATA'])) {
@@ -323,6 +412,7 @@ abstract class ML_Form_Helper_Model_Table_ConfigData_Abstract {
      */
     public function langField(&$aField) {
         $aField['values'] = MLFormHelper::getShopInstance()->getDescriptionValues();
+        asort($aField['values']);
     }
 
     /**
@@ -340,10 +430,34 @@ abstract class ML_Form_Helper_Model_Table_ConfigData_Abstract {
                 MLSettingRegistry::gi()->addJs('magnalister.woocommerce.currencypopup.js');
                 $exchangeRateValue = MLModule::gi()->getExchangeRateRatio($shopCurrency, $mpCurrency) ?: 1;
                 $cache = MLCache::gi()->get('currencyExchangeRateFrom'.$shopCurrency.'To'.$mpCurrency);
-                $cacheTime = $cache['TIMESTAMP'];
-                $cacheTime = DateTime::createFromFormat('Y-d-m\TH:i:s.uP', $cacheTime);
+                // The API sends TIMESTAMP as ISO-8601 in UTC. It used to send it as
+                // "Y-d-m" in server local time labelled "Z", which this parse mirrored,
+                // so both errors cancelled each other out and the output happened to be
+                // correct. Since the API emits a real UTC timestamp the value has to be
+                // parsed as UTC and converted to the shop timezone for display.
+                $sCacheTime = isset($cache['TIMESTAMP']) ? $cache['TIMESTAMP'] : null;
+                $oCacheTime = empty($sCacheTime)
+                    ? false
+                    : DateTime::createFromFormat('Y-m-d\TH:i:s.u\Z', $sCacheTime, new DateTimeZone('UTC'));
+                // A cache entry written before the API switched formats still carries the
+                // old "Y-d-m" value. Its day ends up in the month field, which does not
+                // fail the parse but is reported as a warning, so drop it instead of
+                // showing a date years off. Such entries expire with the cache TTL.
+                $aParseErrors = DateTime::getLastErrors();
+                if (is_array($aParseErrors) && !empty($aParseErrors['warning_count'])) {
+                    $oCacheTime = false;
+                }
+                if ($oCacheTime instanceof DateTime) {
+                    if (is_string(MLShop::gi()->getTimeZoneOnlyForShow())) {
+                        $oCacheTime->setTimezone(new DateTimeZone(MLShop::gi()->getTimeZoneOnlyForShow()));
+                    }
+                    $sCacheTimeFormatted = $oCacheTime->format('d.m.Y H:i:s');
+                } else {
+                    // Cache not written yet, or a value this version cannot read
+                    $sCacheTimeFormatted = '--';
+                }
                 $aField['type'] = 'information';
-                $aField['value'] = sprintf(MLI18n::gi()->get('ML_CHECKCURRENCY_INFO'), $shopCurrency, $exchangeRateValue, $mpCurrency, $cacheTime->format('d.m.Y H:i:s'));
+                $aField['value'] = sprintf(MLI18n::gi()->get('ML_CHECKCURRENCY_INFO'), $shopCurrency, $exchangeRateValue, $mpCurrency, $sCacheTimeFormatted);
             } else {
                 $aField['value'] = '0';
                 $aField['disabled'] = "disabled";
@@ -455,7 +569,7 @@ abstract class ML_Form_Helper_Model_Table_ConfigData_Abstract {
 
     public function invoice_optionField(&$aField) {
         $aField['values'] = MLI18n::gi()->get('formfields_uploadInvoiceOption_values');
-        if (in_array(MLShop::gi()->getShopSystemName(), array('woocommerce', 'shopify'))) {
+        if (in_array(MLShop::gi()->getShopSystemName(), array('woocommerce'))) {
             unset($aField['values']['webshop']);
         }
         if (in_array(MLShop::gi()->getShopSystemName(), array('shopify'))) {

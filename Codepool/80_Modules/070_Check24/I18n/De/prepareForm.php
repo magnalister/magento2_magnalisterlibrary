@@ -32,17 +32,62 @@ MLI18n::gi()->add('check24_prepare_form',array(
             'label' => 'Versandkosten<span class="bull">•</span>',
             'hint' => ''
         ),
+        'marke' => array(
+            'label' => 'Marke <span class="bull">•</span>',
+        ),
+        'hersteller_name' => array(
+            'label' => 'Hersteller: Name <span class="bull">•</span>',
+        ),
+        'hersteller_strasse_hausnummer' => array(
+            'label' => 'Hersteller: Straße und Hausnummer <span class="bull">•</span>',
+        ),
+        'hersteller_plz' => array(
+            'label' => 'Hersteller: PLZ <span class="bull">•</span>',
+        ),
+        'hersteller_stadt' => array(
+            'label' => 'Hersteller: Stadt <span class="bull">•</span>',
+        ),
+        'hersteller_land' => array(
+            'label' => 'Hersteller: Land <span class="bull">•</span>',
+        ),
+        'hersteller_email' => array(
+            'label' => 'Hersteller: E-Mail <span class="bull">•</span>',
+        ),
+        'hersteller_telefonnummer' => array(
+            'label' => 'Hersteller: Telefonnummer',
+        ),
+        'verantwortliche_person_fuer_eu_name' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Name <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_strasse_hausnummer' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Straße und Hausnummer <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_plz' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: PLZ <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_stadt' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Stadt <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_land' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Land <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_email' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: E-Mail <span class="bull">•</span>',
+        ),
+        'verantwortliche_person_fuer_eu_telefonnummer' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Telefonnummer',
+        ),
         'delivery' => array(
             'label' => 'Art des Versands',
             'hint' => ''
         ),
         'two_men_handling' => array(
             'label' => 'Lieferung bis zum Aufstellort',
-            'hint' => 'Falls Sie kostenlos bis zum Aufstellort liefern, tragen Sie hier &quot;ja&quot; ein, sonst den Aufpreis. Wenn Sie dies nicht anbieten, lassen Sie das Feld leer.'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'installation_service' => array(
             'label' => 'Installation des Artikels',
-            'hint' => '',
+            'hint' => 'Preise werden .',
             /*'values' => array (
                  '' => '-',
                  'ja' => '{#i18n:ML_BUTTON_LABEL_YES#}',
@@ -50,11 +95,11 @@ MLI18n::gi()->add('check24_prepare_form',array(
         ),
         'removal_old_item' => array(
             'label' => 'Mitnahme des Altger&auml;ts',
-            'hint' => 'Bei Speditionsware:<br />Mitnahme des Altger&auml;ts'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'removal_packaging' => array(
             'label' => 'Mitnahme der Verpackung',
-            'hint' => 'Bei Speditionsware:<br />Mitnahme der Verpackung'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'available_service_product_ids' => array(
             'label' => 'Zubuchbare Services',

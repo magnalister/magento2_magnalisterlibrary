@@ -12,7 +12,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -29,16 +29,108 @@
  */
 class ML_Base_Model_Image {
 
-    protected $processingTimePerImage = array();
+    protected static $processingTimePerImage = array();
     protected static $cache = array();
     protected static $imageSizeCache = array();
     protected static $aImageType = array();
+
+    /**
+     * Records the processing time for an image operation
+     * 
+     * @param string $sSrc Image source path
+     * @param int $line Line number from where this method is called
+     * @param float $startTime Microtime when the operation started
+     * @return float Current microtime for chaining operations
+     */
+    public function recordProcessingTime($sSrc, $line, $startTime) {
+        self::$processingTimePerImage[$sSrc][$line] = microtime2human(microtime(true) - $startTime);
+        return microtime(true);
+    }
 
     protected function getImageType($sSrc) {
         if (!isset(self::$aImageType[$sSrc])) {
             $this->checkImageFormat($sSrc);
         }
         return self::$aImageType[$sSrc];
+    }
+
+    /**
+     * Removes a query string and a fragment from an image path or URL.
+     *
+     * Shopware 6.5+ appends a cache buster to every media URL
+     * (".../1490_jpg.webp?ts=1789442216"). Without cutting that off, pathinfo()
+     * reports "webp?ts=1789442216" as the file extension, the image counts as an
+     * unsupported format and is dropped - the marketplace request is then sent
+     * without any picture at all.
+     *
+     * @param string $sSrc
+     * @return string
+     */
+    protected function stripQueryString($sSrc) {
+        if (MLHelper::getRemote()->isUrl($sSrc)) {
+            $sPath = parse_url($sSrc, PHP_URL_PATH);
+            return empty($sPath) ? $sSrc : $sPath;
+        }
+        // A local file name may legally contain "?" or "#" ("C#-Buch.jpg"), so the
+        // string is only cut when doing so actually uncovers an image extension.
+        // That is exactly the Shopware cache buster case and nothing else.
+        $iPos = strcspn($sSrc, '?#');
+        if ($iPos === strlen($sSrc)) {
+            return $sSrc;
+        }
+        $sCandidate = substr($sSrc, 0, $iPos);
+        return $this->hasSupportedImageExtension($sCandidate) && !$this->hasSupportedImageExtension($sSrc)
+            ? $sCandidate
+            : $sSrc;
+    }
+
+    /**
+     * Does the file name end in one of the image extensions magnalister processes?
+     *
+     * @param string $sPath
+     * @return bool
+     */
+    protected function hasSupportedImageExtension($sPath) {
+        return in_array(
+            strtolower(pathinfo($sPath, PATHINFO_EXTENSION)),
+            array('jpg', 'jpeg', 'png', 'gif', 'webp'),
+            true
+        );
+    }
+
+    /**
+     * Is the source image a webp file?
+     *
+     * Checked on the file name on purpose: IMAGETYPE_WEBP only exists as of PHP 7.1
+     * and checkImageFormat() defines it with a wrong fallback value on older versions.
+     *
+     * @param string $sSrc
+     * @return bool
+     */
+    protected function isWebp($sSrc) {
+        return strtolower(pathinfo($this->stripQueryString($sSrc), PATHINFO_EXTENSION)) === 'webp';
+    }
+
+    /**
+     * Appends ".jpg" to a ".webp" destination file name ("a.webp" -> "a.webp.jpg").
+     *
+     * Generated images are always written by imagejpeg(), so the destination of a webp
+     * source holds JPEG data. Keeping the ".webp" name would hand the marketplaces a
+     * webp URL for a JPEG file - eBay for instance only accepts JPEG, PNG, GIF, BMP
+     * and TIFF and rejects the picture.
+     *
+     * The ".webp" part is kept instead of being replaced: a product may hold both
+     * "a.jpg" and "a.webp", and replacing would map both onto the same destination
+     * file, so the two images would overwrite each other on every run.
+     *
+     * @param string $sFileName
+     * @return string
+     */
+    protected function appendJpgToWebpFileName($sFileName) {
+        if (strtolower(pathinfo($sFileName, PATHINFO_EXTENSION)) === 'webp') {
+            $sFileName .= '.jpg';
+        }
+        return $sFileName;
     }
 
     public function __construct() {
@@ -55,12 +147,12 @@ class ML_Base_Model_Image {
      * @throws Exception
      */
     public function resizeImage($sSrc, $sType, $iMaxWidth, $iMaxHeight, $blUrlOnly = false) {
-        $startTime = microtime(true);
         if (empty($sSrc)) {
             throw new Exception('Image path is empty', 1652878573);
         }
         $originalSrc = $sSrc;
         $sSrc = $this->normalizeURL($sSrc);
+
         // prevent duplicate generation of same image in same process
         $imgHash = md5($sSrc.$sType.$iMaxWidth.$iMaxHeight.$blUrlOnly);
         try {
@@ -78,8 +170,10 @@ class ML_Base_Model_Image {
                     ->set('sourcePath', $sSrc)
                     ->set('destinationPath', MLHttp::gi()->getImagePath($sDst))
                     ->load();
-                if ($oTable->get('skipCheck') == 0 && !$oTable->destinationIsActual()) {// generate
-                    if ($this->getimagesize($sSrc)) {//@getimagesize($sSrc) used because file_existed cannot recognize image url which like http://www.usersite.com/image.jpg
+                $isDestActual = $oTable->destinationIsActual();
+                if ($oTable->get('skipCheck') == 0 && !$isDestActual) {// generate
+                    $imageSizeResult = $this->getimagesize($sSrc);
+                    if ($imageSizeResult) {//@getimagesize($sSrc) used because file_existed cannot recognize image url which like http://www.usersite.com/image.jpg
                         // some fatal error is not displayed to the customer , so regenerate it with own request to shop controller
                         // eg. $this->callNotExistingMethod();
                         MLCache::gi()->set('Model_Image__BrokenImageResize', array(
@@ -90,7 +184,14 @@ class ML_Base_Model_Image {
                         ));
                         $this->resize($sSrc, $iMaxWidth, $iMaxHeight, MLHttp::gi()->getImagePath($sDst));
                         MLCache::gi()->delete('Model_Image__BrokenImageResize');
-                        $oTable->destinationIsActual(true);
+                        // Mark as actual if destination file exists (covers both resize and copy cases)
+                        if ($this->destinationFileExists(MLHttp::gi()->getImagePath($sDst))) {
+                            $oTable->destinationIsActual(true);
+                        } else {
+                            // Destination file doesn't exist - delete DB entry and throw
+                            $oTable->delete();
+                            throw new Exception('Image resize/copy failed', 1652878574);
+                        }
                     } else { // delete
                         $oTable->delete();
                         if (MLShop::gi()->getShopSystemName() !== 'shopware') {// in shopware we use fallback method to get image via shopware services
@@ -105,7 +206,9 @@ class ML_Base_Model_Image {
                     self::$cache[$imgHash] = MLHttp::gi()->getImageUrl($sDst);
                     $mResult = self::$cache[$imgHash];
                 } else {
-                    list($iWidth, $iHeight) = @getimagesize(MLHttp::gi()->getImagePath($sDst));
+                    $aSize = $this->getDestinationImageSize(MLHttp::gi()->getImagePath($sDst));
+                    $iWidth = $aSize ? $aSize[0] : null;
+                    $iHeight = $aSize ? $aSize[1] : null;
                     self::$cache[$imgHash] = array(
                         'url'    => MLHttp::gi()->getImageUrl($sDst),
                         'width'  => $iWidth,
@@ -123,7 +226,7 @@ class ML_Base_Model_Image {
         if ($mResult === false) {
             $mResult = $this->resizeImageFallback($sSrc, $sType, $iMaxWidth, $iMaxHeight, $blUrlOnly, $imgHash, $originalSrc);
         }
-        $this->processingTimePerImage[$sSrc] = microtime2human(microtime(true) - $startTime);
+
         return $mResult;
     }
 
@@ -162,10 +265,16 @@ class ML_Base_Model_Image {
             if ($src['w'] < $dst['w'] || $src['h'] < $dst['h']) {
                 //we don't increase size of image, that will damage resolution
                 $iImageType = $this->getImageType($sSrc);
-                if ($iImageType == IMAGETYPE_PNG) {
+                if ($iImageType == IMAGETYPE_PNG || $this->isWebp($sSrc)) {
+                    // Keep the original size, but still run through the JPEG encoder
+                    // below. A webp source must not be copied as it is: its destination
+                    // is a .jpg file (see appendJpgToWebpFileName()) and a raw copy would
+                    // put webp data into it.
                     $dst['w'] = $src['w'];
                     $dst['h'] = $src['h'];
                 } else {
+                    // Image is smaller than requested size - don't upscale JPG/GIF images
+                    // Just copy the original to destination
                     return $this->copyImage($sSrc, $sDst);
                 }
             }
@@ -173,7 +282,10 @@ class ML_Base_Model_Image {
         list($warning, $sImageContent) = $this->getImageContent($sSrc);
         ob_start();
         $src['image'] = imagecreatefromstring($sImageContent);
-        MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array(ob_get_clean()));
+        $imageWarnings = ob_get_clean();
+        if (!empty($imageWarnings) && MLSetting::gi()->blDev) {
+            MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array($imageWarnings));
+        }
         if (
             !is_resource($src['image'])
             && (!class_exists('GdImage') || !($src['image'] instanceof GdImage))//PHP 8
@@ -198,8 +310,12 @@ class ML_Base_Model_Image {
         } else {
             $success = false;
         }
-        imagedestroy($src['image']);
-        imagedestroy($dst['image']);
+        // Since PHP 8.0, imagedestroy() does nothing: the GdImage object gets freed automatically
+        // once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5).
+        if (PHP_VERSION_ID < 80000) {
+            imagedestroy($src['image']);
+            imagedestroy($dst['image']);
+        }
 
         unset($src);
         unset($dst);
@@ -212,13 +328,41 @@ class ML_Base_Model_Image {
     }
 
     public function getDestinationPath($sSrc, $sType, $iMaxWidth, $iMaxHeight) {
-        if (MLHelper::getRemote()->isUrl($sSrc)) {
-            $sSrc = parse_url($sSrc, PHP_URL_PATH);
+        $blWasUrl = MLHelper::getRemote()->isUrl($sSrc);
+        $sSrc = $this->stripQueryString($sSrc);
+        if ($blWasUrl) {
             $sSrc = rawurldecode($sSrc);
         }
         $sFileName = str_replace(array(' ', "<", ">", ":", '"', "/", "\\", "|", "?", "*"), '', pathinfo($sSrc, PATHINFO_BASENAME));
+        $sFileName = $this->appendJpgToWebpFileName($sFileName);
         $sDst = $sType.'/'.$iMaxWidth.($iMaxWidth === $iMaxHeight ? '' : 'x'.$iMaxHeight).'px/'.$sFileName;
         return $sDst;
+    }
+
+    /**
+     * Check if destination file exists.
+     * Can be overridden in shop-specific classes for remote/cloud storage (e.g., Flysystem).
+     *
+     * @param string $sDestPath Full destination path
+     * @return bool
+     */
+    protected function destinationFileExists($sDestPath) {
+        return file_exists($sDestPath);
+    }
+
+    /**
+     * Get dimensions of destination image file.
+     * Can be overridden in shop-specific classes for remote/cloud storage (e.g., Flysystem).
+     *
+     * @param string $sDestPath Full destination path
+     * @return array|false [width, height] or false on failure
+     */
+    protected function getDestinationImageSize($sDestPath) {
+        $result = @getimagesize($sDestPath);
+        if ($result !== false) {
+            return array($result[0], $result[1]);
+        }
+        return false;
     }
 
     /**
@@ -251,7 +395,12 @@ class ML_Base_Model_Image {
         $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_errno = curl_errno($ch);
         $curl_err = curl_error($ch);
-        curl_close($ch);
+        // Since PHP 8.0, curl_close() does nothing: the cURL handle is an object and gets freed automatically
+        // once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5),
+        // and on PHP 7.x and older it still runs. PHP_VERSION_ID exists since PHP 5.2.7.
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch);
+        }
 
         // Get network status
 
@@ -264,16 +413,26 @@ class ML_Base_Model_Image {
         ob_start();
         // Process image
         $image = imagecreatefromstring($data);
-        MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array(ob_get_clean()));
+        $imageWarnings = ob_get_clean();
+        if (!empty($imageWarnings) && MLSetting::gi()->blDev) {
+            MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array($imageWarnings));
+        }
         if (empty($image)) {//a case that happened for a customer, even if the http_status is 200
             MLMessage::gi()->addDebug('Problem by getting image url:'.$url);
             //echo 'HTTP Status[' . $http_status . '] Errno [' . $curl_errno . ']';
             return false;
         }
         ob_start();
-        $dims = [imagesx($image), imagesy($image)];
-        imagedestroy($image);
-        MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array(ob_get_clean()));
+        $dims = array(imagesx($image), imagesy($image));
+        // Since PHP 8.0, imagedestroy() does nothing: the GdImage object gets freed automatically
+        // once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5).
+        if (PHP_VERSION_ID < 80000) {
+            imagedestroy($image);
+        }
+        $imageWarnings = ob_get_clean();
+        if (!empty($imageWarnings) && MLSetting::gi()->blDev) {
+            MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array($imageWarnings));
+        }
         return $dims;
     }
 
@@ -351,6 +510,7 @@ class ML_Base_Model_Image {
             }
             self::$aImageType[$sSrc] = $iImageType;
         } else {
+            defined('IMAGETYPE_WEBP') or define('IMAGETYPE_WEBP', 1);//php 5.6
             // check if format is supported
             $supportedFormats = array(
                 'png' => IMAGETYPE_PNG,
@@ -360,14 +520,7 @@ class ML_Base_Model_Image {
                 'webp' => IMAGETYPE_WEBP,
             );
 
-            if (MLHelper::getRemote()->isUrl($sSrc)) {
-                $aParsedUrl = parse_url($sSrc, PHP_URL_PATH);
-                $pathInfo = pathinfo(
-                    $aParsedUrl
-                );
-            } else {
-                $pathInfo = pathinfo($sSrc);
-            }
+            $pathInfo = pathinfo($this->stripQueryString($sSrc));
 
             $extension = null;
             if (isset($pathInfo['extension'])) {
@@ -378,12 +531,19 @@ class ML_Base_Model_Image {
                 }
             }
             if (
-                !isset($extension) || !isset($supportedFormats[$pathInfo['extension']]) ||
-                ($pathInfo['extension'] === 'webp' && $this->isWebpAnimated($sSrc))
+                !isset($extension) || !isset($supportedFormats[$extension]) ||
+                ($extension === 'webp' && $this->isWebpAnimated($sSrc))
             ) {
-                throw new Exception((isset($pathInfo['extension']) ? $pathInfo['extension'].' format not supported.' : ''), 1652878471);
+                throw new Exception(
+                    isset($extension)
+                        ? $extension.' format not supported.'
+                        // without a message MLMessage::add() drops the entry and the
+                        // image would be skipped without any trace in the log
+                        : 'file name without extension, format not supported.',
+                    1652878471
+                );
             }
-            self::$aImageType[$sSrc] = $supportedFormats[$pathInfo['extension']];
+            self::$aImageType[$sSrc] = $supportedFormats[$extension];
         }
     }
 
@@ -411,7 +571,7 @@ class ML_Base_Model_Image {
         return false;
     }
 
-    protected function removeExistingImage($sDst) {
+    public function removeExistingImage($sDst) {
         if (file_exists($sDst)) {
             unlink($sDst);
         }
@@ -447,7 +607,7 @@ class ML_Base_Model_Image {
     }
 
     public function getProcessingTimePerImage() {
-        return $this->processingTimePerImage;
+        return self::$processingTimePerImage;
     }
 
 }

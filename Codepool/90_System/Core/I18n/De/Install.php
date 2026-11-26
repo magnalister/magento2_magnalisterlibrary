@@ -86,11 +86,11 @@ MLI18n::gi()->sException_update_cantDeleteFile = 'Die Datei `{#path#}` kann nich
 MLI18n::gi()->sException_update_pathOutsideRoot = 'Pfad `{#path#}` ist ausserhalb des Dateisystems.';
 
 MLI18n::gi()->{'installation_content_title'} = 'magnalister wird aktuell installiert. Und dann?';
-MLI18n::gi()->{'installation_content_freetest_url'} = 'http://www.magnalister.com/de/kostenlos-testen/';
+MLI18n::gi()->{'installation_content_freetest_url'} = 'https://www.magnalister.com/de/kostenlos-testen/';
 MLI18n::gi()->{'installation_content_firststep'} = 'Speichern Sie die PassPhrase, die Sie nach Registrierung und Aktivierung per E-Mail erhalten, unter "Globale Konfiguration".';
 MLI18n::gi()->{'installation_content_notcutomer'} = 'Noch kein Kunde?';
 MLI18n::gi()->{'installation_content_secondstep'} = 'W&auml;hlen Sie einen Marktplatzreiter und vervollst&auml;ndigen Sie die Konfiguration. <a style="pointer-events: none;">Die Info-Icons in der Konfiguration geben wertvolle Hinweise</a>';
 MLI18n::gi()->{'installation_content_thirdstep'} = 'Marktpl&auml;tze haben viele Regeln. Nutzen Sie unseren Support und Bildschirmhilfe, falls Sie nicht weiterkommen!';
 MLI18n::gi()->{'installation_content_help'} = 'Hilfe anfordern';
-MLI18n::gi()->{'installation_content_help_url'} = 'http://www.magnalister.com/de#support';
+MLI18n::gi()->{'installation_content_help_url'} = 'https://www.magnalister.com/de#support';
 MLI18n::gi()->{'installation_content_fourthstep'} = 'Verkaufe von jetzt an spielend einfach auf einer Vielzahl der wichtigsten Marktpl&auml;tze weltweit!';

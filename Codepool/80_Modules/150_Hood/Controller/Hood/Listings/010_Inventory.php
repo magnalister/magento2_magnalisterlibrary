@@ -25,6 +25,7 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
     protected $priceBrutto;
     protected $blHasDeleteTable = false;
     protected $sDeleteKey = 'AuctionId';
+    protected $blLoadShopDataByAjax = true;
 
     public function __construct() {
         parent::__construct();
@@ -44,12 +45,14 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'sku',
                 'Getter' => 'getSKU',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => 'getItemShopTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'MarketplaceTitle' => array(
                 'Label' => $oI18n->ML_LABEL_HOOD_TITLE,
@@ -62,6 +65,7 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => null,
                 'Getter' => 'getHoodLink',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'ListingType' => array(
                 'Label' => $oI18n->ML_HOOD_LISTINGTYPE,
@@ -74,11 +78,19 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
-                'Label' => $this->__('ML_STOCK_SHOP_STOCK_HOOD').'<br />'.$this->__('ML_LAST_SYNC'),
+                'Label' => $this->__('ML_STOCK_SHOP_STOCK_HOOD'),
                 'Sorter' => null,
                 'Getter' => 'getQuantities',
+                'Field' => null,
+                'ShopData' => true,
+            ),
+            'LastSync' => array(
+                'Label' => $this->__('ML_LAST_SYNC'),
+                'Sorter' => 'lastsync',
+                'Getter' => 'getLastSync',
                 'Field' => null,
             ),
             'DateAdded' => array(
@@ -100,76 +112,6 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
         return $html;
     }
 
-    public function initAction() {
-        if (isset($this->aPostGet['SKUs']) && is_array($this->aPostGet['SKUs'])
-            && isset($this->aPostGet['action']) && $this->aPostGet['action'] == 'delete'
-        ) {
-            $_SESSION['POST_TS'] = $this->aPostGet['timestamp'];
-
-            $aInsertData = array();
-            $aDeleteItemsData = array();
-
-            foreach ($this->aPostGet['SKUs'] as $sSku) {
-                $oProduct = MLProduct::factory()->getByMarketplaceSKU($sSku);
-
-                $aDetails = unserialize(str_replace('\\"', '"', $this->aPostGet['details'][$sSku]));
-                $iProductId = $sProductSku = '';
-                if ($oProduct->exists()) {
-                    $iProductId = $oProduct->get('MarketplaceIdentId');
-                    $sProductSku = $oProduct->get('MarketplaceIdentSku');
-                } else {
-                    $sProductSku = $sSku;
-                }
-
-                $aInsertData[] = array(
-                    'mpID' => $this->iMpId,
-                    'productsId' => $iProductId,
-                    'productsSku' => $sProductSku,
-                    'price' => $aDetails['Price'],
-                    'timestamp' => date('Y-m-d H:i:s')
-                );
-
-                $aDeleteItemsData[] = array(
-                    $this->sDeleteKey => $sSku,
-                );
-            }
-
-            try {
-                $result = MagnaConnector::gi()->submitRequest(array(
-                    'ACTION' => 'DeleteItems',
-                    'DATA' => $aDeleteItemsData,
-                    'UPLOAD' => true,
-                ));
-                /** @todo create helper if need  call_user_func(ucfirst($this->marketplace) . 'Helper::processCheckinErrors', $result, $this->iMpId); */
-            } catch (MagnaException $e) {
-                $result = array(
-                    'STATUS' => 'ERROR'
-                );
-            }
-
-            if ($result['STATUS'] == 'SUCCESS') {
-                if ($this->blHasDeleteTable) {
-                    $oDb = MLDatabase::getDbInstance();
-                    if ($oDb->batchinsert(
-                            'magnalister_listings_deleted', $aInsertData
-                        ) != true
-                    ) {
-                        MLMessage::gi()->addWarn($oDb->getLastError());
-                    }
-                }
-                $this->postDelete();
-            }
-        }
-
-        $this->getSortOpt();
-
-        if (isset($this->aPostGet['page']) && ctype_digit($this->aPostGet['page'])) {
-            $this->iOffset = ($this->aPostGet['page'] - 1) * $this->aSetting['itemLimit'];
-        } else {
-            $this->iOffset = 0;
-        }
-    }
-
     protected function getListingType($item) {
         $aStatusI18n = MLI18n::gi()->get('Hood_listings_status');
         if ($item['ListingType'] == 'classic') {
@@ -184,7 +126,13 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
 
     protected function getHoodLink($item) {
         $addStyle = (empty($item['ShopTitle']) || $item['ShopTitle'] === '&mdash;') ? 'style="color:#e31e1c;"' : '';
-        return '<td><a '. $addStyle .' class="ml-js-noBlockUi" href="http://www.hood.de/'.sprintf('%010d', $item['AuctionId']).'.htm" target="_blank">'.$item['AuctionId'].'</a></td>';
+        $sTitle = html_entity_decode(trim($item['Title']), ENT_QUOTES, 'UTF-8');
+        $sTitle = str_replace(array('ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'), array('ae', 'oe', 'ue', 'Ae', 'Oe', 'Ue', 'ss'), $sTitle);
+        $sTitle = function_exists('mb_strtolower') ? mb_strtolower($sTitle, 'UTF-8') : strtolower($sTitle);
+        // hood.de answers HTTP 400 for characters like | or % in the path, so keep only [a-z0-9-]; the item is found by the ID
+        // the trailing dash must stay: '/i/-<id>.htm' redirects to the item, '/i/<id>.htm' is 410 Gone
+        $sTitleNormalized = trim(preg_replace('/[^a-z0-9]+/', '-', $sTitle), '-').'-';
+        return '<td><a '. $addStyle .' class="ml-js-noBlockUi" href="https://www.hood.de/i/'.$sTitleNormalized.$item['AuctionId'].'.htm" target="_blank">'.$item['AuctionId'].'</a></td>';
     }
 
     protected function getItemDateAdded($item) {
@@ -206,40 +154,30 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
                 $item['StartTime'] = strtotime($item['StartTime']);
                 $item['EndTime'] = ('1' == $item['ListingDuration'] ? '&mdash;' : strtotime($item['EndTime']));
                 $item['LastSync'] = strtotime($item['LastSync']);
-
-                $oProduct = MLProduct::factory();
-                try {
-                    /* @var $oProduct ML_Shop_Model_Product_Abstract */
-                    if (!$oProduct->getByMarketplaceSKU($item['SKU'])->exists()
-                        && !$oProduct->getByMarketplaceSKU($item['SKU'], true)->exists()
-                    ) {
-                        throw new Exception;
-                    }
-
-                    $item['ProductsID'] = $oProduct->get('productsid');
-                    $item['ShopQuantity'] = $oProduct->getStock();
-                    $item['ShopPrice'] = $oProduct->getShopPrice();
-                    $item['ShopTitle'] = $oProduct->getName();
-                    $item['ShopVarText'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                    $item['Currency'] = MLModul::gi()->getConfig('currency');
-                } catch (Exception $oExc) {
-                    $item['ShopQuantity'] = $item['ShopPrice'] = $item['ShopTitle'] = '&mdash;';
-                    $item['ShopVarText'] = '&nbsp;';
-                    $item['ProductsID'] = 0;
-                    $item['editUrl'] = '';
-                    $item['ShopPrice'] = '&mdash;';
-                    MLMessage::gi()->addDebug($oExc);
-                }
             }
 
             unset($result);
         }
     }
 
+    /**
+     * Shop data (cached for all marketplaces) plus the Hood parts.
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = parent::addShopProductData($item);
+        $item['ShopVarText'] = !empty($item['found']) ? $item['ShopTitle'] : '&nbsp;';
+        if (!empty($item['found'])) {
+            $item['Currency'] = MLModule::gi()->getConfig('currency');
+        }
+        return $item;
+    }
+
     protected function getItemPrice($item) {
-        $sCurrency = MLModul::gi()->getConfig('currency');
-        $renderedShopPrice = (isset($item['ShopPrice']) && 0 != $item['ShopPrice']) ? MLPrice::factory()->format($item['ShopPrice'], $sCurrency) : '&mdash;';
+        $sCurrency = MLModule::gi()->getConfig('currency');
+        $renderedShopPrice = $this->formatShopPrice($item, $sCurrency);
         return '<td>'.$renderedShopPrice.' / '.(isset($item['Price']) && 0 != $item['Price'] ? MLPrice::factory()->format($item['Price'], $sCurrency) : '&mdash;').'</td>';
     }
 
@@ -250,10 +188,6 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
     protected function getItemHoodTitle($item) {
 
         return '<td>'.$item['Title'].'<br /><span class="small">'.$item['Title'].'</span></td>';
-    }
-
-    protected function getQuantities($item) {
-        return '<td>'.$item['ShopQuantity'].' / '.$item['Quantity'].'<br />'.date("d.m.Y", $item['LastSync']).' &nbsp;&nbsp;<span class="small">'.date("H:i", $item['LastSync']).'</span></td>';
     }
 
     protected function getSKU($item) {
@@ -309,6 +243,14 @@ class ML_Hood_Controller_Hood_Listings_Inventory extends ML_Listings_Controller_
             'itemsCount' => $waitingItems,
             'estimatedWaitingTime' => $maxEstimatedTime
         );
+    }
+
+    protected function deleteItemFromMarketplace($aDeleteItemsData) {
+        $result = MagnaConnector::gi()->submitRequest(array(
+            'ACTION' => 'DeleteItems',
+            'DATA' => $aDeleteItemsData,
+        ));
+        return $result;
     }
 
 }

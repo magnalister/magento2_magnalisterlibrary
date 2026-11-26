@@ -38,50 +38,38 @@ ob_start();
     $this->initAction();
     $this->prepareData();
     ?>
-    <table class="fullWidth nospacing nopadding valigntop topControls"><tbody><tr>
-        <td class="actionLeft">
-        </td>
-        <td>
-            <table class="nospacing nopadding right"><tbody><tr>
-                <td class="filterRight">
-                    <div class="filterWrapper">
-                        <form action="<?php echo $this->getCurrentUrl() ?>" method="post" class="js-mlFilter">
-                            <select id="filter_business_feature_select">
-                                <option value="AMAZON_BUSINESS_ALL"
-                                    <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_ALL') {
-                                        echo 'selected="selected"';
-                                    }?>
-                                ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_ALL')?></option>
-                                <option value="AMAZON_BUSINESS_STANDARD"
-                                    <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_STANDARD') {
-                                        echo 'selected="selected"';
-                                    }?>
-                                ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_STANDARD')?></option>
-                                <option value="AMAZON_BUSINESS_B2B"
-                                    <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_B2B') {
-                                        echo 'selected="selected"';
-                                    }?>
-                                ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_B2B')?></option>
-                                <option value="AMAZON_BUSINESS_B2B_B2C"
-                                    <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_B2B_B2C') {
-                                        echo 'selected="selected"';
-                                    }?>
-                                ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_B2B_B2C')?></option>
-                            </select>
-                            <input type="hidden" id="filter_business_feature_input" name="<?php echo MLHttp::gi()->parseFormFieldName('businessFeature') ?>" value="">
-                        </form>
-                    </div>
-                </td>
-            </tr></tbody></table>
-        </td>
-    </tr></tbody></table>
+    <?php ob_start(); ?>
+        <select id="filter_business_feature_select">
+            <option value="AMAZON_BUSINESS_ALL"
+                <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_ALL') {
+                    echo 'selected="selected"';
+                }?>
+            ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_ALL')?></option>
+            <option value="AMAZON_BUSINESS_STANDARD"
+                <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_STANDARD') {
+                    echo 'selected="selected"';
+                }?>
+            ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_STANDARD')?></option>
+            <option value="AMAZON_BUSINESS_B2B"
+                <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_B2B') {
+                    echo 'selected="selected"';
+                }?>
+            ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_B2B')?></option>
+            <option value="AMAZON_BUSINESS_B2B_B2C"
+                <?php if (isset($this->aPostGet['businessFeature']) && $this->aPostGet['businessFeature'] === 'AMAZON_BUSINESS_B2B_B2C') {
+                    echo 'selected="selected"';
+                }?>
+            ><?php echo MLI18n::gi()->get('AMAZON_BUSINESS_B2B_B2C')?></option>
+        </select>
+        <input type="hidden" id="filter_business_feature_input" name="<?php echo MLHttp::gi()->parseFormFieldName('businessFeature') ?>" value="">
+    <?php $this->includeView('widget_listings_misc_filter', array('sMarketplaceFilters' => ob_get_clean())); ?>
     <script type="text/javascript">/*<![CDATA[*/
-        (function ($) {
+        jqml(document).ready(function () {
             jqml('#filter_business_feature_select').change(function () {
                 jqml('#filter_business_feature_input').val(this.value);
                 this.closest('form').submit();
             });
-        })(jqml);
+        });
     /*]]>*/</script>
 
     <?php $this->includeView('widget_listings_misc_pagination'); ?>
@@ -120,27 +108,43 @@ ob_start();
             <?php
         } else {
             $oddEven = false;
+            $sInfoIconUrl = MLHttp::gi()->getResourceUrl('images/info_tooltip.png');
+            $sForeignArticleTooltip = MLI18n::gi()->get('Productlist_Inventory_sForeignArticleTooltip');
+            $sForeignArticleTooltip = htmlspecialchars($sForeignArticleTooltip, ENT_QUOTES);
             // Not needed as Link to product can be build without calling the API
             // $asins = implode(',', array_column($this->aData, 'ASIN'));
             // $asinLinks = $this->getASINLinks($asins);
-            foreach ($this->aData as $item) {
+            $blShopDataByAjax = $this->isShopDataLoadedByAjax();
+            foreach (array_values($this->aData) as $iRowNumber => $item) {
 
                 $sDetails = htmlspecialchars(str_replace('"', '\\"', serialize(array(
                     'SKU' => $item['SKU'],
                     'Price' => $item['Price'],
                     'Currency' => isset($item['Currency']) ? $item['Currency'] : '',
                 ))));
-                $addStyle = $item['exits'] ? '' : 'style="color:#e31e1c;"';
+                // with ajax the row is marked as foreign by the ajax response
+                $aShopDataItem = $blShopDataByAjax ? $this->getCachedShopDataItem($item) : null;
+                // from the cache, otherwise set by the ajax response
+                $blFound = $blShopDataByAjax ? ($aShopDataItem === null || !empty($aShopDataItem['found'])) : !empty($item['found']);
+                $addStyle = $blFound ? '' : 'style="color:#e31e1c;"';
 
                 ?>
-                <tr <?php echo $addStyle ?>>
+                <tr <?php echo $addStyle ?><?php echo ($blShopDataByAjax && $aShopDataItem === null) ? ' class="ml-js-inventory-shopdata-row" data-ml-row="'.$iRowNumber.'"' : '' ?>>
                     <td>
                         <input type="checkbox" name="<?php echo MLHttp::gi()->parseFormFieldName('SKUs[]') ?>" value="<?php echo $item['SKU'] ?>">
                         <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName("details[{$item['SKU']}]") ?>" value="<?php echo $sDetails ?>">
+                        <?php if (!$blFound || $blShopDataByAjax) { ?>
+                            <span class="ml-info-tooltip ml-js-inventory-foreign"<?php echo $blFound ? ' style="display:none;"' : '' ?>>
+                                <img src="<?php echo $sInfoIconUrl ?>" />
+                                <span class="ml-info-tooltip-text"><?php echo $sForeignArticleTooltip ?></span>
+                            </span>
+                        <?php } ?>
                     </td>
                     <?php
-                    foreach ($this->getFields() as $aField) {
-                        if ($aField['Field'] != null) {?>
+                    foreach ($this->getFields() as $sFieldKey => $aField) {
+                        if ($blShopDataByAjax && !empty($aField['ShopData'])) {
+                            echo $this->getShopDataCell($sFieldKey, $aField, $item, $aShopDataItem);
+                        } elseif ($aField['Field'] != null) {?>
                             <td><?php
                                 if (array_key_exists($aField['Field'], $item)) {
                                     echo $item[$aField['Field']] ;
@@ -163,13 +167,14 @@ ob_start();
     <script type="text/javascript">/*<![CDATA[*/
         jqml(document).ready(function() {
             jqml('#selectAll').click(function() {
-                state = jqml(this).attr('checked') !== undefined;
+                var state = jqml(this).prop('checked');
                 jqml('.ml-js-plist input[type="checkbox"]:not([disabled])').each(function() {
-                    jqml(this).attr('checked', state);
+                    jqml(this).prop('checked', state);
                 });
             });
         });
         /*]]>*/</script>
+    <?php $this->includeView('widget_listings_misc_shopdataajax'); ?>
     <?php if (isset($this->aPostGet['listing']['import'])) { ?>
         <div id="reloaddiag" class="dialog2" title="<?php echo $this->__('ML_LABEL_NOTE') ?>"><?php echo  $this->__('ML_AMAZON_TEXT_REFRESH_REQUEST_SEND') ?></div>
         <script type="text/javascript">

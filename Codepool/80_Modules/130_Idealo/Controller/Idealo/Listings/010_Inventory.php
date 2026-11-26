@@ -24,7 +24,7 @@ class ML_Idealo_Controller_Idealo_Listings_Inventory extends ML_Listings_Control
         return MLI18n::gi()->get('ML_GENERIC_INVENTORY');
     }
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
         
     public function __construct() {

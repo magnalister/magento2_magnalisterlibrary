@@ -156,6 +156,50 @@ class ML_Magento2_Model_ConfigForm_Shop extends ML_Shop_Model_ConfigForm_Shop_Ab
         return $VariationsGroupItems;
     }
 
+    /**
+     * @param array $aForm
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function addProductTaxClassIdField(array $aForm)
+    {
+        // added new field to set the product tax class for non shop products
+        $nonShopProductTaxClassIdField['nonshopproducttaxclassid'] = array(
+            'id' => MLModule::gi()->getMarketPlaceName() . '_config_orderimport_field_nonshopproducttaxclassid',
+            'i18n' => array(
+                'label' => MLI18n::gi()->get('magento2_configform_orderimport_nonshopproducttaxclassid_label'),
+                'help' => MLI18n::gi()->get('magento2_configform_orderimport_nonshopproducttaxclassid_help')
+            ),
+            'name' => 'field[nonshopproducttaxclassid]',
+            'realname' => 'nonshopproducttaxclassid',
+            'type' => 'select',
+            'values' => $this->getProductTaxClasses(),
+            'value' => MLModule::gi()->getConfig('nonshopproducttaxclassid'),
+        );
+        $aForm['mwst']['fields'] = $nonShopProductTaxClassIdField + $aForm['mwst']['fields'];
+        return $aForm;
+    }
+
+    /**
+     * @param array $aForm
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function updateVatContent(array $aForm)
+    {
+        foreach ($aForm['mwst']['fields'] as &$field) {
+            if ($field['name'] === 'field[mwstfallback]' ||
+                $field['name'] === 'field[mwst.fallback]' ||
+                $field['realname'] === 'mwst') {
+                $field['i18n']['label'] = MLI18n::gi()->get('formfields__mwst.fallback__label');
+                $field['i18n']['hint'] = MLI18n::gi()->get('formfields__mwst.fallback__hint');
+                $field['i18n']['help'] = MLI18n::gi()->get('formfields__mwst.fallback__help');
+            }
+        }
+
+        return $aForm;
+    }
+
     protected function getLanguage() {
         return true;
     }
@@ -370,6 +414,20 @@ class ML_Magento2_Model_ConfigForm_Shop extends ML_Shop_Model_ConfigForm_Shop_Ab
         return $aResult;
     }
 
+    public function getProductTaxClasses() {
+        $taxClassSource = MLMagento2Alias::ObjectManagerProvider('Magento\Tax\Model\TaxClass\Source\Product');
+        $productTaxClasses = $taxClassSource->getAllOptions();
+
+        // the empty value if selected will use the fallback tax value for the non-shop products added during order import
+        $result = array('' => MLI18n::gi()->get('magento2_configform_orderimport_nonshopproducttaxclassid_empty_value'));
+        foreach ($productTaxClasses as $productTaxClass) {
+            if (!empty($productTaxClass['value'])) {
+                $result[$productTaxClass['value']] = $productTaxClass['label'];
+            }
+        }
+        return $result;
+    }
+
     public function getShippingMethodValues() {
         $aResult = array();
         $storeID = MLModule::gi()->getConfig('lang');
@@ -506,6 +564,11 @@ class ML_Magento2_Model_ConfigForm_Shop extends ML_Shop_Model_ConfigForm_Shop_Ab
                 $aForm['paymentandshipping']['fields']['orderimport.paymentmethod']['expert'] = false;
                 $aForm['paymentandshipping']['fields']['orderimport.paymentmethod']['values'] = $this->getPaymentMethodValues();
                 unset($aForm['paymentandshipping']['fields']['orderimport.paymentmethod']['subfields']);
+            }
+
+            if (isset($aForm['mwst']['fields'])) {
+                $aForm = $this->updateVatContent($aForm);
+                $aForm = $this->addProductTaxClassIdField($aForm);
             }
 
             if (in_array(MLModule::gi()->getMarketPlaceName(), ['ebay', 'hood'])) {

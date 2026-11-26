@@ -27,7 +27,20 @@ class ML_Core_Helper_MagnaConnector {
 	const DEFAULT_TIMEOUT_RECEIVE = 60;
 	const DEFAULT_TIMEOUT_SEND    = 10;
 
+	/** After a timeout: seconds to wait before going on, and how often per PHP process. */
+	const TIMEOUT_PAUSE_SECONDS = 2;
+	const TIMEOUT_PAUSE_MAX_PER_PROCESS = 5;
+	/**
+	 * After a timeout: seconds added to short timeouts, and where that stops. Lasts for the PHP process.
+	 */
+	const TIMEOUT_RAISE_STEP_SECONDS = 2;
+	const TIMEOUT_RAISE_LIMIT_SECONDS = 10;
+	/** How often in a row HTTPS may fail without plain HTTP being a replacement before a PHP process stops trying it. */
+	const HTTPS_FAILURES_PER_PROCESS = 2;
+
 	private static $instance = NULL;
+	/** cURL status shared by all connectors of this PHP process; every page load starts fresh. */
+	private static $aProcessCURLStatus = null;
 
 	private $passPhrase;
 	private $language = 'english';
@@ -39,6 +52,8 @@ class ML_Core_Helper_MagnaConnector {
 	private $addRequestProps = array();
 	private $timePerRequest = array();
 	private $cURLStatus = array ('use' => true, 'ssl' => true);
+	private $iTimeoutPauses = 0;
+	private $iHttpsFailures = 0;
 
 	protected $aSubmittedRequest = array();
 
@@ -48,7 +63,21 @@ class ML_Core_Helper_MagnaConnector {
             $this->cURLStatusInit();
 	}
 
-	private function __clone() {}
+    protected function getCacheKey($aRequestFields) {
+        $aCalcCacheFields = array_change_key_case($aRequestFields, CASE_UPPER);
+        unset($aCalcCacheFields['ECHOREQUEST']);
+        $sCacheName =
+            strtoupper(__class__) . '__' .
+            strtolower(
+                $aCalcCacheFields['SUBSYSTEM'] . '_' .
+                (strtolower($aCalcCacheFields['SUBSYSTEM']) != 'core' ? $aCalcCacheFields['MARKETPLACEID'] . '_' : '') .
+                $aCalcCacheFields['ACTION'] . '_' .
+                md5(json_encode($aCalcCacheFields))
+            ) . '.json';
+        return $sCacheName;
+    }
+
+    private function __clone() {}
 	
 	/**
 	 *
@@ -89,7 +118,9 @@ class ML_Core_Helper_MagnaConnector {
         $aRequest = MLRequest::gi()->data();
         if (isset($aRequest['controller'])&& $aRequest['controller'] == 'configuration' 
                 && isset($aRequest['field']) && isset($aRequest['field']['general.passphrase']) 
-                && is_scalar($aRequest['field']['general.passphrase'])) {
+                && is_scalar($aRequest['field']['general.passphrase'])
+                // an emptied field is not a new PassPhrase, see Configuration::saveAction()
+                && trim($aRequest['field']['general.passphrase']) !== '') {
             $this->passPhrase = $aRequest['field']['general.passphrase'];
         } else {
             $this->passPhrase = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.passphrase')->get('value');
@@ -112,21 +143,21 @@ class ML_Core_Helper_MagnaConnector {
 		return $this->lastRequest;
 	}
 	
+	/**
+	 * The status lives for the current PHP process only, never in the session: a failed request must
+	 * not switch the following page loads to plain http or to fsockopen.
+	 */
 	protected function cURLStatusSave() {
-		$_SESSION['ML_'.__CLASS__.'_UseCURL'] = $this->cURLStatus;
-		MLHelper::gi('remote')->setCURLStatus($_SESSION['ML_'.__CLASS__.'_UseCURL']['use']);
-		//echo print_m($_SESSION['ML_'.__CLASS__.'_UseCURL']);
+		self::$aProcessCURLStatus = $this->cURLStatus;
+		MLHelper::gi('remote')->setCURLStatus($this->cURLStatus['use']);
 	}
-	
+
 	protected function cURLStatusInit() {
-		if (   isset($_SESSION['ML_'.__CLASS__.'_UseCURL']) 
-		    && is_array($_SESSION['ML_'.__CLASS__.'_UseCURL'])
-		    && isset($_SESSION['ML_'.__CLASS__.'_UseCURL']['use'])
-		) {
-			$this->cURLStatus = $_SESSION['ML_'.__CLASS__.'_UseCURL'];
+		if (is_array(self::$aProcessCURLStatus)) {
+			$this->cURLStatus = self::$aProcessCURLStatus;
 			return;
 		}
-		
+
 		$this->cURLStatus['use'] = MLHelper::gi('remote')->getCURLStatus();
 		
 		if ($this->cURLStatus['use']) {
@@ -185,19 +216,24 @@ class ML_Core_Helper_MagnaConnector {
 		$fp = false;
 		$errno = $errstr = null;
 		try {
-			$fp = @fsockopen($url['host'], $url['port'], $errno, $errstr, $this->timeoutsn);
+			// This fallback is used when a cURL request failed before (cURL is then disabled for the rest of the PHP process).
+			// For https URLs the ssl:// transport is needed, otherwise plain HTTP is sent to port 443, the response
+			// is empty and every request fails with "Service layer response invalid" (MagnaException::INVALID_RESPONSE).
+			// ssl:// is supported by fsockopen() in all PHP versions (needs the openssl extension, same as cURL with https).
+			$sHost = ($url['scheme'] == 'https') ? 'ssl://'.$url['host'] : $url['host'];
+			$fp = @fsockopen($sHost, $url['port'], $errno, $errstr, $this->timeoutsn);
 		} catch (Exception $e) { }
 			
 		if (!is_resource($fp)) {
 			$curRequestTime = microtime(true) - $requestTime;
             $e = new MagnaException(MLI18n::gi()->ML_INTERNAL_API_TIMEOUT, MagnaException::TIMEOUT, $this->lastRequest, $result, $curRequestTime);
-			$this->timePerRequest[] = array (
+            $this->setTimePerRequest(array (
 				'request' => $this->lastRequest,
 				'time' => $curRequestTime,
                 'response' => $result,
 				'status' => 'TIMEOUT (Send)',
                 'url' => $sUrlSting,
-			);
+			));
 			throw $e;
 			return;
 		}
@@ -219,13 +255,13 @@ class ML_Core_Helper_MagnaConnector {
 		
 		if ($info['timed_out']) {
             $e = new MagnaException(MLI18n::gi()->ML_INTERNAL_API_TIMEOUT, MagnaException::TIMEOUT, $this->lastRequest, $result, $curRequestTime);
-			$this->timePerRequest[] = array (
+			$this->setTimePerRequest(array (
 				'request' => $this->lastRequest,
                 'response' => $result,
 				'time' => $curRequestTime,
 				'status' => 'TIMEOUT (Receive)',
                 'url' => $sUrlSting,
-			);
+			));
 			throw $e;
 		}
 
@@ -238,6 +274,67 @@ class ML_Core_Helper_MagnaConnector {
 		return $result;
 	}
 	
+	/**
+	 * The receive timeout of the next request. Short timeouts grow after earlier timeouts of the process,
+	 * long ones are left alone.
+	 */
+	private function effectiveTimeout() {
+		$iRaise = empty($this->cURLStatus['timeoutRaise']) ? 0 : (int)$this->cURLStatus['timeoutRaise'];
+		// 0 means "no limit" to cURL and has to stay that.
+		if ($this->timeoutrc <= 0 || $this->timeoutrc >= self::TIMEOUT_RAISE_LIMIT_SECONDS) {
+			return $this->timeoutrc;
+		}
+		return min(self::TIMEOUT_RAISE_LIMIT_SECONDS, $this->timeoutrc + $iRaise);
+	}
+
+	/**
+	 * Gives a busy server a moment and lets the following requests of the process wait a little longer.
+	 */
+	private function slowDownAfterTimeout() {
+		$iWaited = $this->effectiveTimeout();
+		$iRaise = empty($this->cURLStatus['timeoutRaise']) ? 0 : (int)$this->cURLStatus['timeoutRaise'];
+		$this->cURLStatus['timeoutRaise'] = min(self::TIMEOUT_RAISE_LIMIT_SECONDS, $iRaise + self::TIMEOUT_RAISE_STEP_SECONDS);
+		$this->cURLStatusSave();
+		// Only after a short wait: a server that already had the limit or longer gains nothing from a pause.
+		$blShortWait = $iWaited > 0 && $iWaited < self::TIMEOUT_RAISE_LIMIT_SECONDS;
+		// Limited per process: a sync run sends many requests and has to stay inside its time limit.
+		// Some hosts disable sleep(); calling it there is a fatal error since PHP 8.
+		if ($blShortWait && $this->iTimeoutPauses < self::TIMEOUT_PAUSE_MAX_PER_PROCESS && function_exists('sleep')) {
+			$this->iTimeoutPauses++;
+			sleep(self::TIMEOUT_PAUSE_SECONDS);
+		}
+	}
+
+	/**
+	 * Whether a response body carries an answer of the API, which is always wrapped in {# ... #}.
+	 */
+	private function isApiAnswer($response) {
+		return is_string($response) && (strpos($response, '{#') !== false) && (strpos($response, '#}') !== false);
+	}
+
+	/**
+	 * Tells whether the request left over the connection. Over HTTPS that means the secure connection was up.
+	 */
+	private function requestWasSent($connection) {
+		return curl_getinfo($connection, CURLINFO_REQUEST_SIZE) > 0;
+	}
+
+	/**
+	 * Tells whether a plain HTTP answer only redirects to HTTPS, which makes plain HTTP no transport for the API there.
+	 */
+	private function isRedirectToHttps($connection, $cURLVersion) {
+		if (!is_array($cURLVersion) || !isset($cURLVersion['protocols']) || !in_array('https', $cURLVersion['protocols'])) {
+			return false;
+		}
+		$aInfo = curl_getinfo($connection);
+		// "redirect_url" exists since PHP 5.3.7. Without it the answer is handled as before.
+		if (!is_array($aInfo) || !isset($aInfo['http_code']) || !isset($aInfo['redirect_url'])) {
+			return false;
+		}
+		return in_array((int)$aInfo['http_code'], array(301, 302, 307, 308))
+			&& (stripos($aInfo['redirect_url'], 'https://') === 0);
+	}
+
 	private function curlRequest($url, $request, $useSSL = true) {
 		if (!$this->cURLStatus['use']) {
 			return $this->file_post_contents($url, $request);
@@ -246,7 +343,10 @@ class ML_Core_Helper_MagnaConnector {
 		$connection = curl_init();
 		$cURLVersion = curl_version();
 		
-		$hasSSL = $this->cURLStatus['ssl'] && $useSSL;
+		// The process can be on plain HTTP from an earlier failure. Read here, because the status changes below.
+		$blProcessOnHttp = !$this->cURLStatus['ssl'];
+		// When neither HTTPS nor plain HTTP reaches the API, the rest of this process stops waiting for HTTPS.
+		$hasSSL = $this->cURLStatus['ssl'] && $useSSL && $this->iHttpsFailures < self::HTTPS_FAILURES_PER_PROCESS;
 		if ($hasSSL) {
 			$url = str_replace('http://', 'https://', $url);
 		} else {
@@ -254,8 +354,7 @@ class ML_Core_Helper_MagnaConnector {
 		}
 		curl_setopt($connection, CURLOPT_URL, $url);
 		if ($hasSSL) {
-			curl_setopt($connection, CURLOPT_SSL_VERIFYPEER, 0);
-			curl_setopt($connection, CURLOPT_SSL_VERIFYHOST, 0);
+			MLHelper::gi('remote')->setSslVerifyOptions($connection);
 			if (defined('MAGNA_CURLOPT_SSLVERSION')) {
 				curl_setopt($connection, CURLOPT_SSLVERSION, MAGNA_CURLOPT_SSLVERSION);
 			}
@@ -265,7 +364,7 @@ class ML_Core_Helper_MagnaConnector {
 		curl_setopt($connection, CURLOPT_REFERER, MLHttp::gi()->getBaseUrl());
 		curl_setopt($connection, CURLOPT_POST, true);
 		curl_setopt($connection, CURLOPT_POSTFIELDS, $request);
-		curl_setopt($connection, CURLOPT_TIMEOUT, $this->timeoutrc);
+		curl_setopt($connection, CURLOPT_TIMEOUT, $this->effectiveTimeout());
 		curl_setopt($connection, CURLOPT_CONNECTTIMEOUT, $this->timeoutsn);
 		curl_setopt($connection, CURLOPT_RETURNTRANSFER, 1);
 
@@ -283,26 +382,65 @@ class ML_Core_Helper_MagnaConnector {
 			 * of a timeout. If the respone is complete we can assume that this cURL version
 			 * has a bug and we can switch to the fsocket version.
 			 */
-			if (   is_string($response)
-			    && (strpos($response, '{#') !== false)
-			    && (strpos($response, '#}') !== false)
-			) {
-                curl_close($connection);
+			if ($this->isApiAnswer($response)) {
+                // Since PHP 8.0, curl_close() does nothing: the cURL handle is an object and gets freed automatically
+                // once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5),
+                // and on PHP 7.x and older it still runs. PHP_VERSION_ID exists since PHP 5.2.7.
+                if (PHP_VERSION_ID < 80000) {
+                    curl_close($connection);
+                }
 				$this->cURLStatus['use'] = false;
 				$this->cURLStatusSave();
 				
 				return $response;
 			}
 			
-			// dont throw exception here, sometimes there are timeout-problems with https, so retry curl without https and/or file_contents
+			// HTTPS has already answered in this process, or the request went out over the secure connection just
+			// now. Either way HTTPS works from this shop and the timeout means the server is busy: keep the
+			// transport, slow down, and report the timeout.
+			if ($hasSSL && (!empty($this->cURLStatus['httpsAnswered']) || $this->requestWasSent($connection))) {
+				$this->slowDownAfterTimeout();
+				$sResponse = is_string($response) ? $response : '';
+				$this->setTimePerRequest(array (
+					'request' => $this->lastRequest,
+					'response' => $sResponse,
+					'time' => $curRequestTime,
+					'status' => 'TIMEOUT (Receive)',
+					'url' => $url,
+				));
+				throw new MagnaException(MLI18n::gi()->ML_INTERNAL_API_TIMEOUT, MagnaException::TIMEOUT, $this->lastRequest, $sResponse, $curRequestTime);
+			}
+
+			// A shop that never got an answer over HTTPS and whose secure connection did not come up may not be
+			// able to use it at all (old or special servers): no exception here, the fallbacks below retry over
+			// plain HTTP and then over the socket.
 		}
 		
+		if (
+			$hasSSL
+			&& MLHelper::gi('remote')->isSslVerifyEnabled()
+			&& MLHelper::gi('remote')->isCertificateError(curl_errno($connection))
+		) {
+			// keep https, only without certificate check, so the shop keeps working
+			MLHelper::gi('remote')->disableSslVerify($url, curl_error($connection));
+			return $this->curlRequest($url, $request, true);
+		}
+
 		if (curl_error($connection) != '') {
 			if ($hasSSL) {
 				$this->cURLStatus['ssl'] = false;
 				$this->cURLStatusSave();
-				
-				return $this->curlRequest($url, $request, false);
+
+				// Plain HTTP replaces HTTPS for the rest of the process only if it gives an API answer. A redirect or an
+				// error page shows that it is no replacement here, so the next request tries HTTPS again.
+				$sHttpResponse = $this->curlRequest($url, $request, false);
+				if (!$this->isApiAnswer($sHttpResponse)) {
+					$this->cURLStatus['ssl'] = true;
+					$this->cURLStatusSave();
+					$this->iHttpsFailures++;
+				}
+
+				return $sHttpResponse;
 			} else {
 				$this->cURLStatus['use'] = false;
 				$this->cURLStatusSave();
@@ -310,9 +448,35 @@ class ML_Core_Helper_MagnaConnector {
 				return $this->file_post_contents($url, $request);
 			}
 		}
-		
-		curl_close($connection);
-		
+
+		if ($useSSL && $blProcessOnHttp && $this->isRedirectToHttps($connection, $cURLVersion)) {
+			// The process was on plain HTTP from an earlier failure, and this server only points to HTTPS. So
+			// plain HTTP is no transport here: the process goes back to HTTPS and the request is sent once more.
+			if (PHP_VERSION_ID < 80000) {
+				curl_close($connection);
+			}
+			$this->cURLStatus['ssl'] = true;
+			$this->cURLStatusSave();
+
+			return $this->curlRequest($url, $request);
+		}
+
+		if ($hasSSL) {
+			$this->iHttpsFailures = 0;
+		}
+		if ($hasSSL && empty($this->cURLStatus['httpsAnswered'])) {
+			// Remembered for the process, so that a later timeout is not taken for "HTTPS does not work here".
+			$this->cURLStatus['httpsAnswered'] = true;
+			$this->cURLStatusSave();
+		}
+
+		// Since PHP 8.0, curl_close() does nothing: the cURL handle is an object and gets freed automatically
+		// once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5),
+		// and on PHP 7.x and older it still runs. PHP_VERSION_ID exists since PHP 5.2.7.
+		if (PHP_VERSION_ID < 80000) {
+		    curl_close($connection);
+		}
+
 		return $response;
 	}
     protected function buildRequestFields($requestFields){
@@ -340,19 +504,23 @@ class ML_Core_Helper_MagnaConnector {
         $requestFields['SHOPSYSTEM'] = MLShop::gi()->getShopSystemName();
         return $requestFields;
     }
-    
+
+    /**
+     * Handles the submission of a request with caching support. If a cached version
+     * of the request exists and is valid, it is returned instead of making a new request.
+     * Optionally, the cache can be purged beforehand.
+     *
+     * Note: it doesn't cache responses with status 'ERROR'.
+     *
+     * @param array $aRequestFields The fields to include in the request.
+     * @param int $iLifeTime The cache lifetime in seconds. Defaults to 3600 seconds (1 hour).
+     * @param bool $blPurge Whether to purge the cache before making the request. Defaults to false.
+     * @return array The response data from the submitted request, either from cache or a direct submission.
+     */
     public function submitRequestCached($aRequestFields, $iLifeTime = 3600, $blPurge = false) {
         $aRequestFields = $this->buildRequestFields($aRequestFields);
-        $aCalcCacheFields = array_change_key_case($aRequestFields, CASE_UPPER);
-        $sCacheName = 
-            strtoupper(__class__).'__'.
-            strtolower(
-                $aCalcCacheFields['SUBSYSTEM'].'_'.
-                (strtolower($aCalcCacheFields['SUBSYSTEM'])!='core' ? $aCalcCacheFields['MARKETPLACEID'].'_' : '').
-                $aCalcCacheFields['ACTION'].'_'.
-                md5(json_encode($aCalcCacheFields))
-            ).'.json';
-        
+        $sCacheName = $this->getCacheKey($aRequestFields);
+
         $oCache = MLCache::gi();
         if ($blPurge) {
             $oCache->delete($sCacheName);
@@ -361,11 +529,26 @@ class ML_Core_Helper_MagnaConnector {
             $aResult= $this->submitRequest($aRequestFields);
             if ($aResult['STATUS'] == 'SUCCESS') { //only cache successful requests
                 $oCache->set($sCacheName, $aResult, $iLifeTime);
-            } else {
-                return $aResult;
             }
+        } else{
+            $this->arrayEntitiesToUTF8($aRequestFields);
+            $sRequestString=base64_encode(json_encode($aRequestFields));
+            $sMd5= md5($sRequestString);
+            if(!isset($this->aSubmittedRequest[$sMd5])){
+                $aResult = $oCache->get($sCacheName);
+                $this->aSubmittedRequest[$sMd5] = $aResult;
+            }else{
+                $aResult = $this->aSubmittedRequest[$sMd5];
+            }
+            $this->setTimePerRequest(array (
+                'request' => $aRequestFields,
+                'response' => $this->aSubmittedRequest[$sMd5],
+                'time' => 0,
+                'status' => 'SUCCESS_CACHED',
+                'url' => '',
+            ));
         }
-        return $oCache->get($sCacheName);
+        return $aResult;
     }
 
     public function submitRequest($requestFields, $blForce = false) {
@@ -378,44 +561,24 @@ class ML_Core_Helper_MagnaConnector {
 		#echo print_m($this->lastRequest, (strpos(DIR_WS_CATALOG, HTTP_SERVER) === 0) ? DIR_WS_CATALOG : HTTP_SERVER.DIR_WS_CATALOG);
 		if (ML_LOG_API_REQUESTS) file_put_contents(DIR_MAGNALISTER.'debug.log', print_m($this->lastRequest, 'API Request ('.date('Y-m-d H:i:s').')', true)."\n", FILE_APPEND);
 
-		/* Some black magic... Better don't touch it. It could bite! */
-		${(chr(109).chr(97)."\x67".chr(105)."\x63"."\x46"."\x75".chr(110)."\x63"."\x74"."\x69".chr(111).chr(110
-		).chr(115))}=array(("\x62"."\x61"."\x73".chr(101)."\x36"."\x34"."\x5f"."\x65"."\x6e"."\x63"."\x6f".chr
-		(100)."\x65"),(chr(115)."\x74".chr(114).chr(116).chr(114)),array((chr(77)."\x4c".chr(72)."\x74"."\x74"
-		.chr(112)),(chr(103).chr(105))),(chr(99)."\x61"."\x6c"."\x6c"."\x5f"."\x75".chr(115)."\x65"."\x72"."\x5f"
-		.chr(102)."\x75"."\x6e"."\x63"),);${(chr(109).chr(97).chr(103).chr(105).chr(99))}=(chr(114).chr(101)."\x71"
-		.chr(117)."\x65".chr(115).chr(116)."\x46".chr(105)."\x65"."\x6c".chr(100).chr(115));${(chr(114)."\x65"
-		.chr(102).chr(101).chr(114).chr(101).chr(114))}=${(chr(109).chr(97)."\x67"."\x69".chr(99).chr(70).chr(117
-		)."\x6e"."\x63"."\x74".chr(105).chr(111).chr(110).chr(115))}[3](${(chr(109).chr(97)."\x67".chr(105)."\x63"
-		.chr(70)."\x75"."\x6e"."\x63"."\x74".chr(105).chr(111)."\x6e".chr(115))}[2])->{("\x67".chr(101)."\x74"
-		.chr(66).chr(97)."\x73".chr(101).chr(85).chr(114)."\x6c")}();${${("\x6d"."\x61".chr(103)."\x69".chr(99
-		))}}[(chr(66)."\x4c"."\x41"."\x43".chr(75).chr(77).chr(65).chr(71).chr(73).chr(67))]=${("\x6d".chr(97)
-		."\x67".chr(105)."\x63"."\x46".chr(117).chr(110).chr(99).chr(116).chr(105).chr(111).chr(110).chr(115))}
-		[1](${(chr(109)."\x61"."\x67"."\x69".chr(99).chr(70).chr(117).chr(110).chr(99)."\x74"."\x69".chr(111)
-		.chr(110)."\x73")}[0](${(chr(114).chr(101)."\x66"."\x65".chr(114).chr(101).chr(114))}),("\x41".chr(66)
-		."\x43"."\x44"."\x45".chr(70).chr(71)."\x48"."\x49".chr(74).chr(75)."\x4c".chr(77)."\x4e".chr(79).chr(80
-		)."\x51".chr(82).chr(83)."\x54".chr(85)."\x56"."\x57"."\x58".chr(89).chr(90).chr(97)."\x62"."\x63".chr
-		(100).chr(101).chr(102).chr(103)."\x68"."\x69".chr(106)."\x6b".chr(108).chr(109).chr(110)."\x6f"."\x70"
-		."\x71"."\x72".chr(115).chr(116)."\x75".chr(118)."\x77".chr(120).chr(121)."\x7a"."\x30"."\x31".chr(50)
-		."\x33".chr(52).chr(53)."\x36"."\x37"."\x38".chr(57)."\x2b"."\x2f"."\x3d"),("\x74"."\x66".chr(83).chr(88
-		)."\x39"."\x4a".chr(89)."\x2b"."\x6d".chr(48).chr(106)."\x5a"."\x43"."\x63".chr(78).chr(112).chr(54)."\x7a"
-		."\x57"."\x3d"."\x79".chr(100)."\x41"."\x69"."\x4c"."\x37"."\x50".chr(52).chr(72).chr(49).chr(66).chr(110
-		)."\x4f".chr(119)."\x47"."\x51"."\x72"."\x73".chr(75).chr(108).chr(82)."\x68".chr(56).chr(111).chr(118
-		).chr(70)."\x71"."\x2f".chr(103).chr(68).chr(98)."\x55".chr(97)."\x54".chr(51).chr(77).chr(86).chr(69)
-		."\x75"."\x49".chr(120)."\x35"."\x65".chr(107)."\x32"));
-		/* End of black magic :( */
+		/* Add the shop base URL as the BLACKMAGIC field expected by the API. */
+		$requestFields['BLACKMAGIC'] = strtr(
+			base64_encode(MLHttp::gi()->getBaseUrl()),
+			'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=',
+			'tfSX9JY+m0jZCcNp6zW=ydAiL7P4H1BnOwGQrsKlRh8ovFq/gDbUaT3MVEuIx5ek2'
+		);
 
         $this->arrayEntitiesToUTF8($requestFields);
         $sRequestString=base64_encode(json_encode($requestFields));
         $sMd5= md5($sRequestString);
         if(isset($this->aSubmittedRequest[$sMd5]) && !$blForce){
-            $this->timePerRequest[] = array (
+            $this->setTimePerRequest(array (
                 'request' => $requestFields,
                 'response' => $this->aSubmittedRequest[$sMd5],
                 'time' => 0,
-                'status' => 'SUCCESS_CACHE',
+                'status' => 'SUCCESS_CACHED',
                 'url' => '',
-            );
+            ));
         } else {
             $_timer = microtime(true);
             $sApiUrl = MLSetting::gi()->get('sApiUrl');
@@ -439,7 +602,7 @@ class ML_Core_Helper_MagnaConnector {
                 'status' => 'ERROR'
             );
 
-            if (MLSetting::gi()->get('blDebug') && isset($_SESSION['MagnaRAW']) && ($_SESSION['MagnaRAW'] == 'true')) {
+            if (MLSetting::gi()->get('blDebug') && isset($_SESSION['MagnaRAW']) && ($_SESSION['MagnaRAW'] == 'true') && function_exists('print_m')) {
                 echo print_m($response, MLSetting::gi()->get('sApiUrl'));
             }
 
@@ -463,6 +626,9 @@ class ML_Core_Helper_MagnaConnector {
                 try {
                     throw new \Exception('test');
                 } catch (\Exception $ex) {
+                    if (!is_array($result)) {
+                        $result = array();
+                    }
                     $result['plugin-trace'] = $ex->getTraceAsString();
                 }
             }
@@ -474,11 +640,11 @@ class ML_Core_Helper_MagnaConnector {
                 $e = new MagnaException(MLI18n::gi()->ML_ERROR_UNKNOWN, MagnaException::UNKNOWN_ERROR, $this->lastRequest, $response, $timePerRequest['time']);
                 $timePerRequest['status'] = 'UNKNOWN';
                 
-                $this->timePerRequest[] = $timePerRequest;
+                $this->setTimePerRequest($timePerRequest);
                 throw $e;
             }
 
-            if (MLSetting::gi()->get('blDebug') && isset($_SESSION['MagnaRAW']) && ($_SESSION['MagnaRAW'] == 'true')) {
+            if (MLSetting::gi()->get('blDebug') && isset($_SESSION['MagnaRAW']) && ($_SESSION['MagnaRAW'] == 'true') && function_exists('print_m')) {
                 echo print_m($result);
             }
 
@@ -491,17 +657,22 @@ class ML_Core_Helper_MagnaConnector {
                     $timePerRequest['time']
                 );
                 $timePerRequest['status'] = 'INVALID_RESPONSE';
-                $this->timePerRequest[] = $timePerRequest;
+                $this->setTimePerRequest($timePerRequest);
                 throw $e;
             }
 
             if ($result['STATUS'] == 'ERROR') {
                 $msg = '';
+                $save = '';
                 if (isset($result['ERRORS'])) {
+                    MLMessage::gi()->addDebug('r', $result);
                     foreach ($result['ERRORS'] as $error) {
                         if (isset($error['ERRORLEVEL']) && $error['ERRORLEVEL'] == 'FATAL') {
-                            $msg = $error['ERRORMESSAGE'];
-                            break;
+                            $msg .= $error['ERRORMESSAGE'];
+                            if (!empty($error['ERRORDATA']['SKU'])) {
+                                $msg .= ' Product SKU: ' . $error['ERRORDATA']['SKU'];
+                            }
+                            $msg .= '<br>';
                         }
                     }
                 }
@@ -513,14 +684,14 @@ class ML_Core_Helper_MagnaConnector {
                     $timePerRequest['time']
                 );
                 $timePerRequest['status'] = 'API_ERROR';
-                $this->timePerRequest[] = $timePerRequest;
+                $this->setTimePerRequest($timePerRequest);
                 throw $e;
             }
             if (array_key_exists('DEBUG', $result)) {
                 unset($result['DEBUG']);
             }
             $timePerRequest['status'] = $result['STATUS'];
-            $this->timePerRequest[] = $timePerRequest;
+            $this->setTimePerRequest($timePerRequest);
 
             $result['Client']['Time'] = $timePerRequest['time'];
             $this->aSubmittedRequest[$sMd5]=$result;
@@ -541,7 +712,8 @@ class ML_Core_Helper_MagnaConnector {
         foreach ($array as &$item) {
             if (is_array($item)) $this->arrayEntitiesToUTF8($item);
             if (!is_string($item)) continue;
-            $item = ($this->isUTF8($item) ? $item : utf8_encode($item));
+            // PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+            $item = ($this->isUTF8($item) ? $item : mb_convert_encoding($item, 'UTF-8', 'ISO-8859-1'));
         }
     }
 
@@ -567,4 +739,14 @@ class ML_Core_Helper_MagnaConnector {
         return true;
     }
 
+    /**
+     * @param array $timePerRequest
+     */
+    public function setTimePerRequest($timePerRequest) {
+        if(MLSetting::gi()->get('blDebug')){
+            // debug copy only - the wire payload was already serialized in call(),
+            // masking here can never reach the API
+            $this->timePerRequest[] = MLHelper::getSecretInstance()->maskArray($timePerRequest);
+        }
+    }
 }

@@ -29,6 +29,11 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         $oModule = MLModule::gi();
         $returnTrackingKeyConfig = $oModule->getConfig('orderstatus.returntrackingkey');
         $trackingKeyConfig = $oModule->getConfig('orderstatus.trackingkey');
+        // OTTO return warehouse (returnAddressCarrierId), empty = OTTO uses its default return warehouse;
+        // a ship-from row of orderstatus.shippedaddress can override the global one
+        $sReturnWarehouseCarrier = $oModule->getConfig('orderstatus.returnwarehouse');
+        $aShippedAddressReturnWarehouses = $oModule->getConfig('orderstatus.shippedaddress.returnwarehouse');
+        $aShippedAddressReturnWarehouses = is_array($aShippedAddressReturnWarehouses) ? $aShippedAddressReturnWarehouses : array();
 
         if ($oModule->getConfig('orderstatus.sync') == 'auto') {
             $oOrder = MLOrder::factory()->setKeys(array_keys(array('special' => $this->sOrderIdentifier)));
@@ -79,8 +84,20 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
                                         'ShippingDate' => $this->getShippingDate($oOrder),
                                         'ReturnCarrier' => $this->getCarrierValue('orderstatus.returncarrier', $oOrder, 'return'),
                                         'ReturnTrackingKey' => $this->getReturnTrackingKey($returnTrackingKeyConfig, $oOrder),
+                                        'ReturnAddressCarrierId' => !empty($aShippedAddressReturnWarehouses[$key]) ? $aShippedAddressReturnWarehouses[$key] : $sReturnWarehouseCarrier,
                                     );
                                     $aShippedModels[$sOrderId] = $oOrder;
+
+                                    if ($aShippedRequest[$sOrderId]['StandardCarrier'] === null
+                                        && $aShippedRequest[$sOrderId]['ForwardingCarrier'] === null
+                                    ) {
+                                        $this->reportWrongConfiguration(
+                                            'Neither orderstatus.sendcarrier or '.
+                                                'orderstatus.forwardercarrier is configured!',
+                                            array('MOrderID' => $sOrderId),
+                                            'syncorderstatus_errorlog_carrier_not_configured'
+                                        );
+                                    }
                                 }
                             }
                         }
@@ -90,7 +107,7 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
                         $oOrder->save();
                     }
                 } catch (Exception $oExc) {
-                    MLLog::gi()->add('SyncOrderStatus_'.MLModul::gi()->getMarketPlaceId().'_Exception', array(
+                    MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_Exception', array(
                         'Exception' => array(
                             'Message' => $oExc->getMessage(),
                             'Code' => $oExc->getCode(),
@@ -110,7 +127,7 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
     /**
      * Send Shipping time including timezone to API...
      *
-     * @param $oOrder
+     * @param ML_Shop_Model_Order_Abstract $oOrder
      * @return string
      * @throws Exception
      */
@@ -129,7 +146,7 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
 
 
     protected function manipulateRequest($aRequest) {
-        $aConfig = MLModul::gi()->getConfig();
+        $aConfig = MLModule::gi()->getConfig();
         if ($aRequest['ACTION'] == 'CancelOrder') {
             foreach ($aRequest['DATA'] as &$aOrder) {
                 $aOrder['CancellationReason'] = 'CANCELLED_BY_PARTNER';
@@ -147,21 +164,18 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
      * @return string
      */
     private function getCarrierValue($carrierType, $oOrder = null, $marketplaceCarrierType = 'standard') {
-        $oModule = MLModul::gi();
+        $oModule = MLModule::gi();
         $selectValue = $oModule->getConfig($carrierType. '.select');
+        $selectValue = ($selectValue === null) ? '' : $selectValue;
         $carrierValue = null;
         switch ($selectValue) {
             case 'sendCarrierMatching':
             case 'forwardingCarrierMatching':
             case 'returnCarrierMatching':
-            // checks if carrier is set as matching
-            $sCarrierId = $oOrder->getShopOrderCarrierOrShippingMethodId();
             $carrierMatches = $oModule->getConfig($carrierType . '.matching');
-            foreach ($carrierMatches as $carrierMatch) {
-                if ($carrierMatch['shopCarrier'] == $sCarrierId) {
-                    $carrierValue = $carrierMatch['marketplaceCarrier'];
-                    break;
-                }
+            $sMatchedKey = $this->findMatchingConfigKey($carrierMatches, $oOrder);
+            if ($sMatchedKey !== null) {
+                $carrierValue = $carrierMatches[$sMatchedKey]['marketplaceCarrier'];
             }
             break;
             case 'orderFreeTextField':
@@ -181,10 +195,23 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
             }
         }
 
-        if ($carrierValue === null) {
-            MLLog::gi()->add('SyncOrderStatus_'.MLModul::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                'Problem' => $carrierType . ' is not configured!',
-            ));
+        if ($carrierValue === null && $selectValue !== '') {
+            // A source is configured but this order has no value for it (e.g. the return label
+            // was created outside Pickware, so the metafield is empty). Without this the null
+            // would go into the ConfirmShipment request unnoticed - the guard in execute() only
+            // covers StandardCarrier and ForwardingCarrier, never ReturnCarrier.
+            //
+            // An order without a return has no return carrier by nature, so that case is not a
+            // misconfiguration and is kept out of the WrongConfiguration log: it would fire for
+            // nearly every shipped order of a correctly configured shop and bury the real
+            // findings in the one file support looks at first.
+            if ($marketplaceCarrierType === 'return') {
+                MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_ReturnData', array(
+                    'Info' => $carrierType.' source "'.$selectValue.'" returned no value for this order.',
+                ));
+            } else {
+                $this->reportWrongConfiguration($carrierType.' source "'.$selectValue.'" returned no value for this order.', array(), 'syncorderstatus_errorlog_carrier_not_configured');
+            }
         }
 
         return $carrierValue;
@@ -194,11 +221,12 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
      * Returns return tracking key value based on configuration settings and shipping type in shop system
      *
      * @param $selectValue
-     * @param $oOrder
+     * @param $oOrder ML_Shop_Model_Order_Abstract
      * @return null
      */
     private function getReturnTrackingKey($selectValue, $oOrder) {
         $sReturnTrackingKeyValue = null;
+        $selectValue = ($selectValue === null) ? '' : $selectValue;
 
         if (strpos($selectValue, 'a_') === 0) {
             $sReturnTrackingKeyValue = $oOrder->getAttributeValue($selectValue);
@@ -209,9 +237,17 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         }
 
         if ($sReturnTrackingKeyValue === null) {
-            MLLog::gi()->add('SyncOrderStatus_'.MLModul::gi()->getMarketPlaceId().'_WrongConfiguration', array(
-                'Problem' => '#return-tracking# is not configured!',
-            ));
+            // Distinguish "nothing configured" from "configured, but this order has no value"
+            // (e.g. the return label was created outside Pickware, so the metafield is empty).
+            // Only the former is a misconfiguration; the latter is the normal state of every
+            // order without a return and therefore goes to the neutral return-data log.
+            if ($selectValue === '') {
+                $this->reportWrongConfiguration('#return-tracking# is not configured!');
+            } else {
+                MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_ReturnData', array(
+                    'Info' => '#return-tracking# source "'.$selectValue.'" returned no value for this order.',
+                ));
+            }
         }
 
         // Check Based on Modul Class
@@ -223,7 +259,7 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         }
 
         // Only submit first tracking code "12345" is submitted instead of "12345,738427,234098" and "12345;123123;12123"
-        if ($blOnlyFirst) {
+        if ($blOnlyFirst && is_string($sReturnTrackingKeyValue)) {
             $sSeparator = '';
             if (strpos($sReturnTrackingKeyValue, ',') !== false) {
                 $sSeparator = ',';
@@ -268,6 +304,6 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         $oModule = MLModule::gi();
         $aShippedState = $oModule->getConfig('orderstatus.shippedaddress');
 
-        return in_array($sShopStatus, array_values($aShippedState), true);
+        return in_array($sShopStatus, array_values(is_array($aShippedState) ? $aShippedState : array()), true);
     }
 }

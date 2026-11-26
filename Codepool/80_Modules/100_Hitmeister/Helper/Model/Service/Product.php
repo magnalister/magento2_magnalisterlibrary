@@ -52,7 +52,6 @@ class ML_Hitmeister_Helper_Model_Service_Product {
         $this->oPrepareHelper
             ->setPrepareList(null)
             ->setProduct($oProduct);//standard way to get product data to upload them, with same method that is used by preparation
-        $this->sPrepareType = '';
         $this->aData = null;
         return $this;
     }
@@ -74,29 +73,57 @@ class ML_Hitmeister_Helper_Model_Service_Product {
         if ($this->aData === null) {
             $this->oPrepare->init()->set('products_id', $this->oVariant->get('id'));
             $aData = array();
-            $aFields = array(
-                'SKU',
-                'EAN',
-                'MarketplaceCategory',
-                'CategoryAttributes',
-                'Title',
-                'Subtitle',
-                'Description',
-                'Images',
-                'Quantity',
-                'Price',
-                'Currency',
-                'MinimumPrice',
-                'Manufacturer',
-                'ManufacturerPartNumber',
-                'ItemTax',
-                'HandlingTime',
-                'ConditionType',
-                'Location',
-                'ShippingGroup',
-                'Comment',
-                'Matched',
-            );
+            $bIsMatched = $this->getMatched();
+
+            if ($bIsMatched) {
+                // Matched products (Match tab): only offer/unit data needed.
+                // Product catalog data (title, description, images) is already on Kaufland.
+                $aFields = array(
+                    'SKU',
+                    'EAN',
+                    'Quantity',
+                    'Price',
+                    'Currency',
+                    'MinimumPrice',
+                    'ItemTax',
+                    'HandlingTime',
+                    'ConditionType',
+                    'Location',
+                    'ShippingGroup',
+                    'WarehouseId',
+                    'ManufacturerGuaranteeYears',
+                    'Comment',
+                    'Matched',
+                );
+            } else {
+                // New products (Apply tab): full product data + offer data needed.
+                $aFields = array(
+                    'SKU',
+                    'EAN',
+                    'MarketplaceCategory',
+                    'CategoryAttributes',
+                    'Title',
+                    'Subtitle',
+                    'Description',
+                    'Images',
+                    'Quantity',
+                    'Price',
+                    'Currency',
+                    'MinimumPrice',
+                    'Manufacturer',
+                    'ManufacturerPartNumber',
+                    'ItemTax',
+                    'HandlingTime',
+                    'ConditionType',
+                    'Location',
+                    'ShippingGroup',
+                    'WarehouseId',
+                    'ManufacturerGuaranteeYears',
+                    'Comment',
+                    'Matched',
+                );
+            }
+
             if (    MLModule::gi()->getConfig('minimumpriceautomatic') !== '2'
                  || MLModule::gi()->getConfig('price.lowest.addkind')  === null) {
                 unset($aFields[array_search('MinimumPrice', $aFields)]);
@@ -175,6 +202,9 @@ class ML_Hitmeister_Helper_Model_Service_Product {
         }
         
         if (MLModule::gi()->getConfig('checkin.variationtitle') && !$this->oVariant->isSingle()) {
+            $iLangId = MLModule::gi()->getConfig('lang');
+            $this->oProduct->setLang($iLangId);
+            $sTitle = (!empty($sTitle)) && $sTitle !== $this->oProduct->getName() ? $sTitle : $this->oProduct->getName();
             foreach ($this->oVariant->getVariatonData() as $aVariation) {
                 $sTitle .= ' '.$aVariation['name'].': '.$aVariation['value'];
             }
@@ -199,7 +229,7 @@ class ML_Hitmeister_Helper_Model_Service_Product {
             }
         }
 
-        $sSubtitle = $this->sanitizeDescription($sSubtitle);
+        $sSubtitle = $this->sanitizeDescription(is_null($sSubtitle) ? '' : $sSubtitle);
         
         return $sSubtitle;
 	}
@@ -263,7 +293,11 @@ class ML_Hitmeister_Helper_Model_Service_Product {
     }
            
     protected function getManufacturer() {
-        return $this->oVariant->getManufacturer();
+        $sManufacturer = $this->oVariant->getManufacturer();
+        if (empty($sManufacturer)) {
+            $sManufacturer = MLModule::gi()->getConfig('prepare.manufacturerfallback');
+        }
+        return empty($sManufacturer) ? null : $sManufacturer;
     }
     
     protected function getManufacturerPartNumber() {
@@ -293,9 +327,51 @@ class ML_Hitmeister_Helper_Model_Service_Product {
     protected function getShippingGroup() {
         return $this->oPrepare->get('ShippingGroup');
     }
-    
+
+    protected function getWarehouseId() {
+        $warehouseId = $this->oPrepare->get('Warehouse');
+        if ($warehouseId === null) {
+            // optional inactive (use from config) — fall back to preparedefaults
+            $warehouseId = MLDatabase::factory('preparedefaults')->getValue('warehouse');
+        }
+        return !empty($warehouseId) ? (int)$warehouseId : null;
+    }
+
     protected function getComment() {
         return $this->oPrepare->get('Comment');
+    }
+
+    /**
+     * Manufacturer guarantee in years from the configuration: a shop attribute, read like
+     * attribute matching reads it (variant first, then master product), or one own value.
+     * Sent as it is; the API accepts whole years 1-99 only and logs anything else.
+     *
+     * @return string|null null sends nothing, so a value entered at Kaufland stays
+     */
+    protected function getManufacturerGuaranteeYears() {
+        $sSource = MLModule::gi()->getConfig('manufacturerguaranteeyears.type');
+        if (empty($sSource)) {
+            return null;
+        }
+        if ($sSource === 'freetext') {
+            $mValue = MLModule::gi()->getConfig('manufacturerguaranteeyears.value');
+        } else {
+            $mValue = null;
+            foreach (array($this->oVariant, $this->oProduct) as $oProduct) {
+                $aAttribute = MLFormHelper::getShopInstance()->getFlatShopAttributesForMatching($sSource, $oProduct);
+                $mValue = isset($aAttribute['value']) ? $aAttribute['value'] : null;
+                if (is_array($mValue)) {
+                    $mValue = empty($mValue) ? null : reset($mValue);
+                }
+                if (is_scalar($mValue) && trim((string)$mValue) !== '') {
+                    break;
+                }
+            }
+        }
+        if (!is_scalar($mValue) || trim((string)$mValue) === '') {
+            return null;
+        }
+        return trim((string)$mValue);
     }
     
     protected function getMatched() {

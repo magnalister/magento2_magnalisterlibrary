@@ -40,7 +40,7 @@ try {
     <?php echo MLI18n::gi()->get('amazon_config_how_to_authorize_magnalister_body'); ?>
 </div>
 <script type="text/javascript">/*<![CDATA[*/
-    (function (jqml) {
+    jqml(document).ready(function () {
         jqml('#requestToken').click(function () {
             var eModal = jqml('#js-ml-modal-stockWarning');
             eModal.dialog({
@@ -78,7 +78,7 @@ try {
                         jqml.unblockUI();
                         let error = false;
                         try {
-                            data = jqml.parseJSON(data);
+                            data = JSON.parse(data);
                             console.log(data)
                         } catch (e) {
                             console.log(e);
@@ -100,5 +100,5 @@ try {
                 });
             }
         });
-    })(jqml);
+    });
     /*]]>*/</script>

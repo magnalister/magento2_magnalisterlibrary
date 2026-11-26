@@ -69,6 +69,51 @@ MLSetting::gi()->add('formfields_etsy', array(
         'name' => 'shippingprofile',
         'type' => 'select',
     ),
+    'returnpolicy' => array(
+        'i18n' => '{#i18n:formfields_etsy__returnpolicy#}',
+        'name' => 'returnpolicy',
+        'type' => 'select',
+    ),
+    'productionpartner' => array(
+        'i18n' => '{#i18n:formfields_etsy__productionpartner#}',
+        'name' => 'productionpartner',
+        'type' => 'etsy_productionpartner',
+    ),
+    'gpsrmanufacturer' => array(
+        'i18n' => '{#i18n:formfields_etsy__gpsrmanufacturer#}',
+        'name' => 'gpsrmanufacturer',
+        'type' => 'select',
+    ),
+    'gpsrresponsibleperson' => array(
+        'i18n' => '{#i18n:formfields_etsy__gpsrresponsibleperson#}',
+        'name' => 'gpsrresponsibleperson',
+        'type' => 'select',
+    ),
+    'processingprofile' => array(
+        'i18n' => '{#i18n:formfields_etsy__processingprofile#}',
+        'name' => 'processingprofile',
+        'type' => 'select',
+    ),
+    'processingprofilereadinessstate'=> array(
+        'i18n' => '{#i18n:formfields_etsy__processingprofilereadinessstate#}',
+        'name' => 'processingprofilereadinessstate',
+        'type' => 'select',
+    ),
+    'processingprofileminprocessingtime' => array(
+        'i18n' => '{#i18n:formfields_etsy__processingprofileminprocessingtime#}',
+        'name' => 'processingprofileminprocessingtime',
+        'type' => 'string',
+    ),
+    'processingprofilemaxprocessingtime' => array(
+        'i18n' => '{#i18n:formfields_etsy__processingprofilemaxprocessingtime#}',
+        'name' => 'processingprofilemaxprocessingtime',
+        'type' => 'string',
+    ),
+    'processingprofilesend'              => array(
+        'i18n' => '{#i18n:formfields_etsy__processingprofilesend#}',
+        'name' => 'processingprofilesend',
+        'type' => 'etsy_processingprofilesave',
+    ),
     'category' => array(
         'i18n' => '{#i18n:formfields_etsy__category#}',
         'name' => 'category',
@@ -255,7 +300,13 @@ MLSetting::gi()->add('formfields_etsy', array(
 ));
 
 
-MLSetting::gi()->{'formgroups__orderimport__fields__orderimport.paymentmethod'} = array(
+MLSetting::gi()->{'formfields_etsy__orderimport.usedummydata'} = array(
+    'i18n' => '{#i18n:formfields_etsy__orderimport.usedummydata#}',
+    'name' => 'orderimport.usedummydata',
+    'type' => 'bool',
+);
+
+MLSetting::gi()->{'formfields_etsy__orderimport.paymentmethod'} = array(
     'i18n'      => '{#i18n:formfields__orderimport.paymentmethod#}',
     'name'      => 'orderimport.paymentmethod',
     'type'      => 'selectwithtextoption',
@@ -265,7 +316,7 @@ MLSetting::gi()->{'formgroups__orderimport__fields__orderimport.paymentmethod'} 
     ),
     'expert'    => true,
 );
-MLSetting::gi()->{'formgroups__orderimport__fields__orderimport.shippingmethod'} = array(
+MLSetting::gi()->{'formfields_etsy__orderimport.shippingmethod'} = array(
     'i18n'      => '{#i18n:formfields__orderimport.shippingmethod#}',
     'name'      => 'orderimport.shippingmethod',
     'type'      => 'selectwithtextoption',

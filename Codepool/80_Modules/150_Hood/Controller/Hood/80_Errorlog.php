@@ -25,7 +25,7 @@ class ML_Hood_Controller_Hood_Errorlog extends ML_ErrorLog_Controller_Widget_Err
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     protected function processErrorAdditonalData(&$item) {

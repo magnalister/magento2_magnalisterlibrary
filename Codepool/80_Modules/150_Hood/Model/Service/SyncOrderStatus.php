@@ -72,4 +72,12 @@ class ML_Hood_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
         }
     }
 
+    /**
+     * @return array|mixed|string|null
+     */
+    public function getOrderstatusCarrier() {
+        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
+        return $sConfigCarrier;
+    }
+
 }

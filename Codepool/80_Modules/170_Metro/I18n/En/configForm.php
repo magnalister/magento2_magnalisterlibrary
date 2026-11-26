@@ -19,11 +19,13 @@
 MLI18n::gi()->metro_config_general_autosync = 'Automatic synchronization with CronJob (recommended)';
 MLI18n::gi()->metro_config_general_nosync = 'No synchronization';
 MLI18n::gi()->metro_config_account_title = 'Access Data';
+MLI18n::gi()->metro_config_country_title = 'Countries';
 MLI18n::gi()->metro_config_account_prepare = 'Item Preparation';
 MLI18n::gi()->metro_config_account_price = 'Price Calculation';
 MLI18n::gi()->metro_config_account_sync = 'Price and Stock';
 MLI18n::gi()->metro_config_account_orderimport = 'Orders';
 MLI18n::gi()->metro_config_invoice = 'Invoices';
+MLI18n::gi()->metro_config_shippingprofile_cost_error = 'The shipping surcharge must be numeric.';
 
 MLI18n::gi()->{'formfields_metro_freightforwarding_values'} = array(
     'true' => 'Yes',
@@ -87,17 +89,27 @@ MLI18n::gi()->add('metro_config_account', array(
             'label' => 'METRO-Secret-Key',
             'help' => 'Enter the "METRO-Secret-Key" here.<br>Currently, you can only request this from METRO Marketplace Seller Support. To do so, send an e-mail to: seller@metro-marketplace.eu',
         ),
+    ),
+), false);
+
+MLI18n::gi()->add('metro_config_country', array(
+    'legend' => array(
+        'country' => 'Countries'
+    ),
+    'field' => array(
         'shippingdestination' => array(
-            'label' => 'METRO Site',
-            'help' => 'METRO requirement: Currently no cross border trade is possible.',
+            'label' => 'METRO Site (Destination Country)',
+            'help' => 'Select the country <strong>where</strong> your goods will be shipped (destination country).<br><br>
+                <strong>Important note</strong>: Some destination countries may be grayed out in the dropdown menu. This is due to METRO\'s restrictions, as certain combinations of the country of origin (see "Shipping From") and destination country are not allowed.',
             'hint' => 'On which METRO Marketplace country should your products be sold',
         ),
         'shippingorigin' => array(
-            'label' => 'Shipping from',
-            'help' => 'METRO requirement: Currently no cross border trade is possible.',
+            'label' => 'Shipping From (Country of Origin)',
+            'help' => 'Select the country <strong>from which</strong> your products will be shipped.<br><br>
+                <strong>Important note</strong>: If you have connected multiple METRO marketplaces in magnalister (Cross Border Trade), inventory synchronization can only be activated and configured in one marketplace tab. For further details, refer to the information icon under "Price and Stock" -> "Inventory Synchronization".',
             'hint' => 'From which country are your products shipped',
         ),
-    ),
+    )
 ), false);
 
 
@@ -132,7 +144,7 @@ MLI18n::gi()->add('metro_config_prepare', array(
         'shippingprofile' => array(
             'label' => 'Shipping costs profiles',
             'help' => 'Create your shipping costs profiles here. You can specify different shipping costs for each profile (example: 4.95) and define a standard profile. The specified shipping costs will be added to the item price when the product is uploaded, as goods can only be uploaded to the METRO Marketplace free of shipping costs.',
-            'hint' => '<span style="color: red">The shipping surcharge defined here is added to the "Price calculation" (Tab: "Price and stock").</span><br><br>Please use the dot (.) as separator for decimal places.',
+            'hint' => '<span style="color: red">The shipping surcharge defined here is added to the "Price calculation" (Tab: "Price and stock").</span><br><br>You can use a comma (,) or dot (.) as the decimal separator.',
         ),
         'shippingprofile.name' => array(
             'label' => 'Shipping profile name',
@@ -204,3 +216,5 @@ MLI18n::gi()->{'metro_config_priceandstock__field__volumepricepricebaddkind__lab
 MLI18n::gi()->{'metro_config_priceandstock__field__volumepricepricebfactor__label'} = '{#i18n:metro_config_priceandstock__field__price.factor__label#}';
 MLI18n::gi()->{'metro_config_priceandstock__field__volumepricepricebsignal__label'} = '{#i18n:metro_config_priceandstock__field__price.signal__label#}';
 MLI18n::gi()->{'metro_config_priceandstock__field__volumepricepricebsignal__help'} = '{#i18n:metro_config_priceandstock__field__price.signal__help#}';
+
+MLI18n::gi()->metro_config_orderstatus_carrier_exact_match = 'The carrier is set to "shipping method from the shop", "free text" or a webshop free text field.<br><br>From 01.11.2026, METRO only accepts carriers from its own list: the transmitted value has to match the name or id of a METRO carrier exactly (e.g. "DHL"; case does not matter), otherwise METRO does not accept it.<br><br>Selecting a METRO carrier or the matching under "Orders" is safer.';

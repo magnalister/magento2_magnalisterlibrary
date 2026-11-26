@@ -26,9 +26,11 @@ class ML_Magento2Check24_Model_ProductList_Check24_Prepare extends ML_Magento2_M
             ->limit()
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter')
+            ->registerDependency('marketplacesyncfilter')
             // ->registerDependency('amazonpreparetypefilter', array('PrepareType' => 'apply'))
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
         return $this;
     }

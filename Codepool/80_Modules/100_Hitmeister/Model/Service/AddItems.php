@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -44,5 +44,11 @@ class ML_Hitmeister_Model_Service_AddItems extends ML_Modul_Model_Service_AddIte
      */
     protected function checkQuantity() {
         return true;
+    }
+
+    /**
+     * skip execution of UploadItems - async by api cron
+     */
+    protected function uploadItems() {
     }
 }

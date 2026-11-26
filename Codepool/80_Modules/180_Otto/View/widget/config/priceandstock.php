@@ -18,10 +18,10 @@
 
  if (!class_exists('ML', false))
      throw new Exception();
-$sMpId = MLModul::gi()->getMarketPlaceId();
-$sMpName = MLModul::gi()->getMarketPlaceName();
+$sMpId = MLModule::gi()->getMarketPlaceId();
+$sMpName = MLModule::gi()->getMarketPlaceName();
 ?>
-<?php if(MLModul::gi()->getConfig('Orders.DontShowWarning') !== '1'){?>
+<?php if(MLModule::gi()->getConfig('Orders.DontShowWarning') !== '1'){?>
 <div id="js-ml-modal-stockWarning" style="display:none;" title="<?php echo MLI18n::gi()->get('ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE'); ?>">
     <?php echo MLI18n::gi()->get('ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT'); ?>
     <input id="ml-checkbox-dontshowitagain" type="checkbox" value="1"/>

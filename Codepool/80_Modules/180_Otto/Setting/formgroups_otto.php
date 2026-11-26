@@ -96,7 +96,15 @@ MLSetting::gi()->add('formgroups_otto__orderstatus', array(
         'orderstatus.shippedaddress' => '{#setting:formfields_otto__orderstatus.shippedaddress#}',
         'orderstatus.returncarrier' => '{#setting:formfields_otto__orderstatus.returncarrier#}',
         'orderstatus.returntrackingkey' => '{#setting:formfields_otto__orderstatus.returntrackingkey.select#}',
+        'orderstatus.returnwarehouse' => '{#setting:formfields_otto__orderstatus.returnwarehouse#}',
         'orderstatus.canceled' => '{#setting:formfields__orderstatus.canceled#}',
+    ),
+));
+
+MLSetting::gi()->add('formgroups_otto__guidelines', array(
+    'legend' => array('i18n' => '{#i18n:formgroups_otto__blacklisting#}'),
+    'fields' => array(
+        'name' => '{#setting:formfields_otto__blacklisting#}',
     ),
 ));
 
@@ -111,6 +119,7 @@ MLSetting::gi()->add('formgroups_otto__prepare_details', array(
         'fields' => array(
             'TitleDisabled' => '{#setting:formfields_otto__prepare_title_disabled#}',
             'Description' => '{#setting:formfields_otto__prepare_description#}',
+            'MainImage' => '{#setting:formfields_otto__prepare_mainimage#}',
             'Image' => '{#setting:formfields_otto__prepare_image#}',
         ),
     )

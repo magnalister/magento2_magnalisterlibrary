@@ -21,6 +21,13 @@
 MLFilesystem::gi()->loadClass('Hood_Controller_Widget_ProductList_Hood_Abstract');
 class ML_Hood_Controller_Hood_Prepare_Apply extends ML_Hood_Controller_Widget_ProductList_Hood_Abstract
 {
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_subtitle' => 'Subtitle',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+//        'reset_attributes' => 'ShopVariation',
+    );
     public static function getTabTitle()
     {
         return MLI18n::gi()->get('hood_prepare_apply');
@@ -28,7 +35,7 @@ class ML_Hood_Controller_Hood_Prepare_Apply extends ML_Hood_Controller_Widget_Pr
 
     public static function getTabActive()
     {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public static function getTabDefault()

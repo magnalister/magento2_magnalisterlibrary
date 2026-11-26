@@ -17,7 +17,6 @@
 
 (function ($) {
     jqml(document).ready(function () {
-        console.log('enabled');
         jqml('.magnalisterForm').on('change', '.ml-selectwithmatchingoption .ml-translate-toolbar-wrapper select', function () {
             var selectValue = jqml(this).val();
 

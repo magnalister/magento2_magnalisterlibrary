@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -40,13 +40,18 @@ MLSetting::gi()->add('formgroups_idealo', array(
         'fields' => array(
             'prepare.status' => '{#setting:formfields__prepare.status#}',
             'paymentmethod' => '{#setting:formfields_idealo__paymentmethod#}',
+            'depositmethod' => '{#setting:formfields_idealo__depositmethod#}',
+            'itemconditiontype' => '{#setting:formfields_idealo__itemconditiontype#}',
+            'itemcondition' => '{#setting:formfields_idealo__itemcondition#}',
+            'freereturndays' => '{#setting:formfields_idealo__freereturndays#}',
+            'eecspectrum' => '{#setting:formfields_idealo__eecspectrum#}',
         ),
     ),
     'shipping' => array(
         'legend' => array('i18n' => '{#i18n:formgroups_idealo__shipping#}'),
         'fields' => array(
             'shippingcountry' => '{#setting:formfields_idealo__shippingcountry#}',
-            'shippingmethodandcost' => '{#setting:formfields_idealo__shippingmethodandcost#}',
+            'shippingmethodandcost' => '{#setting:formfields_idealo__shippingmethodandcostprepare#}',
             'shippingtime' => '{#setting:formfields_idealo__shippingtime#}',
             'shippingtimeproductfield' => '{#setting:formfields_idealo__shippingtimeproductfield#}',
         ),
@@ -58,6 +63,7 @@ MLSetting::gi()->add('formgroups_idealo', array(
             'lang' => '{#setting:formfields__lang#}',
             'quantity' => '{#setting:formfields__quantity#}',
             'campaignlink' => '{#setting:formfields_idealo__campaignlink#}',
+            'campaignparametername' => '{#setting:formfields_idealo__campaignparametername#}',
         ),
     ),
     'orderstatus' => array(
@@ -99,6 +105,15 @@ MLSetting::gi()->add('formgroups_idealo', array(
             'shippingcountry' => '{#setting:formfields_idealo__shippingcountry#}',
             'shippingmethodandcost' => '{#setting:formfields_idealo__shippingmethodandcost#}',
             'shippingtime' => '{#setting:formfields_idealo__shippingtime#}',
+            'deposit' => '{#setting:formfields_idealo__prepare_deposit#}',
+            'itemconditiontype' => '{#setting:formfields_idealo__itemconditiontype#}',
+            'itemcondition' => '{#setting:formfields_idealo__itemcondition#}',
+            'freereturndays' => '{#setting:formfields_idealo__freereturndaysprepare#}',
+            'eecspectrum' => '{#setting:formfields_idealo__eecspectrumprepare#}',
+            'eecefficiencyclass' => '{#setting:formfields_idealo__eecefficiencyclass#}',
+            'eeclabelurl' => '{#setting:formfields_idealo__eeclabelurl#}',
+            'eecdatasheeturl' => '{#setting:formfields_idealo__eecdatasheeturl#}',
+            'eecversion' => '{#setting:formfields_idealo__eecversion#}',
         ),
     ),
     'sync' => array(

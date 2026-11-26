@@ -264,8 +264,7 @@ class ML_Cdiscount_Helper_Model_Service_Product {
         return $sDescription;
     }
 
-    protected function getMarketingDescription()
-    {
+    protected function getMarketingDescription() {
         $sDescription = $this->oPrepare->get('MarketingDescription');
         if (empty($sDescription)) {
             $iLang = MLModule::gi()->getConfig('lang');
@@ -284,27 +283,24 @@ class ML_Cdiscount_Helper_Model_Service_Product {
     protected function getImages() {
         $aImagesPrepare = $this->oPrepare->get('Images');
         $aOut = array();
-        if (empty($aImagesPrepare) === false) {
-            $aImages = $this->oVariant->getImages();
+        $aImages = $this->oVariant->getImages();
+        foreach ($aImages as $sImage) {
+            $sImageName = $this->substringAferLast('\\', $sImage);
+            if (isset($sImageName) === false || strpos($sImageName, '/') !== false) {
+                $sImageName = $this->substringAferLast('/', $sImage);
+            }
 
-            foreach ($aImages as $sImage) {
-                $sImageName = $this->substringAferLast('\\', $sImage);
-                if (isset($sImageName) === false || strpos($sImageName, '/') !== false) {
-                    $sImageName = $this->substringAferLast('/', $sImage);
-                }
+            if (is_array($aImagesPrepare) && in_array($sImageName, $aImagesPrepare) === false) {
+                continue;
+            }
 
-                if (in_array($sImageName, $aImagesPrepare) === false) {
-                    continue;
-                }
+            try {
+                $aImage = MLImage::gi()->resizeImage($sImage, 'products', 3000, 3000);
+                $sImagePath = $aImage['url'];
 
-                try {
-                    $aImage = MLImage::gi()->resizeImage($sImage, 'products', 3000, 3000);
-                    $sImagePath = $aImage['url'];
-
-                    $aOut[] = $sImagePath;
-                } catch(Exception $ex) {
-                    // Happens if image doesn't exist.
-                }
+                $aOut[] = $sImagePath;
+            } catch (Exception $ex) {
+                // Happens if image doesn't exist.
             }
         }
 
@@ -339,21 +335,42 @@ class ML_Cdiscount_Helper_Model_Service_Product {
 
     // Shipping information, all shipping data is saved in one field
     protected function getShippingInfo() {
-        // ensure backwards compatibility with old shipping profiles (MR !576)
-        $shippingProfiles = $this->oPrepare->get('ShippingProfileName');
+        // NULL or empty per-product values fall back to the global Cdiscount configuration
+        $configProfiles = MLModule::gi()->getConfig('shippingprofilename');
+        $configFees = MLModule::gi()->getConfig('shippingfee');
+        $configFeesAdditional = MLModule::gi()->getConfig('shippingfeeadditional');
 
-        if (isset($shippingProfiles) & $shippingProfiles !== null & $shippingProfiles !== '') {
+        $shippingProfiles = $this->oPrepare->get('ShippingProfileName');
+        $shippingFees = $this->oPrepare->get('ShippingFee');
+        $shippingFeesAdditional = $this->oPrepare->get('ShippingFeeAdditional');
+
+        if (!is_array($shippingProfiles) || empty($shippingProfiles)) {
+            $shippingProfiles = is_array($configProfiles) ? $configProfiles : null;
+        }
+
+        if (is_array($shippingProfiles) && !empty($shippingProfiles)) {
             $shippingInfo = array();
             $shippingInfo['PreparationTime'] = $this->oPrepare->get('PreparationTime');
 
-            $shippingFees = $this->oPrepare->get('ShippingFee');
-            $shippingFeesAdditional = $this->oPrepare->get('ShippingFeeAdditional');
-
             foreach ($shippingProfiles as $key => $shippingProfile) {
+                $sDeliveryMode = ($shippingProfile === null || $shippingProfile === '')
+                    ? (is_array($configProfiles) && isset($configProfiles[$key]) ? $configProfiles[$key] : $shippingProfile)
+                    : $shippingProfile;
+
+                $perProductFee = (is_array($shippingFees) && isset($shippingFees[$key])) ? $shippingFees[$key] : null;
+                $sFee = ($perProductFee === null || $perProductFee === '')
+                    ? (is_array($configFees) && isset($configFees[$key]) ? $configFees[$key] : $perProductFee)
+                    : $perProductFee;
+
+                $perProductFeeAdditional = (is_array($shippingFeesAdditional) && isset($shippingFeesAdditional[$key])) ? $shippingFeesAdditional[$key] : null;
+                $sFeeAdditional = ($perProductFeeAdditional === null || $perProductFeeAdditional === '')
+                    ? (is_array($configFeesAdditional) && isset($configFeesAdditional[$key]) ? $configFeesAdditional[$key] : $perProductFeeAdditional)
+                    : $perProductFeeAdditional;
+
                 $shippingInfo[] = array(
-                    'DeliveryMode' => $shippingProfiles[$key],
-                    'ShippingFee' => $shippingFees[$key],
-                    'ShippingFeeAdditional' => $shippingFeesAdditional[$key],
+                    'DeliveryMode' => $sDeliveryMode,
+                    'ShippingFee' => $sFee,
+                    'ShippingFeeAdditional' => $sFeeAdditional,
                 );
             }
 

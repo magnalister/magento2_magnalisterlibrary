@@ -26,13 +26,13 @@ class ML_Hood_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
     protected $sAddressIdDeprecated = null;
 
     protected function getShippingCode($aTotal) {
-        $sShippingMethod = MLModul::gi()->getConfig('orderimport.shippingmethod');
+        $sShippingMethod = MLModule::gi()->getConfig('orderimport.shippingmethod');
         if ('textfield' == $sShippingMethod) {
-            $sShippingName = MLModul::gi()->getConfig('orderimport.shippingmethod.name');
+            $sShippingName = MLModule::gi()->getConfig('orderimport.shippingmethod.name');
             $sShippingMethod = $sShippingName == '' ? $aTotal['Code'] : $sShippingName;
         } else if ('matching' == $sShippingMethod) {
             if (in_array($aTotal['Code'], array('', 'none', 'None'))) {
-                $sShippingMethod = MLModul::gi()->getMarketPlaceName();
+                $sShippingMethod = MLModule::gi()->getMarketPlaceName();
             } else {
                 $sShippingMethod = $aTotal['Code'];
             }

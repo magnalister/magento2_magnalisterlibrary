@@ -282,8 +282,17 @@ MLSetting::gi()->add('ricardo_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
-            array(
+            'customergroup' => array(
+                'i18n' => '{#i18n:formfields__customergroup#}',
+                'name' => 'customergroup',
+                'type' => 'select',
+            ),
+            'orderstatus.open' => array(
                 'name' => 'orderstatus.open',
+                'type' => 'select',
+            ),
+            'orderimport.shop' => array(
+                'name' => 'orderimport.shop',
                 'type' => 'select',
             ),
             'orderimport.shippingmethod' => array(
@@ -293,14 +302,6 @@ MLSetting::gi()->add('ricardo_config_orderimport', array(
                 'expert' => true,
             ),
             'orderimport.paymentmethod' =>'{#setting:formfields__orderimport.paymentmethod#}',
-            array(
-                'name' => 'customergroup',
-                'type' => 'select',
-            ),
-            array(
-                'name' => 'orderimport.shop',
-                'type' => 'select',
-            ),
         ),
     ),
     'mwst' => array(

@@ -39,20 +39,12 @@ if (!class_exists('ML', false))
                 <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('method') ?>" value="checkinAdd"/>
                 <input type="submit" value="<?php echo $this->__('ML_BUTTON_LABEL_CHECKIN_ADD') ?>" class="ml-js-noBlockUi js-marketplace-upload mlbtn-red action"/>
             </form>
-            <form class="right" action="<?php echo $this->getCurrentUrl() ?>" method="post"
-                  title="<?php echo MLI18n::gi()->ML_STATUS_FILTER_SYNC_ITEM ?>">
-                <?php foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) { ?>
-                    <input type="hidden" name="<?php echo $sName ?>" value="<?php echo $sValue ?>" />
-                <?php } ?>
-                <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('method') ?>" value="checkinPurge" />
-                <input type="submit" value="<?php echo $this->__('ML_BUTTON_LABEL_CHECKIN_PURGE') ?>" class="ml-js-noBlockUi js-marketplace-upload mlbtn-gray" />
-            </form>
         </div>
     </div>
     <div class="spacer"></div>
 <?php $this->includeView('widget_upload_ajax', array(
    'sProcess'  => $this->__('ML_STATUS_FILTER_SYNC_CONTENT'),
    'sError'  => $this->__('ML_ERROR_SUBMIT_PRODUCTS'),
-   'sSuccess'  => $this->__('ML_STATUS_FILTER_SYNC_SUCCESS'))
+   'sSuccess'  => $this->__('idealo_checkin_success_csv_hint'))
         ); ?>
 <?php }

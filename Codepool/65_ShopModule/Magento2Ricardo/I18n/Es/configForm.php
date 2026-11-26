@@ -1,6 +1,5 @@
 <?php
 
-
 MLI18n::gi()->{'ricardo_config_producttemplate__field__template.content__hint'} = '
     Lista de marcadores de posición disponibles para la descripción del producto:
     <dl>

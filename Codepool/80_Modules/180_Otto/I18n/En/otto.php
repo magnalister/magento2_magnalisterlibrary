@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -38,7 +38,7 @@ MLI18n::gi()->ML_LABEL_OTTO_STORE_CATEGORY = 'OTTO Market Store Kategorie';
 MLI18n::gi()->ML_LABEL_OTTO_ITEM_ID = 'OTTO Market Offer no.';
 MLI18n::gi()->ML_LABEL_OTTO_TITLE = 'OTTO Market Title';
 MLI18n::gi()->ML_PRICE_SHOP_PRICE_OTTO = 'Preis Shop / OTTO Market';
-MLI18n::gi()->ML_STOCK_SHOP_STOCK_OTTO = 'Shop Stock / Stock transferred to OTTO Market';
+MLI18n::gi()->ML_STOCK_SHOP_STOCK_OTTO = 'Shop Stock / OTTO Market';
 MLI18n::gi()->ML_LAST_SYNC = 'Letzte Synchronisation';
 MLI18n::gi()->ML_OTTO_N_PENDING_UPDATES_ESTIMATED_TIME_M = '%s Artikel werden derzeit synchronisiert. Restdauer ca. %s Minuten.';
 MLI18n::gi()->ML_LABEL_OTTO_DELETION_REASON = 'Gel&ouml;scht durch';
@@ -132,11 +132,11 @@ MLI18n::gi()->ML_OTTO_STATUS_PRODUCT_IS_PENDING_DELETE = 'Product is Pending to 
 MLI18n::gi()->ML_OTTO_STATUS_PRODUCT_IS_PENDING_CREATION = 'Wait to be submitted to OTTO Market';
 MLI18n::gi()->ML_OTTO_STATUS_PRODUCT_IS_PENDING_UPDATE = 'Product will be updated on OTTO Market';
 
+MLI18n::gi()->otto_upload_explanation = 'Please note that it can take up to one hour for your items to be visible in the magnalister inventory.<br>If there is a problem with a product, you will find more information in the error log.<br><br>Usually, the product will be online on OTTO Market within 24 hours at the latest.';
 
-MLI18n::gi()->otto_upload_explanation = 'Bitte beachten Sie, dass es bis zu einer Stunde dauern kann bis Ihre Artikel im Inventar von magnalister sichtbar sind.<br>Sollte es ein Problem mit einem Produkt geben, finden Sie weitere Informationen dann im Fehlerlog.<br><br>In der Regel dauert die Verarbeitung für neue Produkte auf OTTO Market ca. 2 - 3 Werktage.';
-
-MLI18n::gi()->ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Important Information';
-MLI18n::gi()->ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>We can only deduct the product quantity by import order into the online store.<br><br>If the ordered product SKU can’t be recognized (matched) with shop products, or if the merchant changes the product quantity on OTTO.de (without using magnalister) quantity can’t be allocated properly anymore.</p>';
+MLI18n::gi()->ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Important information on stock synchronization for OTTO Market';
+MLI18n::gi()->ML_OTTO_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>We can only deduct the product quantity by import order into the online store.<br><br>If the ordered product SKU can’t be recognized (matched) with shop products, or if the merchant changes the product quantity on OTTO.de (without using magnalister) quantity can’t be allocated properly anymore.</p>
+    <p>When order import is enabled, magnalister subtracts the quantities of recently created OTTO orders that the magnalister API has already retrieved from OTTO but not yet imported into the shop from the shop stock. This prevents OTTO&#39;s stock reservation from being overwritten. As soon as the shop has acknowledged the order, the deduction is dropped.</p>';
 
 // Delivery Types
 MLI18n::gi()->ML_OTTO_DELIVERYTYPE_PARCEL = 'Paketware';
@@ -151,3 +151,15 @@ MLI18n::gi()->sOtto_order_detail_return_tracking_key = 'Return Tracking Key';
 MLI18n::gi()->sOtto_order_detail_save_button = 'Save';
 MLI18n::gi()->sOtto_order_detail_form_save_success = 'Saved successfully';
 MLI18n::gi()->sOtto_order_detail_form_save_failed = 'An error occurred';
+MLI18n::gi()->{'ML_OTTO_BUTTON_TOKEN_NEW'} = 'Authorize App';
+MLI18n::gi()->{'ML_OTTO_BUTTON_TOKEN_APP_UPGRADE'} = 'Update App';
+MLI18n::gi()->{'ML_OTTO_NEW_APP_VERSION_AVAILABLE'} = '<h2> New Version Available: magnalister OTTO App </h2>
+    <p>A new version of the magnalister OTTO App is now available! Please update the app version to take advantage of all the new features and improvements.</p>
+    <p><strong>How to update:</strong></p>
+    <ul>
+        <li>Go to Configuration → Access Data.</li>
+        <li>Simply start the update by clicking the "{#i18n:ML_OTTO_BUTTON_TOKEN_APP_UPGRADE#}" button.</li>
+    </ul>
+    <p><strong>Note:</strong> A prompt update is strongly recommended to ensure compatibility and functionality of the app.</p>';
+MLI18n::gi()->{'ML_OTTO_PROCESSING_TIME_DEFAULT_VALUE'} = 'Adopt from shipping profile';
+MLI18n::gi()->{'ML_OTTO_ERROR_CODE'} = 'OTTO Error Code';

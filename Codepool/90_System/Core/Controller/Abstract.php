@@ -1,19 +1,17 @@
 <?php
-/**
- * 888888ba                 dP  .88888.                    dP                
- * 88    `8b                88 d8'   `88                   88                
- * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b. 
- * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88 
- * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88 
- * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P' 
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
  *
  *                          m a g n a l i s t e r
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * $Id$
- *
- * (c) 2010 - 2014 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -36,9 +34,9 @@ class ML_Core_Controller_Abstract{
      * constructor set default values
      */
     public function __construct() {
-        $this->oShop=  MLShop::gi();
-        $this->oRequest=MLRequest::gi();
-        if(ML::isInstalled()){
+        $this->oShop = MLShop::gi();
+        $this->oRequest = MLRequest::gi();
+        if (ML::isInstalled()) {
             $this->oDB = MLDatabase::getDbInstance();
         }
     }
@@ -71,7 +69,7 @@ class ML_Core_Controller_Abstract{
             }
         } catch( MLRequest_Exception $oEx){// no method
             MLSetting::gi()->add('aAjax', array('success' => true));
-        } catch (Exception $oEx) {
+        } catch (\Throwable $oEx) {
               MLSetting::gi()->add('aAjax', array('success' => false));
               MLSetting::gi()->add('aAjax', array('error' => $oEx->getMessage()));
               MLMessage::gi()->addDebug($oEx);
@@ -109,7 +107,40 @@ class ML_Core_Controller_Abstract{
                 $this->includeViewBuffered('main_debug_bar_setting');//update setting
             }
         }
-        $sJson=json_encode(array_merge($aAjax, array('plugin'=>  MLSetting::gi()->get('aAjaxPlugin'))));
+        $array = array_merge($aAjax, array('plugin'=>  MLSetting::gi()->get('aAjaxPlugin')));
+        $aDebugBar = MLSetting::gi()->data('aAjaxDebugBar');// set by main_debug_bar_ajax
+        if (is_array($aDebugBar)) {
+            $array['mlDebugBar'] = $aDebugBar;
+        }
+        $iJsonFlags = 0;
+        if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+            $iJsonFlags |= JSON_INVALID_UTF8_SUBSTITUTE;
+        }
+        if (defined('JSON_PARTIAL_OUTPUT_ON_ERROR')) {
+            $iJsonFlags |= JSON_PARTIAL_OUTPUT_ON_ERROR;
+        }
+        $sJson = json_encode($array, $iJsonFlags);
+        if ($sJson === false || $sJson === null || $sJson === '') {
+            $sEncodeError = json_last_error_msg();
+            if (MLSetting::gi()->get('blDebug')) {
+                echo $sEncodeError;
+                try {
+                    throw new \Exception($sEncodeError);
+                } catch (\Exception $ex) {
+                    echo '<pre>'.$ex->getTraceAsString().'</pre>';
+                }
+            }
+            // Fallback: minimal but valid JSON so the JS side can decode the
+            // {#<base64>#} marker and surface a real error instead of the
+            // generic "Json Encoding Error".
+            $sJson = json_encode(array(
+                'success' => false,
+                'error'   => 'Response payload could not be JSON-encoded: '.$sEncodeError,
+            ));
+            if ($sJson === false || $sJson === null || $sJson === '') {
+                $sJson = '{"success":false,"error":"Response payload could not be JSON-encoded."}';
+            }
+        }
         if(!MLSetting::gi()->get('blJsonBase64')){
             echo $sJson;
         }else{
@@ -117,7 +148,34 @@ class ML_Core_Controller_Abstract{
         }
         MagnalisterFunctions::stop();
     }
-    
+
+    /**
+     * Adds the debug bar of this request to a JSON response that is echoed directly
+     * instead of going through finalizeAjax() - the React attribute-matching endpoints.
+     * magnalister.debugbar.js reads `mlDebugBar` from the fetch() response and lists the
+     * request in the "Ajax" panel; the React code ignores the key.
+     * Debug mode only - the panels are masked by main_debug_bar like every other panel.
+     *
+     * @param mixed $mResponse
+     * @return mixed
+     */
+    protected function addAjaxDebugBar($mResponse) {
+        if (!is_array($mResponse) || !MLSetting::gi()->get('blDebug') || !ML::isInstalled()) {
+            return $mResponse;
+        }
+        try {
+            $this->includeViewBuffered('main_debug_bar_ajax');
+            $aDebugBar = MLSetting::gi()->data('aAjaxDebugBar');
+            // the caller encodes without flags - an unencodable debug bar must not empty its response
+            if (is_array($aDebugBar) && json_encode($aDebugBar) !== false) {
+                $mResponse['mlDebugBar'] = $aDebugBar;
+            }
+        } catch (\Throwable $oEx) {
+            // the debug bar never breaks the response it is attached to
+        }
+        return $mResponse;
+    }
+
     /**
      * finds a controller who is in filesystem deeper (a child) than current controller
      * @param string $sChild

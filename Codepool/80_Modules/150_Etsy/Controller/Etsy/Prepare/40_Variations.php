@@ -18,7 +18,65 @@
 MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_VariationsAbstract');
 
 class ML_Etsy_Controller_Etsy_Prepare_Variations extends ML_Form_Controller_Widget_Form_VariationsAbstract {
+
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for Etsy variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+    }
+
     protected function callGetCategoryDetails($sCategoryId) {
         return MLModule::gi()->getCategoryDetails($sCategoryId);
+    }
+
+    protected function getExtraFieldset($mParentValue) {
+        $i18n = $this->getFormArray('aI18n');
+        $translation = isset($i18n['legend']['variationmatchingoptionalextra']) ? $i18n['legend']['variationmatchingoptionalextra'] : '';
+        return MLFormHelper::getPrepareAMCommonInstance()->getExtraFieldset($mParentValue, $translation, $this->getIdent());
+    }
+
+    protected function populateExtraFieldsetFields($aSubfield, $aSubfieldExtra, $aAjaxField){
+        return MLFormHelper::getPrepareAMCommonInstance()->populateExtraFieldsetFields($aSubfield, $aSubfieldExtra, $aAjaxField);
+    }
+
+    protected function getExtraFieldsetView($aExtraFieldsetOptional) {
+        return MLFormHelper::getPrepareAMCommonInstance()->getExtraFieldsetView($aExtraFieldsetOptional, $this);
+    }
+
+    protected function getExtraFieldsetType() {
+        return MLFormHelper::getPrepareAMCommonInstance()->getExtraFieldsetType();
+    }
+
+    protected function isAttributeExtra($key) {
+        return MLFormHelper::getPrepareAMCommonInstance()->isAttributeExtra($key);
+    }
+
+    /**
+     * Override saveAction to handle React-based variation matching
+     *
+     * @param bool $blExecute Whether to execute the action
+     * @return void
+     */
+    public function saveAction($blExecute = true) {
+        if ($blExecute) {
+            $aActions = $this->getRequest($this->sActionPrefix);
+            $savePrepare = isset($aActions['saveaction']) && $aActions['saveaction'] === '1';
+            $aMatching = $this->getRequestField();
+            $sIdentifier = isset($aMatching['variationgroups.value']) ? $aMatching['variationgroups.value'] : null;
+
+            if ($sIdentifier === 'none' || $sIdentifier === '') {
+                MLMessage::gi()->addError(self::getMessage('_prepare_match_variations_no_selection'));
+            } elseif ($savePrepare && $sIdentifier !== null) {
+                MLRequest::gi()->set('resetForm', true);
+                MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+            }
+        }
     }
 }

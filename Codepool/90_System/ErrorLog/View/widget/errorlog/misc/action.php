@@ -12,14 +12,6 @@
         <input type="button" class="mlbtn-gray" value="<?php echo $this->__('ML_BUTTON_LABEL_DELETE') ?>" id="errorLogDelete" name="<?php echo MLHttp::gi()->parseFormFieldName('errorlog[delete]'); ?>"/>
     </div>
     <div class="ml-container-inner">
-        <?php if ($this->isSearchable()) { ?>
-            <div class="newSearch">
-                <input id="tfSearch" placeholder="<?php $this->__('Productlist_Filter_sSearch') ?>" name="<?php echo MLHttp::gi()->parseFormFieldName('tfSearch') ?>" type="text" value="<?php echo fixHTMLUTF8Entities($this->sSearch, ENT_COMPAT) ?>"/>
-                <button type="submit" class="mlbtn mlbtn-search action">
-                    <span></span>
-                </button>
-            </div>
-        <?php } ?>
     </div>
     <div class="ml-container-inner ml-container-md">
         <input type="button" class="mlbtn-gray" value="<?php echo $this->__('sMarketplace_BUTTON_LABEL_DELETE_COMPLETE_LOG') ?>" id="allErrorLogDelete" name="<?php echo MLHttp::gi()->parseFormFieldName('errorlog[deleteall]'); ?>"/>

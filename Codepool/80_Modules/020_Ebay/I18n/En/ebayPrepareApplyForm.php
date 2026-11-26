@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -34,10 +34,10 @@ MLI18n::gi()->{'ebay_prepare_apply_form__legend__variationmatchingcustom__1'} = 
 MLI18n::gi()->{'ebay_prepare_apply_form__legend__shipping'} = 'Shipping';
 MLI18n::gi()->{'ebay_prepare_apply_form__legend__mwst'} = 'VAT';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__title__label'} = 'Product Name';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__title__hint'} = 'Title, max. 80 characters.<br />Placeholders allowed:<br />#BASEPRICE#<br />Please note the <span style="color:#e31a1c;">Info Text in the Configuration</span> (on Template Product name).';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__title__hint'} = 'max. 80 characters.<br />Placeholders allowed:<br />#BASEPRICE#<br />Please note the <span style="color:#e31a1c;">Info Text in the Configuration</span> (on Template Product name).';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__title__optional__checkbox__labelNegativ'} = 'Use always product title from web-shop';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__subtitle__label'} = 'Subtitle';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__subtitle__hint'} = 'Subtitle, max. 55 characters <span style="color:#e31a1c">requires payment</span> ';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__subtitle__hint'} = 'max. 55 characters <span style="color:#e31a1c">requires payment</span> ';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__subtitle__optional__select__false'} = 'Don\'t transfer to eBay';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__subtitle__optional__select__true'} = 'Transfer to eBay';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__pictureurl__label'} = 'eBay-Picture';
@@ -62,7 +62,7 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__gallerytype__alert__Plus__title'
 MLI18n::gi()->{'ebay_prepare_apply_form__field__gallerytype__alert__Plus__content'} = 'Gallery Plus means a pop-up window with a bigger view of the item, when the customer points with the mouse on the item within the search result list. Please note that the image size must be <b>at least 800x800 px</b>.<br /><br />
 The usage of Gallery Plus can <span style="color:#e31a1c">cause extra fees</span> in some eBay categories. See  <a href="http://pages.ebay.com/help/sell/gallery-upgrade.html" target="_blank">eBay help page</a> for details.<br /><br />RedGecko GmbH is not responsible for any costs caused.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__description__label'} = 'Description';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__description__hint'} = 'List of available place holders for product description:<dl><dt>#TITLE#</dt><dd>Product name (Titel)</dd><dt>#ARTNR#</dt><dd>Article number from the shop</dd><dt>#PID#</dt><dd>Products ID</dd><!--<dt>#PRICE#</dt><dd>Price</dd><dt>#VPE#</dt><dd>Price per packaging unit</dd>--><dt>#SHORTDESCRIPTION#</dt><dd>Short Description from Shop</dd><dt>#DESCRIPTION#</dt><dd>Description from Shop</dd><dt>#WEIGHT#</dt><dd>Products weight</dd><dt>#PICTURE1#</dt><dd>First Product-Image</dd><dt>#PICTURE2# etc.</dt><dd>Second Product-Image; with #PICTURE3#, #PICTURE4# etc. More Images can be sent, as many as available in the shop.</dd></dl>';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__description__hint'} = 'List of available place holders for product description:<dl><dt>#TITLE#</dt><dd>Product name (Titel)</dd><dt>#ARTNR#</dt><dd>Article number from the shop</dd><dt>#PID#</dt><dd>Products ID</dd><!--<dt>#PRICE#</dt><dd>Price</dd><dt>#VPE#</dt><dd>Price per packaging unit</dd>--><dt>#SHORTDESCRIPTION#</dt><dd>Short Description from Shop</dd><dt>#DESCRIPTION#</dt><dd>Description from Shop</dd><dt>#WEIGHT#</dt><dd>Products weight</dd><dt>#PICTURE1#</dt><dd>First Product-Image</dd><dt>#PICTURE2# etc.</dt><dd>Second Product-Image; with #PICTURE3#, #PICTURE4# etc. More Images can be sent, as many as available in the shop.</dd></dl><br/><b>Placeholder modifiers:</b> You can append a modifier after a colon to any placeholder.<br/><i>Date formatting:</i><br/><code>#PLACEHOLDER:date:d.m.Y#</code> &rarr; 15.03.2024<br/><code>#PLACEHOLDER:date:m/d/Y#</code> &rarr; 03/15/2024<br/><code>#PLACEHOLDER:date:d/m/Y#</code> &rarr; 15/03/2024';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__description__optional__checkbox__labelNegativ'} = 'Use always product description from web-shop';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__descriptionmobile__label'} = 'Mobile Description';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__descriptionmobile__hint'} = 'Available placeholders for the Mobile Item Description:
@@ -88,14 +88,14 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__listingduration__label'} = 'List
 MLI18n::gi()->{'ebay_prepare_apply_form__field__listingduration__hint'} = 'Duration of the listing';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__strikeprice__label'} = 'Strike Prices';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__strikeprice__hint'} = 'Strike Prices';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentsellerprofile__label'} = 'Frame conditions: Payment methods';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentsellerprofile__label'} = 'Business policies: Payment methods';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentsellerprofile__help'} = '<b>Selection of frame-condition-profile for payment methods</b><br /><br />
-You use the “Frame conditions for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
+You use the “Business policies for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
 Please select the prefared profile for payment conditions. This is mandantory. You can select a different profile in the item preparation if you have several profiles on eBay.
 ';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentsellerprofile__help_subfields'} = '<b>Hint:</b><br />
 This field is not editable since you are using the eBay frame-conditions. Please use the selection-field
-<b>frame condition: Payment methods</b> to determine the profile for payment conditions.';
+<b>Business policies: Payment methods</b> to determine the profile for payment conditions.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentmethods__label'} = 'Payment Methods';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentmethods__hint'} = 'Accepted payment methods';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__paymentmethods__help'} = 'Preferences for payment methods ( multi-select with Ctrl+click).<br /><br /> Here you can select the payment methods provided by eBay.<br /><br /> If you use „eBay Managed Payments", eBay will not provide any further information about the payment method used by the buyer. ';
@@ -108,12 +108,17 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__conditiondescription__hint'} = '
 MLI18n::gi()->{'ebay_prepare_apply_form__field__privatelisting__label'} = 'Private Listing';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__privatelisting__hint'} = 'When activated, the buyer/bidder list cannot be seen by third parties <span style="color:#e31a1c">requires payment</span> ';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__privatelisting__valuehint'} = 'Activate Private Listing';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__autopay__label'} = 'AutoPay';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__autopay__hint'} = 'Function activated: Require immediate payment when buyer uses Buy It Now.';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__autopay__help'} = 'Function activated: Require immediate payment when buyer uses Buy It Now.<br /><br />
+<strong>Notes:</strong><ul>
+<li>This function is not available for all sellers. Check in your eBay account if you are authorized for this, or apply for authorization from eBay if necessary.</li><br />
+<li>This function is not applicable in all categories, especially not in real estate categories. If you don\'t see a checkbox for it in the item preparation, it\'s not applicable.</li><br />
+<li>For auction-style listings, the function only applies if no bid has been placed yet and a buyer purchases at the Buy It Now price.</li></ul>';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__autopay__valuehint'} = 'Require immediate payment when buyer uses Buy It Now.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__bestofferenabled__label'} = 'Enable Best Offer';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__bestofferenabled__hint'} = 'When active, buyers can offer their best price.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__bestofferenabled__valuehint'} = 'Activate Best Offer (only applies to items without variations)';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__ebayplus__label'} = 'eBay Plus';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__ebayplus__hint'} = 'only available if this feature is activated on eBay';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__ebayplus__valuehint'} = 'activate \'eBay Plus\'';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__starttime__label'} = 'Start Time<br />(If allocated)';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__starttime__hint'} = 'An item on eBay is normally active immediately after uploading. Fill out this field to only make it available after the set start time (<span style="color:#e31a1c">requires payment</span>).';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__primarycategory__label'} = 'Primary Category';
@@ -124,14 +129,14 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__storecategory__label'} = 'eBay S
 MLI18n::gi()->{'ebay_prepare_apply_form__field__storecategory__hint'} = 'Select';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__storecategory2__label'} = 'Secondary Store Category';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__storecategory2__hint'} = 'Select';
-MLI18n::gi()->{'ebay_prepare_apply_form__field__shippingsellerprofile__label'} = 'Frame conditions: Shipment';
+MLI18n::gi()->{'ebay_prepare_apply_form__field__shippingsellerprofile__label'} = 'Business policies: Shipment';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippingsellerprofile__help'} = '<b>Selection of frame-condition-profile for shipment</b><br /><br />
-You use the “Frame conditions for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
+You use the “Business policies for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
 Please select the prefared profile for shipping conditions. This is mandantory. You can select a different profile in the item preparation if you have several profiles on eBay.
 ';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippingsellerprofile__help_subfields'} = '<b>Hint:</b><br />
 This field is not editable since you are using the eBay frame-conditions. Please use the selection-field
-<b>frame condition: shipping</b> to determine the profile for shipping conditions.';
+<b>Business policies: shipping</b> to determine the profile for shipping conditions.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippinglocalcontainer__label'} = 'Domestic Shipping';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippinglocalcontainer__hint'} = 'Offered domestic shipping options<br /><br />Inputting "=GEWICHT" in the Shipping Costs sets this based on the item weight.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippinginternationalcontainer__label'} = 'International Shipping';
@@ -241,4 +246,14 @@ MLI18n::gi()->{'ebay_varmatch_reset_matching'} = '{#i18n:attributes_matching_opt
 MLI18n::gi()->{'ebay_varmatch_delete_custom_title'} = 'ebay_varmatch_delete_custom_title';
 MLI18n::gi()->{'ebay_varmatch_delete_custom_content'} = 'ebay_varmatch_delete_custom_content';
 MLI18n::gi()->{'ebay_prepare_variations_multiselect_hint'} = '{#i18n:attributes_matching_multi_select_hint#}';
+MLI18n::gi()->{'ebay_variations_shop_value_column'} = 'Shop Value';
+MLI18n::gi()->{'ebay_variations_marketplace_value_column'} = 'eBay Value';
 MLI18n::gi()->{'ebay_prepare_verfiyproduct_error_1605109425'} = 'An error has occurred during the validation of the products: The product (SKU: {#sku#}) has no valid variants.';
+
+// eBay Custom Attributes React Component i18n
+MLI18n::gi()->{'ebay_custom_attributes_title'} = 'Custom Attributes';
+MLI18n::gi()->{'ebay_custom_attribute_matching'} = 'Custom Attribute Matching';
+MLI18n::gi()->{'ebay_custom_attribute_name'} = 'Attribute Name';
+MLI18n::gi()->{'ebay_custom_attribute_value'} = 'Attribute Value';
+MLI18n::gi()->{'ebay_add_custom_attribute'} = 'Add Custom Attribute';
+MLI18n::gi()->{'ebay_select_attribute_name_source'} = 'Select shop attribute for name';

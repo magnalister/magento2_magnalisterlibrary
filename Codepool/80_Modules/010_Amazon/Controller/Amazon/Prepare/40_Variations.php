@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,69 +11,71 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * $Id$
- *
- * (c) 2010 - 2014 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
 MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_VariationsAbstract');
 
 class ML_Amazon_Controller_Amazon_Prepare_Variations extends ML_Form_Controller_Widget_Form_VariationsAbstract {
+    public function __construct() {
+        parent::__construct();
 
-    protected function variationGroups_ValueField(&$aField)
-    {
-        $aField['values'] = array_merge(
-            array('none' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')),
-            MLModule::gi()->getMainCategories()
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
         );
     }
-
-    protected function customidentifierField(&$aField)
+    /**
+     * Populates the provided field array with options for variation groups.
+     *
+     * @param array $aField Reference to the field array that will be updated with variation group options.
+     *                      The method updates the 'values' key in this array by merging a predefined default option
+     *                      with the available categories and the last three used categories.
+     *
+     * @return void This method does not return a value. It modifies the provided field array directly.
+     */
+    protected function variationGroups_ValueField(&$aField)
     {
-        $values = array();
+        $allCategories = MLModule::gi()->getMainCategories();
 
-        $category = $this->getRequestField('variationgroups.value');
-        if (!empty($category) && !MLRequest::gi()->data('resetForm')) {
-            $values = $this->getMPProductTypes($category);
+        // Get the last three used categories
+        $lastUsed = MLDatabase::getDbInstance()->fetchArray("
+            SELECT Identifier
+              FROM magnalister_amazon_variantmatching
+          ORDER BY ModificationDate DESC
+             LIMIT 3
+        ", true);
+        if (!is_array($lastUsed)) {
+            $lastUsed = array();
+        }
+        foreach ($lastUsed as $key => $value) {
+            unset($lastUsed[$key]);
+            if (array_key_exists($value, $allCategories)) {
+                $lastUsed[$value] = $allCategories[$value];
+            }
         }
 
-        $values = !empty($values) ? $values : array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
-
-        if (isset($aField['type']) && $aField['type'] === 'ajax') {
-            $aField['ajax'] = array(
-                'selector' => '#' . $this->getField('variationgroups.value', 'id'),
-                'trigger' => 'change',
-                'field' => array(
-                    'type' => 'select',
-                    'autoTriggerOnLoad' => 'change',
-                    'values' => $values
-                ),
-            );
+        if (count($lastUsed) > 0) {
+            $values = array($this->__('ML_TOPTEN_TEXT') => $lastUsed) + array($this->__('ML_LABEL_CATEGORY') => $allCategories);
         } else {
-            $aField['values'] = $values;
-            unset($aField['value']); // At this point this is just initial placeholder field value
-        }
-    }
-
-    protected function getMPProductTypes($category) {
-        if ($category == 'none') {
-            return array();
+            $values = $allCategories;
         }
 
-        try {
-            $aValues = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'GetCategoryDetails', 'CATEGORY' => $category));
-        } catch (Exception $oEx) {
-            MLMessage::gi()->addDebug($oEx);
-            $aValues = array();
-        }
-        return !empty($aValues['DATA']['productTypes']) ? $aValues['DATA']['productTypes'] : array();
+        $aField['values'] = array_merge(
+            array('none' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')),
+            $values
+        );
     }
 
     protected function variationMatchingField(&$aField)
     {
         $aField['ajax'] = array(
-            'selector' => '#' . $this->getField('customidentifier', 'id'),
+            'selector' => '#' . $this->getField('variationgroups.value', 'id'),
             'trigger' => 'change',
             'field' => array(
                 'type' => 'switch',
@@ -81,22 +83,35 @@ class ML_Amazon_Controller_Amazon_Prepare_Variations extends ML_Form_Controller_
         );
     }
 
+    /**
+     * Retrieves detailed information for a specific category based on the provided category identifier.
+     *
+     * @param string $sCategoryId The identifier of the category for which details are requested.
+     *                             If the value is 'none', an empty array is returned.
+     *
+     * @return array The response from the MagnaConnector containing the category details.
+     *               If the category identifier is 'none', an empty array is returned.
+     * @throws MagnaException
+     */
     protected function callGetCategoryDetails($sCategoryId) {
-        if ($sCategoryId == 'none') {
+        static $aCache = array();
+        if (isset($aCache[$sCategoryId])) {
+            return $aCache[$sCategoryId];
+        }
+
+        if ($sCategoryId === 'none') {
             return array();
         }
 
         $requestParams = array(
             'ACTION' => 'GetCategoryDetails',
-            'CATEGORY' => $sCategoryId
+            'DATA' => [
+                'PRODUCTTYPE' => $sCategoryId
+            ]
         );
 
-        $productType = $this->getRequestField('customidentifier');
-        if (!empty($productType)) {
-            $requestParams['PRODUCTTYPE'] = $productType;
-        }
-
-        return MagnaConnector::gi()->submitRequest($requestParams);
+        $aCache[$sCategoryId] = MagnaConnector::gi()->submitRequestCached($requestParams);
+        return $aCache[$sCategoryId];
     }
 
     public function getMPVariationAttributes($sVariationValue)
@@ -112,11 +127,30 @@ class ML_Amazon_Controller_Amazon_Prepare_Variations extends ML_Form_Controller_
                     'desc' => isset($value['desc']) ? $value['desc'] : '',
                     'values' => !empty($value['values']) ? $value['values'] : array(),
                     'dataType' => !empty($value['type']) ? $value['type'] : 'text',
+                    'numericType' => (!empty($value['dataType']) && in_array($value['dataType'], array('FLOAT', 'INTEGER'), true)) ? $value['dataType'] : null,
                 );
+            }
+            $errors = MLModule::gi()->verifyItemByMarketplaceToGetMandatoryAttributes($sVariationValue);
+            foreach ($errors as $error) {
+                // for generic API errors and API exceptions, there is no ERRORDATA or no error_categories
+                // (in_array() on null throws a TypeError on PHP 8)
+                $errorData = isset($error['ERRORDATA']) && is_array($error['ERRORDATA']) ? $error['ERRORDATA'] : array();
+                if (isset($error['ERRORLEVEL']) && $error['ERRORLEVEL'] === 'FATAL'
+                    && isset($errorData['error_categories']) && is_array($errorData['error_categories'])
+                    && in_array('MISSING_ATTRIBUTE', $errorData['error_categories'], true)
+                    && isset($errorData['error_attributeNames']) && is_array($errorData['error_attributeNames'])
+                ) {
+                    foreach ($errorData['error_attributeNames'] as $attributeName) {
+                        if (isset($result[$attributeName])) {
+                            $result[$attributeName]['required'] = true;
+                        }
+                    }
+
+                }
             }
         }
 
-        $this->checkAttributesFromDB($sVariationValue, $aValues['DATA']['name']);
+        $this->checkAttributesFromDB($sVariationValue, isset($aValues['DATA']['name']) ? $aValues['DATA']['name'] : '');
 
         $aResultFromDB = $this->getAttributesFromDB($sVariationValue);
         $additionalAttributes = array();
@@ -174,5 +208,23 @@ class ML_Amazon_Controller_Amazon_Prepare_Variations extends ML_Form_Controller_
             'values' => isset($aValues) ? $aValues : array(),
             'from_mp' => $fromMP
         );
+    }
+
+    public function saveAction($blExecute = true) {
+        if ($blExecute) {
+            $aActions = $this->getRequest($this->sActionPrefix);
+            $savePrepare = $aActions['saveaction'] === '1';
+            $aMatching = $this->getRequestField();
+            $sIdentifier = $aMatching['variationgroups.value'];
+            if ($sIdentifier === 'none') {
+                MLMessage::gi()->addError(self::getMessage('_prepare_match_variations_no_selection'));
+            } else {
+                if ($savePrepare) {
+                    MLRequest::gi()->set('resetForm', true);
+                    MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+                }
+
+            }
+        }
     }
 }

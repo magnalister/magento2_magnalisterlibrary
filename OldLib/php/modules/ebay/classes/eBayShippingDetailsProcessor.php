@@ -189,7 +189,7 @@ class eBayShippingDetailsProcessor {
 							)); ?>,
 							success: function(data) {
                                                                                                                                                                                 try{
-                                                                                                                                                                                          var data=$.parseJSON(data);
+                                                                                                                                                                                          var data=JSON.parse(data);
                                                                                                                                                                                       }catch(e){
                                                                                                                                                                                       }
 								jqml.unblockUI();

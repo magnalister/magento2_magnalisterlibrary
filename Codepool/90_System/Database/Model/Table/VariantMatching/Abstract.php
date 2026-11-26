@@ -179,10 +179,13 @@ class ML_Database_Model_Table_VariantMatching_Abstract extends ML_Database_Model
 
         foreach (MLDatabase::getDbInstance()->fetchArray($query, true) as $iCatId) {
             $oCat->init(true)->set('CategoryID', $iCatId);
-            $sCat = $oCat->get('CategoryName');
+            // getCategoryPath() already includes the leaf category itself as its first element,
+            // so seed with an empty string (not the leaf name) to avoid duplicating the leaf.
+            $sCat = '';
             foreach ($oCat->getCategoryPath() as $oParentCat) {
                 $sCat = $oParentCat->get('CategoryName').' &gt; '.$sCat;
             }
+            $sCat = substr($sCat, 0, -6); // strip trailing ' &gt; '
 
             $aCats[$iCatId] = $sCat;
         }

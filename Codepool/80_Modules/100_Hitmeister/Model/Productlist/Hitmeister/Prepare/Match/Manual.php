@@ -66,7 +66,7 @@ class ML_Hitmeister_Model_ProductList_Hitmeister_Prepare_Match_Manual extends ML
             'type'=>'priceshop'
         );
         $aHead['pricemarketplace']=array(
-            'title'=> sprintf(MLI18n::gi()->get('Productlist_Header_sPriceMarketplace'), MLModul::gi()->getMarketPlaceName(false)),
+            'title'=> sprintf(MLI18n::gi()->get('Productlist_Header_sPriceMarketplace'), MLModule::gi()->getMarketPlaceName(false)),
             'type'=>'pricemarketplace'
         );
         return $aHead;
@@ -89,7 +89,7 @@ class ML_Hitmeister_Model_ProductList_Hitmeister_Prepare_Match_Manual extends ML
                     and
                     s.selectionname='match'
                     and
-                    mpid='".MLModul::gi()->getMarketPlaceId()."'
+                    mpid='".MLModule::gi()->getMarketPlaceId()."'
             ";
             $this->iCountTotal= MLDatabase::getDbInstance()->fetchOne(sprintf($sSql,' distinct count(p.ParentId) '));
             foreach(MLDatabase::getDbInstance()->fetchArray(sprintf($sSql,' distinct p.ParentId ')." limit ".$iFrom.", ".$iCount) as $aRow){

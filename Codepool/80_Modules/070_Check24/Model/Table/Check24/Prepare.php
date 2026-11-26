@@ -35,6 +35,54 @@ class ML_Check24_Model_Table_Check24_Prepare extends ML_Database_Model_Table_Pre
         'ShippingCost' => array (
             'Type' => 'decimal(15,4)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment'=>''
         ),
+        'Marke' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Name' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Strasse_Hausnummer' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_PLZ' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Stadt' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Land' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Email' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Hersteller_Telefonnummer' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Name' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Strasse_Hausnummer' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_PLZ' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Stadt' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Land' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Email' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'Verantwortliche_Person_fuer_EU_Telefonnummer' => array (
+            'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment'=>''
+        ),
+        'ShopVariation' => array(
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+        ),
         'DeliveryMode' => array (
             'Type' => 'varchar(31)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
@@ -45,13 +93,13 @@ class ML_Check24_Model_Table_Check24_Prepare extends ML_Database_Model_Table_Pre
             'Type' => 'varchar(15)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'Installation_service' => array (
-            'Type' => 'varchar(2)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(15)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'Removal_old_item' => array (
-            'Type' => 'varchar(2)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(15)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'Removal_packaging' => array (
-            'Type' => 'varchar(31)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(15)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'Available_service_product_ids' => array (
             'Type' => 'varchar(127)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
@@ -69,7 +117,6 @@ class ML_Check24_Model_Table_Check24_Prepare extends ML_Database_Model_Table_Pre
             'Type' => "enum('OK','ERROR','OPEN','EMPTY')", 'Null' => self::IS_NULLABLE_NO, 'Default' => 'OPEN', 'Extra' => '', 'Comment'=>''
         ),
         'PreparedTS'   => array (
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
     );

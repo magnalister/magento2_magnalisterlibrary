@@ -1,48 +1,156 @@
 <?php
-/*
- * 888888ba                 dP  .88888.                    dP
- * 88    `8b                88 d8'   `88                   88
- * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
- * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
- * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
- * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
- *
- *                          m a g n a l i s t e r
- *                                      boost your Online-Shop
- *
- * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
- *     Released under the MIT License (Expat)
- * -----------------------------------------------------------------------------
- */
-MLI18n::gi()->{'form_type_matching_select_reset'} = 'Anular la vinculación';
-MLI18n::gi()->{'ml_prepare_form_category_notvalid'} = 'Esta categoría no es válida';
+
+MLI18n::gi()->{'form_type_matching_select_notmatch'} = 'No vincular o enviar';
+MLI18n::gi()->{'form_text_choose'} = 'Elige';
+MLI18n::gi()->{'form_action_reset'} = 'Restablecer a predeterminado';
+MLI18n::gi()->{'form_action_default_legend'} = 'Acciones';
+MLI18n::gi()->{'form_fileBrowser_headline'} = 'Gestor de ficheros';
+MLI18n::gi()->{'form_action_unprepare'} = 'Anular la preparación';
+MLI18n::gi()->{'form_action_default_duplicated_custom_attribute_name'} = 'El atributo personalizado {#attributeName#} no puede ser el mismo que el de {#marketplace#} u otros atributos personalizados predefinidos.';
 MLI18n::gi()->{'form_text_addon_success'} = 'El plugin {#Sku#} se ha reservado con éxito. Recibirás un correo electrónico de confirmación.';
 MLI18n::gi()->{'form_text_addon_error'} = 'No se ha podido reservar el complemento {#Sku#}.<br /><br />Error: {#Error#}';
-MLI18n::gi()->{'form_type_matching_select_manual'} = 'Crear entradas propias';
-MLI18n::gi()->{'form_action_prepare'} = 'Guardar datos';
-MLI18n::gi()->{'form_action_save'} = 'Guardar datos';
-MLI18n::gi()->{'form_action_reset'} = 'Restablecer a predeterminado';
-MLI18n::gi()->{'form_fileBrowser_information'} = 'Ten en cuenta que aquí sólo se muestran las carpetas para las que se han establecido correctamente los permisos de lectura y escritura.';
-MLI18n::gi()->{'form_type_matching_select_optional'} = 'Seleccionar';
-MLI18n::gi()->{'form_action_default_empty_custom_attribute_name'} = 'El nombre del atributo personalizado no puede estar vacío. Selecciona un nombre de atributo.';
-MLI18n::gi()->{'form_type_matching_multi_select'} = 'Selección múltiple';
-MLI18n::gi()->{'form_action_default_maximal_number_custom_attributes_exceeded'} = 'El número máximo de atributos personalizados es {#numberOfAttributes#}. Selecciona {#numberOfAttributes#} atributos personalizados como máximo.';
-MLI18n::gi()->{'form_action_finish_wizard_save'} = 'Finalizar';
-MLI18n::gi()->{'form_fileBrowser_headline'} = 'Gestor de ficheros';
-MLI18n::gi()->{'form_action_expert'} = 'Ajustes de expertos';
-MLI18n::gi()->{'form_type_optional_select__false'} = 'No aplicar';
-MLI18n::gi()->{'form_type_matching_optional'} = 'No transferir';
 MLI18n::gi()->{'form_type_duplicate_radiogroup'} = 'Estándar';
-MLI18n::gi()->{'form_action_default_duplicated_custom_attribute_name'} = 'El atributo personalizado {#attributeName#} no puede ser el mismo que el de {#marketplace#} u otros atributos personalizados predefinidos.';
-MLI18n::gi()->{'form_action_wizard_save'} = 'Continuar a «%s»';
-MLI18n::gi()->{'form_text_choose'} = 'Elige';
-MLI18n::gi()->{'form_action_unprepare'} = 'Anular la preparación';
 MLI18n::gi()->{'form_type_matching_select_auto'} = 'Asignación automática';
+MLI18n::gi()->{'form_action_expert'} = 'Ajustes de expertos';
+MLI18n::gi()->{'form_type_matching_select_manual'} = 'Crear entradas propias';
+MLI18n::gi()->{'form_type_optional_select__false'} = 'No aplicar';
+MLI18n::gi()->{'form_action_prepare'} = 'Guardar datos';
+MLI18n::gi()->{'form_action_default_maximal_number_custom_attributes_exceeded'} = 'El número máximo de atributos personalizados es {#numberOfAttributes#}. Selecciona {#numberOfAttributes#} atributos personalizados como máximo.';
+MLI18n::gi()->{'form_action_save'} = 'Guardar datos';
+MLI18n::gi()->{'form_action_default_empty_custom_attribute_name'} = 'El nombre del atributo personalizado no puede estar vacío. Selecciona un nombre de atributo.';
+MLI18n::gi()->{'form_type_matching_select_optional'} = 'Seleccionar';
+MLI18n::gi()->{'form_fileBrowser_information'} = 'Ten en cuenta que aquí sólo se muestran las carpetas para las que se han establecido correctamente los permisos de lectura y escritura.';
+MLI18n::gi()->{'form_action_wizard_save'} = 'Continuar a «%s»';
+MLI18n::gi()->{'form_type_matching_multi_select'} = 'Selección múltiple';
+MLI18n::gi()->{'ml_prepare_form_category_notvalid'} = 'Esta categoría no es válida';
+MLI18n::gi()->{'form_type_matching_select_reset'} = 'Anular la vinculación';
 MLI18n::gi()->{'form_type_optional_select__true'} = 'Aplicar';
+MLI18n::gi()->{'form_type_matching_optional'} = 'No transferir';
 MLI18n::gi()->{'form_type_matching_select_all'} = 'Todos';
-MLI18n::gi()->{'form_action_default_legend'} = 'Acciones';
-MLI18n::gi()->{'form_type_matching_select_notmatch'} = 'No vincular o enviar';
-
-MLI18n::gi()->{'form_type_matching_select_autofill'} = 'se rellena automáticamente';
+MLI18n::gi()->{'form_action_finish_wizard_save'} = 'Finalizar';
 MLI18n::gi()->{'form_select_option_firstoption'} = 'Seleccionar ...';
+MLI18n::gi()->{'form_type_matching_select_autofill'} = 'se rellena automáticamente';
+MLI18n::gi()->{'form_type_carriermatch_mode_title'} = 'Tipo de coincidencia';
+MLI18n::gi()->{'form_type_carriermatch_mode_exact'} = 'Coincidencia exacta';
+MLI18n::gi()->{'form_type_carriermatch_mode_startswith'} = 'Empieza por';
+MLI18n::gi()->{'form_type_carriermatch_mode_contains'} = 'Contiene';
+MLI18n::gi()->{'form_type_carriermatch_mode_any'} = 'Cualquiera (alternativa)';
+MLI18n::gi()->{'form_type_carriermatch_pattern_placeholder'} = 'Parte del nombre del método de envío, p. ej. DHL';
+MLI18n::gi()->{'form_type_carriermatch_mode_help'} = 'Coincidencia exacta: el método de envío debe ser el seleccionado. Empieza por / Contiene: compara el nombre del método de envío, "DHL" también coincide con "DHL Paket". Cualquiera: captura los pedidos que ninguna otra fila ha recogido. Gana la fila más específica; de varias filas alternativas solo se usa la primera.';
+MLI18n::gi()->{'syncorderstatus_errorlog_carrier_not_matched'} = 'Confirmación de envío sin transportista: ninguna fila de la vinculación de transportistas corresponde a este pedido. O el pedido en la tienda no tiene transportista, o el transportista no figura en la vinculación. Revise la vinculación en la configuración, en "Sincronización del estado del pedido", o añada una fila "Cualquiera (alternativa)".';
+MLI18n::gi()->{'syncorderstatus_errorlog_shipmethod_not_matched'} = 'Confirmación de envío sin método de envío: ninguna fila de la vinculación de métodos de envío corresponde a este pedido. O el pedido en la tienda no tiene método de envío, o este no figura en la vinculación. Revise la vinculación en la configuración, en "Sincronización del estado del pedido", o añada una fila "Cualquiera (alternativa)".';
+MLI18n::gi()->{'syncorderstatus_errorlog_carrier_not_configured'} = 'Confirmación de envío sin transportista: en la configuración, en "Sincronización del estado del pedido", no hay ningún transportista definido, o la fuente seleccionada no devuelve ningún valor para este pedido.';
+MLI18n::gi()->{'syncorderstatus_errorlog_shipmethod_not_configured'} = 'Confirmación de envío sin método de envío: en la configuración, en "Sincronización del estado del pedido", no hay ningún método de envío definido, o la fuente seleccionada no devuelve ningún valor para este pedido.';
+MLI18n::gi()->{'syncorderstatus_errorlog_multiple_fallback'} = 'La vinculación contiene más de una fila "Cualquiera (alternativa)". Solo se utiliza la primera. Elimine las demás en la configuración, en "Sincronización del estado del pedido".';
+MLI18n::gi()->{'syncorderstatus_errorlog_configuration_problem'} = 'Problema de configuración en la sincronización del estado del pedido. Revise la configuración en "Sincronización del estado del pedido". Los detalles técnicos se muestran abajo.';
+MLI18n::gi()->{'form_product_preparation_title'} = 'Guardando la preparación del producto...';
+
+MLI18n::gi()->{'form_type_attributematch_date_format_label'} = 'Formato de fecha';
+MLI18n::gi()->{'form_type_attributematch_numeric_value_label'} = 'Si el contenido incluye una unidad o texto:';
+MLI18n::gi()->{'form_type_attributematch_numeric_value_drop'} = 'Enviar solo si es puramente numérico';
+MLI18n::gi()->{'form_type_attributematch_numeric_value_number'} = 'Enviar solo el número';
+MLI18n::gi()->{'form_type_attributematch_numeric_value_raw'} = 'Enviar sin cambios';
+MLI18n::gi()->{'form_type_attributematch_numeric_value_info'} = "OTTO espera un contenido puramente numérico para este atributo.\n«Enviar sin cambios»: el contenido se envía tal como se introdujo o se asignó. Si, por ejemplo, se introduce «40 cm», este contenido se envía exactamente así. No obstante, magnalister elimina la unidad al subir y muestra un aviso.\n«Enviar solo el número»: solo se envía el primer valor numérico de la entrada. Con «40 cm» solo se envía «40», con «1,5 l» solo «1,5». Sin embargo, si se introduce «3 cm x 4 cm», solo se envía «3» (es decir, el primer contenido). Si el valor introducido no contiene ningún número, el atributo no se envía.\n«Enviar solo si es puramente numérico»: si el valor introducido no contiene un contenido puramente numérico (p. ej. «40 cm», «1,5 l», «rojo», etc.), el atributo no se envía, ni siquiera vacío. Sin embargo, si el contenido es un valor puramente numérico (p. ej. «1», «2,5», etc.), este contenido se envía sin cambios.";
+MLI18n::gi()->{'form_type_attributematch_numeric_value_info_amazon'} = "Amazon espera un contenido puramente numérico para este atributo.\n«Enviar sin cambios»: el contenido se envía tal como se introdujo o se asignó. Si, por ejemplo, se introduce «40 cm», este contenido se envía exactamente así. No obstante, Amazon podría rechazar este valor.\n«Enviar solo el número»: solo se envía el primer valor numérico de la entrada. Con «40 cm» solo se envía «40», con «1,5 l» solo «1,5». Sin embargo, si se introduce «3 cm x 4 cm», solo se envía «3» (es decir, el primer contenido). Si el valor introducido no contiene ningún número, el atributo no se envía.\n«Enviar solo si es puramente numérico»: si el valor introducido no contiene un contenido puramente numérico (p. ej. «40 cm», «1,5 l», «rojo», etc.), el atributo no se envía, ni siquiera vacío. Sin embargo, si el contenido es un valor puramente numérico (p. ej. «1», «2,5», etc.), este contenido se envía sin cambios.";
+MLI18n::gi()->{'form_type_attributematch_date_format_iso'} = 'AAAA-MM-DD (ISO)';
+MLI18n::gi()->{'form_type_attributematch_date_format_de'} = 'DD.MM.AAAA';
+MLI18n::gi()->{'form_type_attributematch_date_format_us'} = 'MM/DD/AAAA';
+MLI18n::gi()->{'form_type_attributematch_date_format_uk'} = 'DD/MM/AAAA';
+
+MLI18n::gi()->{'product_description_hint_placeholder_modifiers'} = '<br/><b>Modificadores de marcadores de posici&oacute;n:</b> Se puede a&ntilde;adir un modificador despu&eacute;s de dos puntos a cualquier marcador.<br/>'
+    . '<i>Formato de fecha:</i><br/>'
+    . '<code>#MARCADOR:date:d.m.Y#</code> &rarr; 15.03.2024<br/>'
+    . '<code>#MARCADOR:date:m/d/Y#</code> &rarr; 03/15/2024<br/>'
+    . '<code>#MARCADOR:date:d/m/Y#</code> &rarr; 15/03/2024';
+
+MLI18n::gi()->{'prepareSavedSuccess'} = 'La preparación del producto se ha guardado con éxito. Ahora puede enviar sus productos preparados a {#setting:currentMarketplaceName#} en la pestaña <a href="{#link#}">Subir</a>.';
+
+
+/* form type "separatorinput" — see 90_System/Form/View/widget/form/type/separatorinput.php */
+MLI18n::gi()->{'form_type_separatorinput_suggestions'} = 'Sugerencias:';
+MLI18n::gi()->{'form_type_separatorinput_preview'} = 'División resultante:';
+MLI18n::gi()->{'form_type_separatorinput_sample'} = 'Medidas: 10,5 x 20,5 cm, color azul, material madera, peso 1,2 kg';
+MLI18n::gi()->{'form_type_separatorinput_chip_comma'} = 'Coma';
+MLI18n::gi()->{'form_type_separatorinput_chip_comma_space'} = 'Coma + espacio (recomendado)';
+MLI18n::gi()->{'form_type_separatorinput_chip_semicolon'} = 'Punto y coma';
+MLI18n::gi()->{'form_type_separatorinput_chip_semicolon_space'} = 'Punto y coma + espacio';
+MLI18n::gi()->{'form_type_separatorinput_chip_spaced_semicolon'} = 'Espacio + punto y coma + espacio';
+MLI18n::gi()->{'form_type_separatorinput_chip_nbsp_semicolon'} = 'Espacio duro + punto y coma';
+MLI18n::gi()->{'form_type_separatorinput_chip_pipe'} = 'Barra vertical';
+MLI18n::gi()->{'form_type_separatorinput_chip_newline'} = 'Salto de línea';
+
+// Attribute matching preview column and take-matching-from selector
+MLI18n::gi()->{'form_type_attributematch_preview_header'} = 'Vista previa del valor para el SKU';
+MLI18n::gi()->{'form_type_attributematch_preview_sent'} = 'Se envía al marketplace';
+MLI18n::gi()->{'form_type_attributematch_preview_sent_for'} = 'para el SKU {product}';
+MLI18n::gi()->{'form_type_attributematch_preview_off'} = 'Sin vista previa';
+MLI18n::gi()->{'form_type_attributematch_preview_space'} = 'Espacio';
+MLI18n::gi()->{'form_type_attributematch_preview_attribute_about'} = 'Sobre este atributo';
+MLI18n::gi()->{'form_type_attributematch_preview_loading'} = 'Calculando ...';
+MLI18n::gi()->{'form_type_attributematch_preview_failed'} = 'Vista previa no disponible';
+MLI18n::gi()->{'form_type_attributematch_preview_nothing_sent'} = 'no se envía nada';
+MLI18n::gi()->{'form_type_attributematch_preview_product_empty'} = 'el producto no tiene valor';
+MLI18n::gi()->{'form_type_attributematch_preview_unmatched'} = 'el valor de la tienda "{value}" no tiene un valor asignado';
+MLI18n::gi()->{'form_type_attributematch_preview_own_value'} = 'Valor propio';
+MLI18n::gi()->{'form_type_attributematch_preview_search'} = 'Buscar SKU o nombre';
+MLI18n::gi()->{'form_type_attributematch_preview_source_label'} = 'Tomar el matching de';
+MLI18n::gi()->{'form_type_attributematch_preview_source_general'} = 'Matching general de esta categoría';
+MLI18n::gi()->{'form_type_attributematch_preview_source_products'} = 'Productos preparados de esta categoría';
+MLI18n::gi()->{'form_type_attributematch_preview_source_applied'} = 'Matching tomado de "{source}".';
+MLI18n::gi()->{'form_type_attributematch_preview_source_failed'} = 'No se pudo cargar el matching.';
+MLI18n::gi()->{'form_type_attributematch_preview_source_saved'} = 'Matchings guardados';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_default_mark'} = 'predeterminado para esta categoría';
+MLI18n::gi()->{'form_type_attributematch_preview_save_open'} = 'Guardar para la próxima preparación';
+MLI18n::gi()->{'form_type_attributematch_preview_save_title'} = 'Guardar el matching';
+MLI18n::gi()->{'form_type_attributematch_preview_save_body'} = 'Guarde los atributos marcados con un nombre para tomarlos en otras preparaciones de este marketplace.';
+MLI18n::gi()->{'form_type_attributematch_preview_save_name'} = 'Nombre';
+MLI18n::gi()->{'form_type_attributematch_preview_save_merge'} = 'Ya existe un matching con este nombre: los atributos marcados se añaden y sustituyen a los que ya contiene.';
+MLI18n::gi()->{'form_type_attributematch_preview_save_default'} = 'Predeterminado para esta categoría: ofrecerlo al abrir una preparación de esta categoría';
+MLI18n::gi()->{'form_type_attributematch_preview_save_nothing'} = 'Nada que guardar todavía: ningún atributo está asignado.';
+MLI18n::gi()->{'form_type_attributematch_preview_save_confirm'} = 'Guardar ({count})';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_as'} = 'Matching guardado como "{name}".';
+MLI18n::gi()->{'form_type_attributematch_preview_save_failed'} = 'No se pudo guardar el matching.';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_default'} = 'Predeterminado para esta categoría';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_delete'} = 'Eliminar matching guardado';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_delete_confirm'} = '¿Eliminar el matching guardado "{name}"? No se puede deshacer.';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_deleted'} = 'Matching guardado "{name}" eliminado.';
+MLI18n::gi()->{'form_type_attributematch_preview_saved_change_failed'} = 'No se pudo cambiar el matching guardado.';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_offer_body'} = 'El predeterminado de esta categoría, "{source}", puede rellenar atributos aún sin asignar. Están marcados; los atributos asignados no cambian mientras no los marque.';
+MLI18n::gi()->{'form_type_attributematch_preview_source_this_tab'} = 'esta pestaña';
+MLI18n::gi()->{'form_type_attributematch_preview_filter_all'} = 'Todos';
+MLI18n::gi()->{'form_type_attributematch_preview_filter_todo'} = 'Pendiente';
+MLI18n::gi()->{'form_type_attributematch_preview_filter_required'} = 'Obligatorio';
+MLI18n::gi()->{'form_type_attributematch_preview_filter_optional'} = 'Opcional';
+MLI18n::gi()->{'form_type_attributematch_preview_search_attribute'} = 'Buscar atributo';
+MLI18n::gi()->{'form_type_attributematch_preview_check_with'} = 'Comprobar con';
+MLI18n::gi()->{'form_type_attributematch_preview_required_done'} = '{done} de {total} atributos obligatorios listos';
+MLI18n::gi()->{'form_type_attributematch_preview_not_matched'} = 'Aún sin asignar';
+MLI18n::gi()->{'form_type_attributematch_preview_fixed_value'} = 'Valor fijo del marketplace';
+MLI18n::gi()->{'form_type_attributematch_preview_shop_value_direct'} = 'valor de la tienda tal cual';
+MLI18n::gi()->{'form_type_attributematch_preview_values_matched'} = 'valores asignados: {count}';
+MLI18n::gi()->{'form_type_attributematch_preview_unmatched_issue'} = 'sin asignar: {values}';
+MLI18n::gi()->{'form_type_attributematch_preview_empty_issue'} = '{count} de {total} productos sin valor';
+MLI18n::gi()->{'form_type_attributematch_preview_open_attribute'} = 'Abrir {name}';
+MLI18n::gi()->{'form_type_attributematch_preview_close_attribute'} = 'Cerrar {name}';
+MLI18n::gi()->{'form_type_attributematch_preview_status_done'} = 'Listo';
+MLI18n::gi()->{'form_type_attributematch_preview_status_todo'} = 'Pendiente';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_title'} = '¿Tomar el matching?';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_body'} = 'Elija qué atributos tomar de "{source}". Los atributos sin marcar no cambian.';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_select_all'} = 'Seleccionar todo';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_selected'} = '{selected} de {count} atributos seleccionados';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_identical'} = '{count} iguales, no listados';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_column_attribute'} = 'Atributo';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_column_current'} = 'Actual';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_column_source'} = 'Origen';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_clears'} = 'sin asignar, se vacía';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_show_all'} = 'Mostrar los {count} atributos';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_more'} = '+{count} más';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_nothing'} = 'Nada que tomar: todos los atributos están asignados igual.';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_dropped'} = 'Omitidas, estos valores no existen aquí ({count}): {values}';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_general_unchanged'} = 'El matching general de esta pestaña no cambia.';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_cancel'} = 'Cancelar';
+MLI18n::gi()->{'form_type_attributematch_preview_dialog_confirm'} = 'Tomar ({count})';
+MLI18n::gi()->{'form_type_attributematch_preview_custom_name'} = 'Nombre del atributo';
+MLI18n::gi()->{'form_type_attributematch_preview_custom_value'} = 'Valor';
+MLI18n::gi()->{'form_type_attributematch_preview_custom_value_missing'} = 'Falta el valor';
+MLI18n::gi()->{'form_type_attributematch_preview_remove_attribute'} = 'Eliminar atributo';

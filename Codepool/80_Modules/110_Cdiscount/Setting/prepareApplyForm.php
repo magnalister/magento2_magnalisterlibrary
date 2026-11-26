@@ -101,9 +101,9 @@ MLSetting::gi()->cdiscount_prepare_apply_form = array(
                     'field' => array('type' => 'subFieldsContainer'),
                 ),
                 'subfields' => array(
-                    array('name' => 'shippingprofilename', 'type' => 'select'),
-                    array('name' => 'shippingfee', 'type' => 'string'),
-                    array('name' => 'shippingfeeadditional', 'type' => 'string'),
+                    array('name' => 'shippingprofilename', 'type' => 'select', 'autooptional' => false),
+                    array('name' => 'shippingfee', 'type' => 'string', 'autooptional' => false),
+                    array('name' => 'shippingfeeadditional', 'type' => 'string', 'autooptional' => false),
                 ),
             ),
             array(

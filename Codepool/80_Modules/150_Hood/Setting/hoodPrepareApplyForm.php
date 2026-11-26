@@ -56,6 +56,7 @@ MLSetting::gi()->hood_prepare_apply_form = array(
         )
     ),
     'auction' => array(
+
         'fields' => array(
             array(
                 'name' => 'listingType',
@@ -91,6 +92,13 @@ MLSetting::gi()->hood_prepare_apply_form = array(
             ),
         )
     ),
+    'variationmatching' => array(
+        'type' => 'fieldhood',
+        'field' => array(
+            'i18n' => '',
+            'name' => 'variationmatching',
+        ),
+    ),
     'categories' => array(
         'fields' => array(
             array(
@@ -98,17 +106,20 @@ MLSetting::gi()->hood_prepare_apply_form = array(
                 'type' => 'categoryselect',
                 'subfields' => array(
                     'primarycategory' => array('name' => 'primarycategory', 'type' => 'categoryselect', 'cattype' => 'marketplace'),
+//                    'primarycategory' => array('name' => 'variationgroups.value', 'type' => 'categoryselect', 'cattype' => 'marketplace'),
                     'secondarycategory' => array('name' => 'secondarycategory', 'type' => 'categoryselect', 'cattype' => 'marketplace'),
                     'storecategory' => array('name' => 'storecategory', 'type' => 'categoryselect', 'cattype' => 'store'),
                     'storecategory2' => array('name' => 'storecategory2', 'type' => 'categoryselect', 'cattype' => 'store'),
                     'storecategory3' => array('name' => 'storecategory3', 'type' => 'categoryselect', 'cattype' => 'store'),
+
                 ),
             ),
         ),
     ),
+
+
     'Shipping' => array(
         'fields' => array(
-
             array(
                 'name' => 'shippinglocalcontainer',
                 'type' => 'hood_shippingcontainer'
@@ -118,5 +129,38 @@ MLSetting::gi()->hood_prepare_apply_form = array(
                 'type' => 'hood_shippingcontainer'
             ),
         )
+    ),
+);
+MLSetting::gi()->hood_prepare_variations = array(
+    'variationmatching' => array(
+        'type' => 'fieldhood',
+        'field' => array(
+            'i18n' => '',
+            'name' => 'variationmatching',
+        ),
+    ),
+    'action' => array(
+        'legend' => array(
+            'classes' => array(
+                '',
+            ),
+        ),
+        'row' => array(
+            'template' => 'action-row-row-row',
+        ),
+        'fields' => array(
+            array(
+                'name' => 'saveaction',
+                'value' => 'save',
+                'type' => 'submit',
+                'position' => 'right',
+            ),
+            array(
+                'name' => 'resetaction',
+                'value' => 'reset',
+                'type' => 'submit',
+                'position' => 'left',
+            ),
+        ),
     ),
 );

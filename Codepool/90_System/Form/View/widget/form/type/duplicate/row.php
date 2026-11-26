@@ -40,7 +40,7 @@
 <?php if (!class_exists('ML', false))
     throw new Exception(); ?>
 <div class="<?php echo $aField['id'] ?>">
-    <div>
+    
         <?php
         $aMyField = array_merge($aField, $aField['duplicate']['field']);
         unset($aMyField['duplicate']);
@@ -52,7 +52,7 @@
         }
         $this->includeType($aMyField,  array('iValue' => $iValue));
         ?>
-    </div>
+    
     <span>
         <?php
         if (array_key_exists('radiogroup', $aField['duplicate']) && $aField['duplicate']['radiogroup']) {
@@ -60,7 +60,7 @@
             ?><input class="ml-js-form-duplicate-radiogroup" type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName($aMyField['name'].'['.$aField['duplicate']['radiogroup'].']'); ?>" value="<?php echo is_array($aMyField['value']) && array_key_exists($aField['duplicate']['radiogroup'], $aMyField['value']) ? $aMyField['value'][$aField['duplicate']['radiogroup']] : '' ; ?>" /><?php
         }
         ?>
-        <button <?php echo $blAdd? '' : ' disabled="disabled"' ?>class="mlbtn fullfont mlbtnPlus hovertext" type="button" data-hover="<?php echo MLI18n::gi()->get('ML_DUPLICATE_INFO'); ?>" data-ajax-additional="<?php echo htmlentities(json_encode(array('type' => 'add', 'ident' => $iValue, 'divId' => $divId))); ?>">&#043;</button>
-        <button <?php echo $blSub ? '' : ' disabled="disabled"' ?>class="mlbtn fullfont mlbtnMinus hovertext" type="button" data-hover="<?php echo MLI18n::gi()->get('ML_DUPLICATE_INFO'); ?>" data-ajax-additional="<?php echo htmlentities(json_encode(array('type' => 'sub', 'ident' => $iValue, 'divId' => $divId))); ?>">&#8211;</button>
+        <button <?php echo $blAdd? '' : ' disabled="disabled"' ?> class="mlbtn fullfont mlbtnPlus hovertext" type="button" data-hover="<?php echo MLI18n::gi()->get('ML_DUPLICATE_INFO'); ?>" data-ajax-additional="<?php echo htmlentities(json_encode(array('type' => 'add', 'ident' => $iValue, 'divId' => $divId))); ?>">&#043;</button>
+        <button <?php echo $blSub ? '' : ' disabled="disabled"' ?> class="mlbtn fullfont mlbtnMinus hovertext" type="button" data-hover="<?php echo MLI18n::gi()->get('ML_DUPLICATE_INFO'); ?>" data-ajax-additional="<?php echo htmlentities(json_encode(array('type' => 'sub', 'ident' => $iValue, 'divId' => $divId))); ?>">&#8211;</button>
     </span>
 </div>

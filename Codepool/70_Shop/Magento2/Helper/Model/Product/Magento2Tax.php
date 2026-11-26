@@ -53,4 +53,35 @@ class ML_Magento2_Helper_Model_Product_Magento2Tax {
         return $oRateRequest;
     }
 
+    /** @var array<int,bool|null> instance-memoised per-store tax-inclusive flags (null = unresolved) */
+    private $aTaxInclusiveByStore = array();
+
+    /**
+     * Whether Magento 2 stores catalog prices INCLUDING tax for the given store view
+     * (tax/calculation/price_includes_tax; Magento's default is EXCLUDING tax). Read from the passed
+     * store — the one the marketplace uses — not the request's current store. Cached per store id.
+     * Returns NULL when the store's tax mode could not be determined (detection error) so callers can
+     * fail safe: the recurring price sync skips the price field on null instead of net-of-netting.
+     *
+     * @param int $iStoreId
+     * @return bool|null true/false when resolved, null when the tax mode is unavailable this run
+     */
+    public function isTaxInclusive($iStoreId)
+    {
+        $iStoreId = (int) $iStoreId;
+        if (!array_key_exists($iStoreId, $this->aTaxInclusiveByStore)) {
+            $mInclusive = null;
+            try {
+                $oObjectManager = \Magento\Framework\App\ObjectManager::getInstance();
+                $oStore = $oObjectManager->get('Magento\Store\Model\StoreManagerInterface')->getStore($iStoreId ?: null);
+                $oTaxConfig = $oObjectManager->get('Magento\Tax\Model\Config');
+                $mInclusive = (bool) $oTaxConfig->priceIncludesTax($oStore);
+            } catch (\Exception $e) {
+                // leave null -> caller fails safe
+            }
+            $this->aTaxInclusiveByStore[$iStoreId] = $mInclusive;
+        }
+        return $this->aTaxInclusiveByStore[$iStoreId];
+    }
+
 }

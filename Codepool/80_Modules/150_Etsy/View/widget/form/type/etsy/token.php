@@ -50,7 +50,7 @@ try {
                     let error = false;
 
                     try {
-                        var data = jqml.parseJSON(data);
+                        var data = JSON.parse(data);
                         console.log(data)
                     } catch (e) {
                         console.log(e);

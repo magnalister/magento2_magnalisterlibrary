@@ -23,6 +23,15 @@ class ML_Metro_Controller_Metro_Config extends ML_Tabs_Controller_Widget_Tabs_Fi
     public function __construct() {
         parent::__construct();
         MLSetting::gi()->add('aJs', 'metro.form.js');
+        // METRO only accepts carriers from its own list. With "shop shipping method" (-1), "free text" or a
+        // shop free text field (a_*) the transmitted value has to match a METRO carrier name or id exactly,
+        // otherwise it becomes a custom carrier - so point it out.
+        $mCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
+        if (is_scalar($mCarrier)
+            && (in_array((string)$mCarrier, array('-1', 'freetext'), true) || strpos((string)$mCarrier, 'a_') === 0)
+        ) {
+            MLMessage::gi()->addWarn(MLI18n::gi()->get('metro_config_orderstatus_carrier_exact_match'));
+        }
     }
 
     public static function getTabTitle() {

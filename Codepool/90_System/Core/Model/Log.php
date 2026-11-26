@@ -30,6 +30,9 @@ class ML_Core_Model_Log {
      * @return $this
      */
     public function add($sType, $aData){
+        // credentials must not end up in the log files or in the display cache;
+        // this path has no blDebug gate and runs on live installations
+        $aData = MLHelper::getSecretInstance()->maskArray($aData);
         if(is_array($aData) && isset($aData['display'])){// addLogToCache --- blue box for blDebug
             MLCache::gi()->set(
                 strtoupper(get_class($this)).'__'.$sType.'_'.md5(json_encode($aData)).'.json', 
@@ -37,23 +40,24 @@ class ML_Core_Model_Log {
                 MLSetting::gi()->get('iDisplayLogLifeTime')
             );
         }
-        $blLog = false;
-        foreach (MLSetting::gi()->get('aLogPatterns') as $sPattern){
-            if (preg_match($sPattern, $sType)) {
-                $blLog = true;
-            }
-        }
-        if (!$blLog) {
-            return $this;
-        }
+// This filtering won't be used anymore, it makes everything more complicated, we can watch it more if we find resoable usage for it
+//        $blLog = false;
+//        foreach (MLSetting::gi()->get('aLogPatterns') as $sPattern){
+//            if (preg_match($sPattern, $sType)) {
+//                $blLog = true;
+//            }
+//        }
+//        if (!$blLog) {
+//            return $this;
+//        }
         $sLogPath=  MLFilesystem::getLogPath($sType.'.log');
         if (!file_exists(dirname($sLogPath))) {
-            @mkdir(dirname($sLogPath), 0777, true);
+            @mkdir(dirname($sLogPath), 0755, true);
         }
         if (file_exists($sLogPath) && filesize($sLogPath) > (50 * 1024 * 1024)) {
             $sDir = dirname($sLogPath);
             if (!file_exists($sDir . '/old')) {
-                @mkdir($sDir.'/old', 0777, true);
+                @mkdir($sDir.'/old', 0755, true);
             }
             $sBackupPath = MLFilesystem::getLogPath('old/'.$sType.'_%s.log.gz');
             if (function_exists('gzopen')) {
@@ -80,7 +84,7 @@ class ML_Core_Model_Log {
             }
         }
         $r = fopen($sLogPath, 'a+');
-        fwrite($r, date('Y-m-d H:i:s ').'(Build: '.MLSetting::gi()->sClientBuild.') '.MLHelper::getEncoderInstance()->encode($aData)."\n");
+        fwrite($r, date('Y-m-d H:i:s ').'(Build: '.MLSetting::gi()->sClientBuild.' ProcessId: '.(function_exists('getmypid') ? getmypid() : 'N/A').') '.MLHelper::getEncoderInstance()->encode($aData)."\n");
         fclose($r);
         return $this;
     }

@@ -7,13 +7,25 @@ if (!class_exists('ML', false))
 if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract && $oProduct->exists()) {
     $sError = $this->includeViewBuffered('widget_productlist_list_articleerror', array('oProduct' => $oProduct));
     $sProduct = $this->includeViewBuffered('widget_productlist_list_variantcells', array('oProduct' => $oProduct, 'oList' => $oList));
+    $bCrossPrepared = ML_Productlist_Model_ProductListDependency_Abstract::isProductCrossPrepared($oProduct->get('id'));
     ?>
-    <tr class="child" data-actionTopForm="<?php echo $this->getRowAction($oProduct); ?>">
+    <tr class="child<?php echo $bCrossPrepared ? ' ml-cross-prepared' : '' ?>" data-actionTopForm="<?php echo $this->getRowAction($oProduct); ?>">
         <td></td>
         <?php if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Selection) { ?>
             <td class="cell-magnalisterSelectionRow">
                 <?php
-                if (count(MLMessage::gi()->getObjectMessages($oProduct)) == 0) {
+                if ($bCrossPrepared) {
+                    $sCrossPreparedType = ML_Productlist_Model_ProductListDependency_Abstract::getCurrentPrepareType();
+                    $sCrossPreparedI18nKey = ($sCrossPreparedType === 'apply')
+                        ? 'Productlist_CrossPrepared_sInfoMatch'
+                        : 'Productlist_CrossPrepared_sInfoApply';
+                    ?>
+                    <span class="ml-info-tooltip">
+                        <img src="<?php echo MLHttp::gi()->getResourceUrl('images/info_tooltip.png') ?>" alt="info" />
+                        <span class="ml-info-tooltip-text"><?php echo MLI18n::gi()->get($sCrossPreparedI18nKey) ?></span>
+                    </span>
+                    <?php
+                } elseif (count(MLMessage::gi()->getObjectMessages($oProduct)) == 0) {
                     foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) {
                         ?><input type="hidden" name="<?php echo $sName ?>" value="<?php echo $sValue ?>" /><?php
                     }

@@ -19,3 +19,4 @@
  */
 MLI18n::gi()->sModuleNameCheck24 = 'CHECK24';
 MLI18n::gi()->check24_inventory_listing_status = 'Status';
+MLI18n::gi()->ML_CHECK24_ERROR_MISSING_FIELD = 'Das Feld %s ist ein Pflichtfeld und darf nicht leer sein.';

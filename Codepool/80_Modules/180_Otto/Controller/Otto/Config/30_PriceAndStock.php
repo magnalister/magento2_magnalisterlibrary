@@ -34,7 +34,7 @@ class ML_Otto_Controller_Otto_Config_PriceAndStock extends ML_Form_Controller_Wi
     }
 
     protected function callAjaxDontShowWarning() {
-        MLModul::gi()->setConfig('Orders.DontShowWarning', 1, true);
+        MLModule::gi()->setConfig('Orders.DontShowWarning', 1, true);
         MLSetting::gi()->add(
             'aAjax', array(
                 'success' => true,

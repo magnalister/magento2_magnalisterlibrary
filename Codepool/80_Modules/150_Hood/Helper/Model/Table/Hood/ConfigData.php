@@ -50,7 +50,7 @@ class ML_Hood_Helper_Model_Table_Hood_ConfigData extends ML_Form_Helper_Model_Ta
     }
 
     public function orderstatus_carrier_defaultField(&$aField) {
-        $aField['values'] = MLFormHelper::getModulInstance()->getCarrier();
+        $aField = $this->selectWithMatchingOptionsFromTypeValueGenerator(array(), $aField, 'carrier');
     }
 
     public function inventorysync_priceField(&$aField) {
@@ -86,7 +86,7 @@ class ML_Hood_Helper_Model_Table_Hood_ConfigData extends ML_Form_Helper_Model_Ta
     }
 
     public function ConditionTypeField(&$aField) {
-        $aField['values'] = MLModul::gi()->getConditionValues();
+        $aField['values'] = MLModule::gi()->getConditionValues();
     }
 
     public function fixed_price_addKindField(&$aField) {
@@ -111,7 +111,7 @@ class ML_Hood_Helper_Model_Table_Hood_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function fixed_quantity_valueField(&$aField) {
         $aField['value'] = isset($aField['value']) ? trim($aField['value']) : 0;
-        if (MLModul::gi()->getConfig('fixed.quantity.type') != 'stock' && (string)((int)$aField['value']) != $aField['value']) {
+        if (MLModule::gi()->getConfig('fixed.quantity.type') != 'stock' && (string)((int)$aField['value']) != $aField['value']) {
             $this->addError($aField, MLI18n::gi()->get('configform_quantity_value_error'));
         }
     }
@@ -155,7 +155,7 @@ class ML_Hood_Helper_Model_Table_Hood_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function chinese_quantity_valueField(&$aField) {
         $aField['value'] = isset($aField['value']) ? trim($aField['value']) : 0;
-        if (MLModul::gi()->getConfig('chinese.quantity.type') != 'stock' && (string)((int)$aField['value']) != $aField['value']) {
+        if (MLModule::gi()->getConfig('chinese.quantity.type') != 'stock' && (string)((int)$aField['value']) != $aField['value']) {
             $this->addError($aField, MLI18n::gi()->get('configform_quantity_value_error'));
         }
     }
@@ -233,10 +233,10 @@ class ML_Hood_Helper_Model_Table_Hood_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function primaryCategoryField(&$aField) {
         $aRequest = MLRequest::gi()->data();
-        if (MLModul::gi()->getMarketPlaceName().':'.MLModul::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
-            $aField['values'] = MLDatabase::factory(MLModul::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
+        if (MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
+            $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
         } else {
-            $aField['values'] = MLDatabase::factory( MLModul::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
+            $aField['values'] = MLDatabase::factory( MLModule::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
         }
     }
 

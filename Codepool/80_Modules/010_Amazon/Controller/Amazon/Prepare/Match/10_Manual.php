@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -75,23 +75,14 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Manual extends ML_Productlist_Co
         }
 
         if (is_array($aData)) {//have amazon data
-            // convert BOPIS stores field to json array
-            if (array_key_exists('BopisStores', $aRequest['amazonProperties']) && !empty($aRequest['amazonProperties']['BopisStores'])) {
-                if (is_string($aRequest['amazonProperties']['BopisStores'])) {
-                    $stores = explode(',', $aRequest['amazonProperties']['BopisStores']);
-                } else {
-                    $stores = $aRequest['amazonProperties']['BopisStores'];
-                }
-
-                $aRequest['amazonProperties']['BopisStores'] = json_encode($stores);
-            }
 
             $this->getPrepareProductHelper()->manual($oProduct,
                 array_merge($aRequest['amazonProperties'],
                     array(
                         'aidentid'    => $aData['ASIN'],
                         'lowestprice' => $aData['LowestPrice']
-                    )
+                    ),
+                    MLHelper::gi('PreparedTimestamp')->getData()
                 ))->getTableModel()->save();
         }
         MLSetting::gi()->add(
@@ -112,7 +103,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Manual extends ML_Productlist_Co
     public function isSingleMatching() {
         return count($this->getProductList()->getMasterIds()) == 1;
     }
-    
+
     public function getCurrentProduct(){
         $oTable = MLDatabase::factory('selection')->set('selectionname', 'match');
         $oSelectList = $oTable->getList();
@@ -127,10 +118,14 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Manual extends ML_Productlist_Co
         }
         $aList = $oTable->getList()->getList();
         $oProduct = MLProduct::factory()->set('id', current($aList)->get('pid'));
-        $aPreparedData = MLHelper::gi('Model_Service_Product')->addVariant($oProduct)->getData();
-        return current($aPreparedData);
+
+        /** @var ML_Amazon_Helper_Model_Service_Product $productHelper */
+        $productHelper = MLHelper::gi('Model_Service_Product');
+        return $productHelper
+            ->addVariant($oProduct)
+            ->getData();
     }
-    
+
     public function getMarketplacePrice($oProduct) {
         if ($oProduct->get('parentid') == 0) {
             if ($oProduct->isSingle()) {
@@ -150,5 +145,5 @@ class ML_Amazon_Controller_Amazon_Prepare_Match_Manual extends ML_Productlist_Co
         );
     }
 
-    
+
 }

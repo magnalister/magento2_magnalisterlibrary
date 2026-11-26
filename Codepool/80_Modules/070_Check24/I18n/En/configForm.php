@@ -51,8 +51,6 @@ MLI18n::gi()->{'check24_config_account__field__tabident__help'} = '{#i18n:ML_TEX
 MLI18n::gi()->{'check24_config_account__field__mpusername__label'} = 'Username';
 MLI18n::gi()->{'check24_config_account__field__mpusername__help'} = 'The access data for the CHECK24 interface can be found after logging on to CHECK24 under "Settings" -> "Order transmission" -> Configuration and there in the section "Your interface access data".';
 MLI18n::gi()->{'check24_config_account__field__mppassword__label'} = 'FTP Password';
-MLI18n::gi()->{'check24_config_account__field__port__label'} = 'FTP Port';
-MLI18n::gi()->{'check24_config_account__field__ftpserver__label'} = 'FTP Server';
 MLI18n::gi()->{'check24_config_account__field__csvurl__label'} = 'Path to your csv-table';
 MLI18n::gi()->{'check24_config_prepare__legend__upload'} = 'Prepare Items';
 MLI18n::gi()->{'check24_config_prepare__field__checkin.status__label'} = 'Status Filter';
@@ -80,6 +78,21 @@ To avoid overselling, you can activate \'Transfer shop inventory minus value fro
                         </ul>';
 MLI18n::gi()->{'check24_config_prepare__field__shippingtime__label'} = 'Shipping Time';
 MLI18n::gi()->{'check24_config_prepare__field__shippingcost__label'} = 'Shipping Cost';
+MLI18n::gi()->{'check24_config_prepare__field__marke__label'} = 'Brand';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_name__label'} = 'Manufacturer: Name';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_strasse_hausnummer__label'} = 'Manufacturer: Street Address';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_plz__label'} = 'Manufacturer: Zip Code';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_stadt__label'} = 'Manufacturer: City';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_land__label'} = 'Manufacturer: State';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_email__label'} = 'Manufacturer: E-Mail';
+MLI18n::gi()->{'check24_config_prepare__field__hersteller_telefonnummer__label'} = 'Manufacturer: Phone';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_name__label'} = 'Person responsible for EU: Name';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_strasse_hausnummer__label'} = 'Person responsible for EU: Street Address';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_plz__label'} = 'Person responsible for EU: Zip Code';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_stadt__label'} = 'Person responsible for EU: City';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_land__label'} = 'Person responsible for EU: State';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_email__label'} = 'Person responsible for EU: E-Mail';
+MLI18n::gi()->{'check24_config_prepare__field__verantwortliche_person_fuer_eu_telefonnummer__label'} = 'Person responsible for EU: Phone';
 MLI18n::gi()->add('check24_config_prepare', array(
     'legend' => array(
         'upload' => 'Artikelvorbereitung'
@@ -90,18 +103,19 @@ MLI18n::gi()->add('check24_config_prepare', array(
         ),
         'two_men_handling' => array(
             'label' => 'Lieferung bis zum Aufstellort',
-            'help' => 'Falls Sie kostenlos bis zum Aufstellort liefern, tragen Sie hier &quot;ja&quot; ein, sonst den Aufpreis. Wenn Sie dies nicht anbieten, lassen Sie das Feld leer.'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'installation_service' => array(
             'label' => 'Installation des Artikels',
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'removal_old_item' => array(
             'label' => 'Mitnahme des Altger&auml;ts',
-            'help' => 'Bei Speditionsware:<br />Mitnahme des Altger&auml;ts'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'removal_packaging' => array(
             'label' => 'Mitnahme der Verpackung',
-            'help' => 'Bei Speditionsware:<br />Mitnahme der Verpackung'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'available_service_product_ids' => array(
             'label' => 'Zubuchbare Services',
@@ -154,18 +168,7 @@ MLI18n::gi()->{'check24_config_price__field__exchangerate_update__alert'} = '{#i
 MLI18n::gi()->{'check24_config_sync__legend__sync'} = 'Inventory Synchronization';
 MLI18n::gi()->{'check24_config_sync__field__stocksync.tomarketplace__label'} = 'Stock Change Shop';
 MLI18n::gi()->{'check24_config_sync__field__stocksync.tomarketplace__hint'} = '';
-MLI18n::gi()->{'check24_config_sync__field__stocksync.tomarketplace__help'} = '<dl>
-            <dt>Automatic Synchronization via CronJob (recommended)</dt>
-                    <dd>Current CHECK24 stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours.
-</dd>
-                        
-                    </dl>
-                    <b>Note:</b> The settings in \'Configuration\' ,&rarr; ‘Article upload:preset’  &rarr; ‘Stock quantity’ will the taken into account.';
+MLI18n::gi()->{'check24_config_sync__field__stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
 MLI18n::gi()->{'check24_config_sync__field__stocksync.frommarketplace__label'} = 'Stock change CHECK24';
 MLI18n::gi()->{'check24_config_sync__field__stocksync.frommarketplace__hint'} = '';
 MLI18n::gi()->{'check24_config_sync__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on CHECK24, the Shop inventory will be reduced by 3.<br /><br />
@@ -190,7 +193,7 @@ Note: partial cancellation is not possible in this setting. The whole order will
 MLI18n::gi()->{'check24_config_orderimport__field__orderimport.shop__label'} = '{#i18n:form_config_orderimport_shop_lable#}';
 MLI18n::gi()->{'check24_config_orderimport__field__orderimport.shop__hint'} = '';
 MLI18n::gi()->{'check24_config_orderimport__field__orderimport.shop__help'} = '{#i18n:form_config_orderimport_shop_help#}';
-MLI18n::gi()->{'check24_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop*** Items';
+MLI18n::gi()->{'check24_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop Items';
 MLI18n::gi()->{'check24_config_orderimport__field__mwst.fallback__hint'} = 'The tax rate to apply to non-Shop items on order imports, in %.';
 MLI18n::gi()->{'check24_config_orderimport__field__mwst.fallback__help'} = 'If an item is not entered in the web-shop, magnalister uses the VAT from here since marketplaces give no details to VAT within the order import.<br />
 <br />

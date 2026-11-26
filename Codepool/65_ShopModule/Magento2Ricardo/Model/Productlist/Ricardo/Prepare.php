@@ -29,6 +29,7 @@ class ML_Magento2Ricardo_Model_ProductList_Ricardo_Prepare extends ML_Magento2_M
             ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
     }
     

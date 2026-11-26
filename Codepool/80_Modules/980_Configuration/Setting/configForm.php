@@ -22,7 +22,9 @@ MLSetting::gi()->add('configuration', array(
         'fields' => array(
             'pass' => array(
                 'name' => 'general.passphrase',
-                'type' => 'string',
+                // masked renderer: only the last characters are shown and the value is
+                // only submitted when it was actually edited
+                'type' => 'passphrase',
             ),
         ),
     ),
@@ -89,18 +91,22 @@ MLSetting::gi()->add('configuration', array(
             'manufacturer' => array(
                 'name' => 'general.manufacturer',
                 'type' => 'select',
+                'select2' => true,
             ),
             'mfnpartno' => array(
                 'name' => 'general.manufacturerpartnumber',
                 'type' => 'select',
+                'select2' => true,
             ),
             'EAN' => array(
                 'name' => 'general.ean',
                 'type' => 'select',
+                'select2' => true,
             ),
             'UPC' => array(
                 'name' => 'general.upc',
                 'type' => 'select',
+                'select2' => true,
             ),
         ),
     ),

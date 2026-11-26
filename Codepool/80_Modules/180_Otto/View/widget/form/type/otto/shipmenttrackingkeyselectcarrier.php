@@ -90,7 +90,7 @@ if(isset($aField['i18n']['firstoption']) && is_array($aField['i18n']['firstoptio
     }
 ?>
 
-<script type="text/javascript">//<![CDATA[
+<script type="text/javascript">/*<![CDATA[*/
     (function (jqml) {
         jqml(document).ready(function () {
         jqml( "#otto_config_order_field_shipmenttrackingkeyselectcarrier" ).change( returnTrackingKeyAutoAlert );
@@ -117,4 +117,4 @@ if(isset($aField['i18n']['firstoption']) && is_array($aField['i18n']['firstoptio
             }
         });
 })(jqml);
-//]]></script>
+/*]]>*/</script>

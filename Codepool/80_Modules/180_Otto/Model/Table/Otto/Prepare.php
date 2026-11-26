@@ -28,7 +28,6 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'PreparedTS' => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'StartTime' => array(
@@ -62,20 +61,29 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
         'Images' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
+        'MainImage' => array(
+            'Type' => 'varchar(500)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
         'PrimaryCategory' => array(
             'Type' => 'varchar(50)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'PrimaryCategoryName' => array(
-            'Type' => 'varchar(128)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'varchar(128)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'Features' => array(
-            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'DeliveryType' => array(
-            'Type' => "enum('PARCEL','FORWARDER_PREFERREDLOCATION','FORWARDER_CURBSIDE')", 'Null' => self::IS_NULLABLE_NO, 'Default' => 'PARCEL', 'Extra' => '', 'Comment' => ''
+            'Type' => "enum('PARCEL','FORWARDER_PREFERREDLOCATION','FORWARDER_CURBSIDE')", 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'DeliveryTime' => array(
-            'Type' => 'tinyint(4)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment' => ''
+            'Type' => 'tinyint(4)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'ShippingProfile' => array(
+            'Type' => 'varchar(256)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+        ),
+        'ProcessingTime' => array(
+            'Type' => 'varchar(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 'DEFAULT', 'Extra' => '', 'Comment' => ''
         ),
         'noidentifierflag' => array(
             'Type' => 'varchar(10)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment' => ''
@@ -87,10 +95,10 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'tinyint(1)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'CategoryIndependentShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'VariationThemeBlacklist' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
@@ -160,7 +168,7 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
             FROM ".$this->sTableName." prepare
             INNER JOIN ".MLDatabase::factory('product')->getTableName()." product on product.id = prepare.products_id
             INNER JOIN ".$oCat->getTableName()." cat on cat.categoryid = ".$sField."
-            WHERE prepare.mpid = ".MLModul::gi()->getMarketPlaceId()."
+            WHERE prepare.mpid = ".MLModule::gi()->getMarketPlaceId()."
             GROUP BY ".$sField."
             ORDER BY count(".$sField.")/count(product.parentid)+count(distinct product.parentid)-1 desc
             LIMIT 10
@@ -168,10 +176,13 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
 
         foreach (MLDatabase::getDbInstance()->fetchArray($query, true) as $iCatId) {
             $oCat->init(true)->set('CategoryID', $iCatId);
-            $sCat = $oCat->get('CategoryName');
+            // getCategoryPath() already contains the category itself as first element
+            $sCat = '';
             foreach ($oCat->getCategoryPath() as $oParentCat) {
                 $sCat = $oParentCat->get('CategoryName').' &gt; '.$sCat;
             }
+            // strip trailing ' &gt; ' (PHP 5.6: substr('', 0, -6) returns false)
+            $sCat = $sCat === '' ? '' : substr($sCat, 0, -6);
 
             $aCats[$iCatId] = $sCat;
         }

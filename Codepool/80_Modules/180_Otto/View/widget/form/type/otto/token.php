@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2020 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -22,28 +22,52 @@ if (!class_exists('ML', false)) {
 /**
  * @var array $aField
  */
+
+/** @var ML_Otto_Model_Modul $module */
+$module = MLModule::gi();
+
+$isAuthed = false;
+$appUpgradeNeeded = false;
+try {
+    $isAuthed = $module->isAuthed();
+    $appUpgradeNeeded = $isAuthed && ($module->getCurrentAppVersion() !== $module->getLastestAppVersion());
+} catch (Exception $e) {
+    // Not authed yet, ignore
+}
 ?>
-<input class="mlbtn action text" type="button" value="<?php echo MLI18n::gi()->get('ML_BUTTON_TOKEN_NEW'); ?>" id="requestToken<?php echo $aField['id']?>"/>
-<script type="text/javascript">/*<![CDATA[*/
+
+<input class="mlbtn action text<?php
+    echo (($isAuthed && ($module->getCurrentAppVersion() === $module->getLastestAppVersion())) ? ' disabled': '');
+    ?>" type="button" value="<?php echo (($appUpgradeNeeded) ? MLI18n::gi()->get('ML_OTTO_BUTTON_TOKEN_APP_UPGRADE') : MLI18n::gi()->get('ML_OTTO_BUTTON_TOKEN_NEW')); ?>" id="requestToken<?php echo $aField['id'] ?>"/>
+<span>App-Version: <?php echo $module->getCurrentAppVersion(); ?></span>
+    <script type="text/javascript">/*<![CDATA[*/
     jqml(document).ready(function () {
-        jqml('#requestToken<?php echo $aField['id']?>').click(function () {
+        jqml('#requestToken<?php echo $aField['id']?>').click(function (e) {
+            if (jqml(this).hasClass('disabled')) {
+                e.preventDefault();
+                return;
+            }
             jqml.blockUI(blockUILoading);
             jqml.ajax({
                 'method': 'get',
-                'url': '<?php echo MLHttp::gi()->getCurrentUrl(array('what' => $aField['realname'], 'kind' => 'ajax')) ?>', 
+                'url': '<?php echo MLHttp::gi()->getCurrentUrl(array('method' => 'GetTokenCreationLink', 'what' => $aField['realname'], 'kind' => 'ajax')) ?>',
                 'success': function (data) {
                     jqml.unblockUI();
+                    let error = false;
                     try {
-                        var data = $.parseJSON(data);
+                        data = JSON.parse(data);
+                        console.log(data);
                     } catch (e) {
+                        console.log(e);
+                        error = true;
                     }
-                    if (data == 'error') {
+                    if (error || data.error + '' !== '') {
                         jqml('<div></div>')
-                            .attr('title', '<?php echo $this->__s('ML_ERROR_CREATE_TOKEN_LINK_HEADLINE',array('\'',"\n","\r")) ?>')
-                            .html('<?php echo  $this->__s('ML_ERROR_CREATE_TOKEN_LINK_TEXT',array('\'',"\n","\r"));  ?>')
+                            .attr('title', '<?php echo $this->__s('ML_ERROR_CREATE_TOKEN_LINK_HEADLINE', array('\'', "\n", "\r")) ?>')
+                            .html('<?php echo $this->__s('ML_ERROR_CREATE_TOKEN_LINK_TEXT', array('\'', "\n", "\r"));  ?>')
                             .jDialog();
                     } else {
-                        var hwin = window.open(data, "popup", "resizable=yes,scrollbars=yes");
+                        let hwin = window.open(data.iframeUrl, "popup", "resizable=yes,scrollbars=yes");
                         if (hwin.focus) {
                             hwin.focus();
                         }

@@ -1,17 +1,58 @@
 <?php
 abstract class ML_Productlist_Model_ProductListDependency_Abstract {
-    
+
     /**
      * value to filter
      * @var string $sFilterValue
      */
     protected $sFilterValue = null;
-    
+
     /**
      * Configuration for dependency, so behavior can controlled from extern
      * @var array $aConfig
      */
     protected $aConfig = array();
+
+    /**
+     * Cache of cross-prepared products (product was prepared in the other tab).
+     * Shared across all subclass instances via the abstract class.
+     * Keyed by magnalister_products.id, which is unique across masters and variants.
+     * The shop-level productsid is not: in Shopware 5 a master uses the article id and
+     * a variant the article detail id, so they come from different number ranges.
+     * @var array magnalister_products.id => true
+     */
+    protected static $aCrossPreparedProducts = array();
+
+    /**
+     * The current tab's PrepareType ('apply' or 'match'), set by filter registration.
+     * @var string|null
+     */
+    protected static $sCurrentPrepareType = null;
+
+    /**
+     * Mark a product as cross-prepared (prepared in the other tab).
+     * @param int $iProductId magnalister_products.id of the master or variant
+     */
+    protected static function markProductCrossPrepared($iProductId) {
+        self::$aCrossPreparedProducts[(int)$iProductId] = true;
+    }
+
+    /**
+     * Check if a product is cross-prepared.
+     * @param int $iProductId magnalister_products.id as returned by $oProduct->get('id')
+     * @return bool
+     */
+    public static function isProductCrossPrepared($iProductId) {
+        return isset(self::$aCrossPreparedProducts[(int)$iProductId]);
+    }
+
+    /**
+     * Get the current tab's PrepareType.
+     * @return string|null 'apply' or 'match'
+     */
+    public static function getCurrentPrepareType() {
+        return self::$sCurrentPrepareType;
+    }
     
     /**
      * sets the current value for filter products

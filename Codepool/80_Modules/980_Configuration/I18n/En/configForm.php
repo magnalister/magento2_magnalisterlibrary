@@ -96,7 +96,7 @@ Addresses of pictures or links which don\'t start with <strong>http://</strong>,
             'help'   => 'Determine whether an item in your web shop should be marked "<i>inactive</i>", or if the sale on the marketplace has ended (eBay) or become inactive. <br/>
 						<br/>
 						In order for this function to take effect, please activate the relevant module in your marketplace under<br/>
-						"<i>Synchronization of Inventory</i>" > "<i>Stock Sync to Marketplace</i>" ><br/>
+						"<i>Synchronization</i>" > "<i>Synchronization of Inventory</i>" > "<i>Stock Sync to Marketplace</i>" ><br/>
 						"<i>automatic synchronization with CronJob</i>".<br/>',
             'values' => array(
                 'true' => 'If the product status is inactive, the stock will be set to 0<br>',

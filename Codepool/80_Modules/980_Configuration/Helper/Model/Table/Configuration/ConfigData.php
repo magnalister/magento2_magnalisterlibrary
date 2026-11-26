@@ -28,6 +28,25 @@ class ML_Configuration_Helper_Model_Table_Configuration_ConfigData extends ML_Fo
         }
         return $this->blValidPassPhrase;
     }
+
+    protected $blSelect2AssetsAdded = false;
+
+    /**
+     * Registers the bundled select2 assets so the searchable matching dropdowns
+     * (manufacturer / mfnpartno / EAN / UPC) in the global configuration work.
+     * The core select renderer enables select2 on 'select2' => true fields, but
+     * does not load the assets itself - mirrors the productlist filter snippet.
+     */
+    protected function addSelect2Assets() {
+        if ($this->blSelect2AssetsAdded) {
+            return;
+        }
+        $this->blSelect2AssetsAdded = true;
+        MLSettingRegistry::gi()->addJs('select2/select2.min.js');
+        MLSettingRegistry::gi()->addJs('select2/i18n/'.strtolower(MLLanguage::gi()->getCurrentIsoCode()).'.js');
+        MLSetting::gi()->add('aCss', array('select2/select2.min.css'), true);
+        MLSetting::gi()->add('aCss', array('fix-select2.css?%s'), true);
+    }
  
     public function general_passphraseField(&$aField) {
         $sPassPhrase = $aField['value'];
@@ -50,6 +69,7 @@ class ML_Configuration_Helper_Model_Table_Configuration_ConfigData extends ML_Fo
     
     public function general_manufacturerField(&$aField) {
         if ($this->checkPassPhrase()) {
+            $this->addSelect2Assets();
             $aField['values'] = MLFormHelper::getShopInstance()->getManufacturer();
         } else {
             $aField = array();
@@ -58,6 +78,7 @@ class ML_Configuration_Helper_Model_Table_Configuration_ConfigData extends ML_Fo
 
     public function general_manufacturerpartnumberField(&$aField) {
         if ($this->checkPassPhrase()) {
+            $this->addSelect2Assets();
             $aField['values'] = MLFormHelper::getShopInstance()->getManufacturerPartNumber();
         } else {
             $aField = array();
@@ -66,6 +87,7 @@ class ML_Configuration_Helper_Model_Table_Configuration_ConfigData extends ML_Fo
 
     public function general_eanField(&$aField) {
         if ($this->checkPassPhrase()) {
+            $this->addSelect2Assets();
             $aField['values'] = MLFormHelper::getShopInstance()->getEan();
         } else {
             $aField = array();
@@ -74,6 +96,7 @@ class ML_Configuration_Helper_Model_Table_Configuration_ConfigData extends ML_Fo
 
     public function general_upcField(&$aField) {
         if ($this->checkPassPhrase()) {
+            $this->addSelect2Assets();
             $aField['values'] = MLFormHelper::getShopInstance()->getUpc();
         } else {
             $aField = array();

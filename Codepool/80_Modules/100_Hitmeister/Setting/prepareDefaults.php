@@ -21,7 +21,9 @@ MLSetting::gi()->hitmeister_prepareDefaultsFields = array(
     'handlingtime',
     'itemcountry',
     'shippinggroup',
+    'warehouse',
 );
 
 MLSetting::gi()->hitmeister_prepareDefaultsOptionalFields = array(
+    'warehouse',
 );

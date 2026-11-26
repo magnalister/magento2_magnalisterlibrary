@@ -24,17 +24,16 @@ MLI18n::gi()->add('formfields__stocksync.tomarketplace', array('help' => '
 <p>Der Lagerbestand wird automatisch von Ihrem Webshop zu Etsy synchronisiert. Das gilt auch f&uuml;r Produkte mit Lagerbest&auml;nden &lt; 1. Diese werden auf inaktiv gestellt und automatisch reaktiviert, sobald der Lagerbestand wieder &gt; 0 ist.</p>
 <p><strong>Wichtiger Hinweis:</strong> Bei Etsy fallen durch die Reaktivierung von Artikeln Geb&uuml;hren an.</p>
 <p>3. Automatische Synchronisierung <strong>ohne</strong> Null-Bestand</p>
-<p>Der Lagerbestand wird nur dann automatisch synchronisiert, wenn er &gt; 0 ist. Artikel werden auf Etsy <strong>nicht automatisch reaktiviert</strong> - auch wenn Sie im Webshop wieder auf Lager sind. Dadurch werden intransparente Geb&uuml;hren verhindert.</p>
+<p>Der Lagerbestand wird automatisch von Ihrem Webshop zu Etsy synchronisiert. Das gilt auch f&uuml;r Produkte mit Lagerbest&auml;nden &lt; 1. Diese werden auf inaktiv gestellt, aber <strong>nicht automatisch reaktiviert</strong> - auch wenn sie im Webshop wieder auf Lager sind. Dadurch werden intransparente Geb&uuml;hren verhindert.</p>
 <p><strong>Allgemeine Hinweise:</strong></p>
 <ul>
 <li>Artikelvarianten: Die automatische Lagerbestands-Synchronisation von Artikelvarianten (auch bei einem Bestand &lt; 1) ist bei Etsy geb&uuml;hrenfrei, solange mindestens noch eine Variante am Produkt &gt; 0 ist.<br /><br /></li>
 <li>Einzelne inaktive Produkte k&ouml;nnen Sie manuell reaktivieren, indem Sie den Lagerbestand im Webshop &gt; 0 setzen und den Produkt-Upload &uuml;ber die magnalister Schnittstelle erneut ansto&szlig;en.<br /><br /></li>
 <li>Die automatische Lagerbestands-Synchronisation findet alle 4 Stunden per CronJob statt. Der Zyklus beginnt t&auml;glich um 0:00 Uhr. Die Werte aus der Datenbank werden gepr&uuml;ft und &uuml;bernommen, auch wenn die &Auml;nderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br /><br /></li>
-<li>Zus&auml;tzlich k&ouml;nnen Sie den Lagerabgleich (ab Tarif Flat - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br /><br />{#setting:sSyncInventoryUrl#}<br /><br />Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.<br /><br /></li>
+<li>Zus&auml;tzlich k&ouml;nnen Sie den Lagerabgleich (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br /><br />{#setting:sSyncInventoryUrl#}<br /><br />Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.<br /><br /></li>
 <li>Einen manuellen Abgleich k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in der Kopfzeile oben rechts anklicken.<br /><br /></li>
 <li>Weitere Informationen zu den Etsy Geb&uuml;hren finden Sie im <a href="https://help.etsy.com/hc/en-us/articles/360000344908">Etsy Help Center</a><br /><br /></li>
-</ul>
-<p>&nbsp;</p>
+</ul>{#i18n:stocksync_tomarketplace_additional_context#}
 '));
 
 MLI18n::gi()->add('formfields_etsy', array(
@@ -83,6 +82,43 @@ MLI18n::gi()->add('formfields_etsy', array(
     ),
     'shippingprofilesend'              => array(
         'label' => 'Versandgruppe erstellen',
+    ),
+    'processingprofile' => array(
+        'label' => 'Standard-Bearbeitungsprofil',
+        'hint' => '',
+        'help'  => 'Ein Bearbeitungsprofil definiert, wie und wann Ihre Bestellung und deren Produkt vorbereitet und an den Kunden versandt werden. Bei Etsy umfasst dies Optionen wie:
+                    <ul>
+                    <li>"<strong>Versandfertig</strong>" - das Produkt ist bereits hergestellt und kann sofort versandt werden</li>
+                    <li>"<strong>Auf Bestellung gefertigt</strong>" - das Produkt wird nach dem Kauf hergestellt</li>
+                    </ul>
+                    <strong>Bearbeitungsprofile erstellen:</strong><br>
+                    Neue Bearbeitungsprofile müssen direkt bei Etsy erstellt werden:<br>
+                    → <a href="https://www.etsy.com/your/shops/me/tools/shipping-profiles" target="_blank">https://www.etsy.com/your/shops/me/tools/shipping-profiles</a><br>
+                    oder im Etsy-Portal unter <strong>Einstellungen → Versandeinstellungen</strong>.<br>
+                    Nach der Erstellung bei Etsy warten Sie einige Minuten und aktualisieren dann diese Seite, damit die Profile hier erscheinen.<br><br>
+                    Das Bearbeitungsprofil hilft Käufern, die erwartete Versandzeit für jedes Produkt zu verstehen.',
+    ),
+    'processingprofiletitle'             => array(
+        'label' => 'Verarbeitungsprofil',
+    ),
+    'processingprofilereadinessstate'             => array(
+        'label' => 'Bereitschaftsstatus',
+        'help'  => 'Bereitschaftsstatus festlegen, um Käufern zu zeigen, wann Produkte versandt werden: 
+                    <ul>
+                    <li><strong>Versandfertig</strong> - der Artikel ist bereits hergestellt und auf Lager. Er kann sofort nach dem Kauf verpackt und versandt werden.</li>
+                    <li><strong>Auf Bestellung gefertigt</strong> - Der Artikel ist nicht vorproduziert. Er wird nach der Bestellung des Käufers erstellt oder individuell angepasst, daher dauert der Versand länger.</li>
+                    </ul>',
+    ),
+    'processingprofileminprocessingtime' => array(
+        'label' => 'Minimale Bearbeitungstage',
+        'help'  => 'Die minimale Anzahl von Tagen für die Bearbeitung der Bestellung.',
+    ),
+    'processingprofilemaxprocessingtime' => array(
+        'label' => 'Maximale Bearbeitungstage',
+        'help'  => 'Die maximale Anzahl von Tagen für die Bearbeitung der Bestellung.',
+    ),
+    'processingprofilesend'              => array(
+        'label' => '',
     ),
     'whomade'                           => array(
         'values' => array(
@@ -203,6 +239,43 @@ MLI18n::gi()->add('formfields_etsy', array(
         'label' => 'Standard Versandgruppe',
         'hint' => '<button id="shippingprofileajax" class="mlbtn action add-matching" value="Secondary_color" style="display: inline-block; width: 45px;">+</button>',
     ),
+    'productionpartner' => array(
+        'label' => 'Produktionspartner',
+        'help'  => 'Etsy verlangt einen Produktionspartner, wenn bei <strong>Wer hat es gemacht?</strong> &quot;Eine andere Firma oder Person&quot; gewählt ist (z. B. Sie gestalten den Artikel, ein Partner stellt ihn her). Mehrere Partner sind möglich (Strg/Cmd + Klick).<br>
+                    <strong>Der Partner wird nur an Etsy übermittelt, wenn bei &quot;Wer hat es gemacht?&quot; &quot;Eine andere Firma oder Person&quot; gewählt ist.</strong> Bei Zubehör und Vintage-Artikeln wird er nicht übermittelt (das lässt Etsy nicht zu).<br>
+                    Produktionspartner müssen direkt bei Etsy angelegt werden: im Etsy-Verkäuferportal beim Bearbeiten eines Angebots unter <strong>Wie es hergestellt wird → Produktionspartner</strong>.<br>
+                    Nach der Erstellung bei Etsy einige Minuten warten und dann diese Seite aktualisieren, damit die Partner hier erscheinen.',
+    ),
+    'gpsr' => array(
+        'values' => array(
+            'none'   => 'Nicht übermitteln',
+            'seller' => 'Ich selbst (Verkäufer)',
+            'default' => 'Standard aus der Konfiguration',
+            'unknown' => 'Wirtschaftsakteur %s (aktuell nicht in der Liste von Etsy)',
+        ),
+    ),
+    'gpsrmanufacturer' => array(
+        'label' => 'GPSR: Hersteller',
+        'help'  => 'Angabe zur EU-Produktsicherheitsverordnung (GPSR): Wer ist der Hersteller des Artikels? Sie selbst oder ein bei Etsy hinterlegter Wirtschaftsakteur.<br>
+                    Ist bei <strong>Wer hat es gemacht?</strong> &quot;Eine andere Firma oder Person&quot; gewählt, lässt Etsy &quot;Ich selbst&quot; als Hersteller nicht zu. Der Hersteller wird dann nicht übermittelt; wählen Sie in diesem Fall einen Wirtschaftsakteur.<br>
+                    Im Vorbereiten-Formular übernimmt &quot;Standard aus der Konfiguration&quot; den Wert aus der Konfiguration. Das gilt auch für bereits vorbereitete Artikel.<br>
+                    Bei &quot;Nicht übermitteln&quot; sendet magnalister nichts, bei Etsy hinterlegte Angaben bleiben erhalten.<br>
+                    Wirtschaftsakteure müssen direkt bei Etsy angelegt werden. Nach der Erstellung bei Etsy einige Minuten warten und dann diese Seite aktualisieren, damit sie hier erscheinen.<br>
+                    Seriennummer und Sicherheitshinweise ordnen Sie beim Vorbereiten im Attributs-Matching zu (&quot;GPSR: Seriennummer&quot;, &quot;GPSR: Sicherheits- und Warnhinweise&quot;).',
+    ),
+    'gpsrresponsibleperson' => array(
+        'label' => 'GPSR: Verantwortliche Person in der EU',
+        'help'  => 'Angabe zur EU-Produktsicherheitsverordnung (GPSR): Wer ist die verantwortliche Person in der EU?<br>
+                    &quot;Ich selbst&quot; ist nur möglich, wenn Ihr Etsy-Shop seinen Sitz in der EU hat. Ein Wirtschaftsakteur muss eine Adresse in der EU haben. Passt die Auswahl nicht, lehnt Etsy das Angebot ab.<br>
+                    Im Vorbereiten-Formular übernimmt &quot;Standard aus der Konfiguration&quot; den Wert aus der Konfiguration. Das gilt auch für bereits vorbereitete Artikel.<br>
+                    Bei &quot;Nicht übermitteln&quot; sendet magnalister nichts, bei Etsy hinterlegte Angaben bleiben erhalten.<br>
+                    Wirtschaftsakteure müssen direkt bei Etsy angelegt werden. Nach der Erstellung bei Etsy einige Minuten warten und dann diese Seite aktualisieren, damit sie hier erscheinen.',
+    ),
+    'returnpolicy' => array(
+        'label' => 'Standard-Rückgaberichtlinie',
+        'help'  => 'Die Etsy-Rückgaberichtlinie, die bei jedem Upload an Etsy übermittelt wird. Rückgaberichtlinien müssen direkt bei Etsy angelegt werden — im Etsy-Verkäuferportal unter <strong>Shop-Manager → Einstellungen → Richtlinien</strong>.<br>
+                    Nach der Erstellung bei Etsy einige Minuten warten und dann diese Seite aktualisieren, damit die Richtlinien hier erscheinen.',
+    ),
     'prepare_title' => array(
         'label' => 'Titel',
         'optional' => array(
@@ -243,5 +316,13 @@ MLI18n::gi()->add('formfields_etsy', array(
     ),
     'orderstatus.shipping' => array(
         'label' => 'Shipping provider'
-    )
+    ),
+    'orderimport.usedummydata' => array(
+        'label' => 'Dummy-Adressen verwenden',
+        'valuehint' => 'Wenn Etsy keine Kundenadresse bereitstellt, eine Platzhalter-Adresse importieren.',
+        'help' => 'Etsy stellt neuen Händlern (nach Februar 2024) keine Käuferadressen über die API bereit. Wenn Sie dieses Häkchen aktivieren, verwenden wir Platzhalterdaten, damit die Bestellung in Ihren Shop importiert werden kann.<br /><br /><strong>ACHTUNG:</strong> Wenn Sie diese Funktion nutzen, setzen Sie den Status der importierten Etsy-Bestellungen so, dass keine automatische Verarbeitung erfolgt, bis Sie die Adresse manuell korrigiert haben.',
+        'alert' => 'Etsy stellt neuen Händlern (nach Februar 2024) keine Käuferadressen über die API bereit. Wenn Sie dieses Häkchen aktivieren, verwenden wir Platzhalterdaten, damit die Bestellung in Ihren Shop importiert werden kann.<br /><br /><strong>ACHTUNG:</strong> Wenn Sie diese Funktion nutzen, setzen Sie den Status der importierten Etsy-Bestellungen so, dass keine automatische Verarbeitung erfolgt, bis Sie die Adresse manuell korrigiert haben.',
+    ),
 ));
+
+MLI18n::gi()->{'etsy_prepare_empty_list_return_policies'} = 'Bitte erstellen Sie zunächst eine Rückgaberichtlinie in Ihrem Etsy-Konto';

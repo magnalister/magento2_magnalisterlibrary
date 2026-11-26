@@ -45,9 +45,9 @@ MLSetting::gi()->hitmeister_prepare_apply_form = array(
         'fields' => array(
             array(
                 'name' => 'variationgroups',
-                'type' => 'categoryselect',
+                'type' => 'hitmeister_categoryselect',
                 'subfields' => array(
-                    'variationgroups.value' => array('name' => 'variationgroups.value', 'type' => 'categoryselect', 'cattype' => 'marketplace'),
+                    'variationgroups.value' => array('name' => 'variationgroups.value', 'type' => 'hitmeister_categoryselect', 'cattype' => 'marketplace'),
                 ),
             ),
         ),
@@ -81,6 +81,10 @@ MLSetting::gi()->hitmeister_prepare_apply_form = array(
 				'type' => 'select',
 			),
 			array(
+				'name' => 'warehouse',
+				'type' => 'select',
+			),
+			array(
 				'name' => 'comment',
 				'type' => 'text',
 			),
@@ -93,9 +97,9 @@ MLSetting::gi()->hitmeister_prepare_variations = array(
 		'fields' => array(
 			array(
 				'name' => 'variationgroups',
-				'type' => 'categoryselect',
+				'type' => 'hitmeister_categoryselect',
 				'subfields' => array(
-					'variationgroups.value' => array('name' => 'variationgroups.value', 'type' => 'categoryselect', 'cattype' => 'marketplace'),
+					'variationgroups.value' => array('name' => 'variationgroups.value', 'type' => 'hitmeister_categoryselect', 'cattype' => 'marketplace'),
 				),
 			),
 		),

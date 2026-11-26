@@ -15,6 +15,15 @@
  * -----------------------------------------------------------------------------
  */
 (function($) {
+    function simpleHash(str) {
+        var hash = 2166136261;
+        for (var i = 0; i < str.length; i++) {
+            hash ^= str.charCodeAt(i);
+            hash *= 16777619;
+        }
+        return (hash >>> 0).toString(16); // >>> 0 macht es unsigned
+    }
+
     var helper = {
         displayJsError : function(){
             if(! $('#recursiveAjaxDialog').length){
@@ -27,10 +36,10 @@
         },
         jsonDecode : function(data){
             try {
-                return $.parseJSON(helper.base64decode(data));
+                return JSON.parse(helper.base64decode(data));
             } catch (oException) {
                 try{
-                    return $.parseJSON(data);
+                    return JSON.parse(data);
                 }catch(e){
                     helper.displayJsError();
                 }
@@ -121,31 +130,45 @@
         },
         ajax : function(url, type, data, ml){
             if (typeof url !== "undefined") {
+                // Eindeutige Request-ID erstellen basierend auf URL und Daten
+                var requestHash = simpleHash(url);
+
+                // Prüfen ob dieser Request bereits läuft
+                if (!window.mlActiveRequests) {
+                    window.mlActiveRequests = {};
+                }
+
+                if (window.mlActiveRequests[requestHash]) {
+                    //console.log("Duplicate AJAX request blocked:", url);
+                    return;
+                }
+
+                // Request als aktiv markieren
+                window.mlActiveRequests[requestHash] = Date.now();
+
                 $.extend(data, $('[data-mlNeededFormFields]').data('mlneededformfields'), {
                     "ml[ajax]" : "true", 
                     "ml[unique]" : ((new Date()).getTime())+':'+(Math.random()+'').replace(/^0\.0*/, '') // cache-fix
                 });
-                console.dir(data);
-                console.dir(ml);
+
                 $.ajax({
                     url : url.replace(/^https?:/, window.location.protocol),//protocol should match by current page protocol
                     type : type,
                     data : data,
                     ml : ml,
+                    complete: function() {
+                        // Request als abgeschlossen markieren
+                        delete window.mlActiveRequests[requestHash];
+                    },
                     error : function(jqXHR, textStatus, errorThrown ) {
                         console.log(textStatus+": "+errorThrown);
                         if (typeof ml.retryOnError !== 'undefined' && ml.retryOnError) {
                             console.log("retry...");
-                            $.ajax({
-                                url : url.replace(/^https?:/, window.location.protocol),//protocol should match by current page protocol
-                                type : type,
-                                data : data,
-                                ml : ml,
-                                error : function(jqXHR, textStatus, errorThrown ) {
-                                    console.log(textStatus+": "+errorThrown);
-                                    helper.displayJsError();
-                                }
-                            });
+                            // Retry mit neuer Request-ID
+                            setTimeout(function() {
+                                delete window.mlActiveRequests[requestHash];
+                                helper.ajax(url, type, data, ml);
+                            }, 1000);
                         }
                     }
                 });

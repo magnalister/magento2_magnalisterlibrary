@@ -27,9 +27,33 @@ class ML_Etsy_Controller_Etsy_ErrorLog extends ML_ErrorLog_Controller_Widget_Err
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
     
+    public function getFields() {
+        return array(
+            'SKU' => array(
+                'Label' => $this->__('ML_AMAZON_LABEL_ADDITIONAL_DATA'),
+                'Sorter' => 'products_model',
+                'Field' => 'SKU',
+            ),
+            'ErrorMessage' => array(
+                'Label' => $this->__('ML_GENERIC_ERROR_MESSAGES'),
+                'Sorter' => 'errormessage',
+                'Field' => 'errormessage',
+            ),
+            'ErrorRecommendation' => array(
+                'Label' => $this->__('ML_GENERIC_ERROR_RECOMMENDATION'),
+                'Field' => 'errorrecommendation',
+            ),
+            'DateAdded' => array(
+                'Label' => $this->__('ML_LABEL_CHANGELOG_DATE'),
+                'Sorter' => 'dateadded',
+                'Field' => 'dateadded',
+            ),
+        );
+    }
+
     public function render(){
         $this->getErrorLogWidget();
         return $this;

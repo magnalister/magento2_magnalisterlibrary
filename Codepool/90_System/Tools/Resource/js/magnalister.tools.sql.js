@@ -16,11 +16,24 @@
  */
 
 (function($) {
+   function encodeSqlBeforeSubmit(form) {
+       var textarea = jqml('#magnaSql', form);
+       var hiddenField = jqml('#magnaSqlEncoded', form);
+       if (textarea.val().trim() !== '') {
+           hiddenField.val(btoa(unescape(encodeURIComponent(textarea.val()))));
+           textarea.removeAttr('name');
+       }
+       return true;
+   }
+
    jqml(document).ready(function() {
+       jqml('#magnaSql').closest('form').on('submit', function() {
+           return encodeSqlBeforeSubmit(this);
+       });
        jqml('#magnaSql').keypress(function(event) {
             if (
                     (event.ctrlKey || event.metaKey)//Mac: CMD + Enter or Win: CTRL + Enter (only fx)
-                    && 
+                    &&
                     event.which === 13
             ) {
                 this.form.submit();
@@ -31,7 +44,7 @@
        jqml("#preparedQuerys li.active").each(function() {
            jqml(this).parent().scrollTop($(this).offset().top -jqml(this).parent().offset().top);
         });
-       jqml('#preparedQuerys li').bind('click dblclick', function(event) {
+       jqml('#preparedQuerys li').on('click dblclick', function(event) {
            jqml('#preparedQuerys li').removeClass('active');
            jqml(this).addClass('active');
            jqml('#magnaSql').text(decodeURIComponent($(this).attr('data-sql')).replace(/\+/g, ' '));

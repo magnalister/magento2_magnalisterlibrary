@@ -6,12 +6,13 @@ if (!class_exists('ML', false))
     throw new Exception();
 ?>
 <?php if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {
-    $offSet = $aStatistic['iCountPerPage']*$aStatistic['iCurrentPage']+1;
     $limit = ($aStatistic['iCountPerPage']*($aStatistic['iCurrentPage']+1)) < $aStatistic['iCountTotal'] ? $aStatistic['iCountPerPage']*($aStatistic['iCurrentPage']+1) : $aStatistic['iCountTotal']; ;
+    $offSet = ($limit === 0) ? $limit : $aStatistic['iCountPerPage']*$aStatistic['iCurrentPage']+1;
     $space = '<input type="submit" class="ml-pagButton space" value="..."/>';
     ?>
     <div>
         <span class="bold">
+            
            <?php echo MLI18n::gi()->get('ML_LABEL_PRODUCTS') . ':&nbsp; ' . $offSet . ' '.MLI18n::gi()->errorlog_pagination_to .' ' . $limit . ' '.MLI18n::gi()->errorlog_pagination_of.' '. $aStatistic['iCountTotal'] . '&nbsp;&nbsp;&nbsp;&nbsp;'; ?>
         </span>
         <span class="bold">

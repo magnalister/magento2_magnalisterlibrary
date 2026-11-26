@@ -21,12 +21,12 @@ MLSetting::gi()->ebay_prepareDefaultsFields = array(
     'shippinglocalprofile', 'shippinginternationalprofile', 'shippinglocaldiscount',
     'shippinginternationaldiscount', 'privatelisting',
     'bestofferenabled', 'listingtype', //listingtype needed for buyitnowprice - if listing type allow it
-    'dispatchtimemax','ebayplus', 'gallerytype', 'paymentsellerprofile', 'shippingsellerprofile', 'returnsellerprofile',
+    'dispatchtimemax', 'gallerytype', 'paymentsellerprofile', 'shippingsellerprofile', 'returnsellerprofile',
     'mwst'
 );
 
 MLSetting::gi()->ebay_prepareDefaultsOptionalFields = array(
     'subtitle', 'buyitnowprice', 'shippinginternational',
     'shippinglocalprofile', 'shippinginternationalprofile',
-    'dispatchtimemax','ebayplus', 'strikeprice'
+    'dispatchtimemax', 'strikeprice'
 );

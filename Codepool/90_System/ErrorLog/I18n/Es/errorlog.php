@@ -17,3 +17,9 @@
  */
 MLI18n::gi()->{'errorlog_pagination_to'} = 'hasta';
 MLI18n::gi()->{'errorlog_pagination_of'} = 'de';
+MLI18n::gi()->{'errorlog_filter_limit'} = '%s entradas por página';
+MLI18n::gi()->{'errorlog_column_errortype'} = 'Tipo';
+MLI18n::gi()->{'errorlog_errortype_fatal'} = 'Fatal';
+MLI18n::gi()->{'errorlog_errortype_error'} = 'Error';
+MLI18n::gi()->{'errorlog_errortype_warning'} = 'Advertencia';
+MLI18n::gi()->{'errorlog_errortype_notice'} = 'Aviso';

@@ -23,9 +23,6 @@
  if (!class_exists('ML', false))
      throw new Exception();
 ?>
-<div style="display:none;" id="js-ml-modal-uploadConfirmPurge" title="<?php echo MLI18n::gi()->get('ML_HINT_HEADLINE_CONFIRM_PURGE'); ?>">
-    <?php echo MLI18n::gi()->get('ML_TEXT_CONFIRM_PURGE'); ?>
-</div>
 <?php if (MLModule::gi()->getConfig('checkin.dontshowwarning') !== '1') { ?>
 <div id="js-ml-modal-uploadWarning"  style="display:none;" title="<?php echo MLI18n::gi()->get('Ebay_Productlist_Upload_ShippingFee_Notice_Title') ?>">
     <p><?php echo MLI18n::gi()->get('Ebay_Productlist_Upload_ShippingFee_Notice_Content') ?></p>
@@ -125,35 +122,8 @@
                     addItems(btn);
                 }
             }
-            jqml('.js-marketplace-upload').on("click forceClick", function (event) {
-                var btn = this;
-                var form = jqml(this.form);
-                if (form.find('[value="checkinPurge"]').length > 0 && event.type === 'click') {
-                    var eModal = jqml("#js-ml-modal-uploadConfirmPurge");
-                    eModal.dialog({
-                        modal: true,
-                        width: '600px',
-                        buttons: [
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_ABORT'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    return false;
-                                }
-                            },
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_OK'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    mlEbayUploadShowWarning(btn);
-                                    return false;
-                                }
-                            }
-                        ]
-                    });
-                }else{
-                    mlEbayUploadShowWarning(btn);
-                }
+            jqml('.js-marketplace-upload').on("click", function () {
+                mlEbayUploadShowWarning(this);
                 
                 return false;
             });

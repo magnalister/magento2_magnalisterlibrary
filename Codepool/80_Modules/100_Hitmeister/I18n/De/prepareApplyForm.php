@@ -50,8 +50,32 @@ MLI18n::gi()->add('hitmeister_prepare_apply_form', array(
             )
         ),
         'subtitle' => array(
-            'label' => 'Kurzbeschreibung / Keywords',
-            'hint' => 'Suchw&ouml;rter f&uuml;r Preissuchmaschinen (werden nicht angezeigt, nur in den Metadaten hinterlegt), Flie&szlig;text, bis zu 1024 Zeichen. <br><br> Sollte keine Kurzbeschreibung vorhanden sein, nutzen wir die Meta-Keywords.',
+            'label' => 'Kurzbeschreibung (Keywords)',
+            'hint' => ' <p>
+  Geben Sie bis zu <strong>10 Keywords</strong> ein max. 1000 Zeichen. 
+  Die Keywords dienen ausschließlich der internen Suche und Suchmaschinenoptimierung. 
+  Sie werden <strong>nicht auf der Produktseite angezeigt</strong>.
+</p>
+<ul>
+  <li>
+   Verwenden Sie <strong>nur Text und Zahlen</strong>
+  </li>
+  <li>
+    <strong>Keine Sonderzeichen, Emojis oder HTML-Tags</strong>
+  </li>
+  <li>
+    Trennen Sie jedes Keyword mit einem <strong>Komma</strong>
+  </li>
+  <li>
+   Die Begriffe sollten kurz, relevant und präzise sein
+  </li>
+</ul>
+{#i18n:prepare_product_keywords#}
+<p>
+  <strong>Beispiel:</strong><br>
+  Kaffeemaschine, Filterkaffee, Edelstahl, schwarz, Warmhaltefunktion, Glaskanne, 1000 Watt, Tropfstopp, Aroma
+</p>
+ ',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
@@ -87,8 +111,18 @@ MLI18n::gi()->add('hitmeister_prepare_apply_form', array(
             'label' => 'Verkäufer-Versandgruppe',
             'help' => 'Die Kaufland Verkäufer-Versandgruppen enthalten Angaben zum Versand.',
         ),
+        'warehouse' => array(
+            'label' => 'Warenlager',
+            'help' => 'W&auml;hlen Sie das Kaufland Warenlager aus, in das Ihre Artikel eingestellt werden sollen.',
+            'optional' => array(
+                'checkbox' => array(
+                    'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_CONFIGURATION#}',
+                ),
+            ),
+        ),
         'comment' => array(
             'label' => 'Hinweise zu Ihrem Artikel',
+            'hint' => 'max. 250 Zeichen',
         ),
     ),
 ),false);

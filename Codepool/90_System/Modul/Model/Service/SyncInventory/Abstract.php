@@ -11,13 +11,14 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
 
 abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Model_Service_Abstract {
 
+    protected $oProduct;
     protected $aRequestTimeouts = array(
         'iUpdateItemsTimeout'   => 5,
         'iUploadItemsTimeout'   => 30,
@@ -33,10 +34,13 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
 
     public function __construct() {
         $oModul = MLModule::gi();
-        if ($oModul->getConfig('currency') !== null && (boolean)$oModul->getConfig('exchangerate_update')) {
+        // PHP 8.5: the (boolean) cast is deprecated, (bool) is the same cast and works in all PHP versions
+        if ($oModul->getConfig('currency') !== null && (bool)$oModul->getConfig('exchangerate_update')) {
             MLCurrency::gi()->updateCurrencyRate($oModul->getConfig('currency'));
         }
-        MLDatabase::getDbInstance()->logQueryTimes(false);
+        if (MLSetting::gi()->blDev !== true) {
+            MLDatabase::getDbInstance()->logQueryTimes(false);
+        }
         MagnaConnector::gi()->setTimeOutInSeconds(600);
         @set_time_limit(60 * 10); // 10 minutes per module
         parent::__construct();
@@ -132,9 +136,7 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                     $blPriceChanged = $this->compareVolumePrices($fPriceValue, $aItem, $sPriceType);
                 } else {
                     $fPriceValue = number_format($fPriceValue, $this->iPriceNumberOfDecimalPlace, '.', '');
-                    if (isset($aItem[$sPriceType]) && ($aItem[$sPriceType] != $fPriceValue)) {
-                        $blPriceChanged = true;
-                    }
+                    $blPriceChanged = $this->compareProductPrice($fPriceValue, $aItem, $sPriceType, $blPriceChanged);
                 }
                 if ($blPriceChanged) {
                     $aUpdateRequest[$sPriceType] = $fPriceValue;
@@ -182,26 +184,29 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                         self::LOG_LEVEL_LOW
                     );
                     $aResponse['DATA'] = empty($aResponse['DATA']) ? array() : $aResponse['DATA'];
+                    //use following ticket for testing
+                    //$aResponse['DATA']=json_decode(file_get_contents(MLFilesystem::gi()->findResource('resource/json/sample.json')['path']), true);
+
                     $aUpdateRequest = array();
                     foreach ($aResponse['DATA'] as $iItem => $aItem) {
                         if (!isset($aItem['Title'])) {
                             $aItem['Title'] = '';
                         }
                         try {
-                            $oProduct = MLProduct::factory()->getByMarketplaceSKU(trim($aItem['SKU']));
-                            if ($oProduct->exists()) {
+                            $this->oProduct = MLProduct::factory()->getByMarketplaceSKU(trim($aItem['SKU']));
+                            if ($this->oProduct->exists()) {
                                 $this->log(
                                     'SKU: '.$aItem['SKU'].' ('.$this->getProductTitle($aItem).') found ('.
-                                    'MP-SKU: '.$oProduct->get('MarketplaceIdentSku').'; '.
-                                    'MP-ID: '.$oProduct->get('MarketplaceIdentId').'; '.
-                                    'Shop-SKU: '.$oProduct->get('ProductsSku').'; '.
-                                    'Shop-ID: '.$oProduct->get('ProductsId').'; '.
+                                    'MP-SKU: '.$this->oProduct->get('MarketplaceIdentSku').'; '.
+                                    'MP-ID: '.$this->oProduct->get('MarketplaceIdentId').'; '.
+                                    'Shop-SKU: '.$this->oProduct->get('ProductsSku').'; '.
+                                    'Shop-ID: '.$this->oProduct->get('ProductsId').'; '.
                                     'Marketplace: '.MLModule::gi()->getMarketPlaceName().' [ID:'.MLModule::gi()->getMarketPlaceId().']'.
                                     ')',
                                     $iItem % 10 === 0 ? self::LOG_LEVEL_NONE : self::LOG_LEVEL_MEDIUM //log every 10th item to have continues output
                                 );
                                 @set_time_limit(180);
-                                $aCurrentUpdateRequest = $this->getItemRequestData($oProduct, $aItem);
+                                $aCurrentUpdateRequest = $this->getItemRequestData($this->oProduct, $aItem);
                                 if (!empty($aCurrentUpdateRequest)) {
                                     $aUpdateRequest[$iItem] = $aCurrentUpdateRequest;
                                 }
@@ -383,6 +388,19 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                     $blPriceChanged = true;
                 }
             }
+        }
+        return $blPriceChanged;
+    }
+
+    /**
+     * @param mixed $fPriceValue
+     * @param $aItem
+     * @param int|string $sPriceType
+     * @param bool $blPriceChanged
+     */
+    public function compareProductPrice($fPriceValue, $aItem, $sPriceType, $blPriceChanged) {
+        if (isset($aItem[$sPriceType]) && ($aItem[$sPriceType] != $fPriceValue)) {
+            $blPriceChanged = true;
         }
         return $blPriceChanged;
     }

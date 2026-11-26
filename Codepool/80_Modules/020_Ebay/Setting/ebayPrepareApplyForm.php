@@ -125,10 +125,10 @@ MLSetting::gi()->ebay_prepare_apply_form = array(
                 'name' => 'privateListing',
             ),
             array(
-                'name' => 'bestOfferEnabled',
+                'name' => 'autoPay',
             ),
             array(
-                'name' => 'eBayPlus',
+                'name' => 'bestOfferEnabled',
             ),
             array(
                 'name' => 'startTime',

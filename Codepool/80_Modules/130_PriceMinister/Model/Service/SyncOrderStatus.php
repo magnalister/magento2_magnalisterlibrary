@@ -54,7 +54,8 @@ class ML_PriceMinister_Model_Service_SyncOrderStatus extends ML_Modul_Model_Serv
                                 break;
                             }
                             case $sShippedState: {
-                                $sCarrier = $oModule->getConfig('orderstatus.carrier');
+//                                $sCarrier = $oModule->getConfig('orderstatus.carrier');
+                                $sCarrier = $this->getCarrier($oOrder);
                                 ($sCarrier !== null) ? $sCarrier : $sCarrier = 'PostNord';
 
                                 $aShippedRequest[$sOrderId] = array(
@@ -121,6 +122,14 @@ class ML_PriceMinister_Model_Service_SyncOrderStatus extends ML_Modul_Model_Serv
             $this->saveOrderData($aModels[$sMarketplaceOrderId]);
             unset($aModels[$sMarketplaceOrderId]);
         }
+    }
+
+    /**
+     * @return array|mixed|string|null
+     */
+    public function getOrderstatusCarrier() {
+        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
+        return $sConfigCarrier;
     }
     
 }

@@ -17,5 +17,5 @@
  */
 
 MLI18n::gi()->sModuleNameGuide = 'Hilfe';
-MLI18n::gi()->sGuideContentsLink = 'http://wiki.magnalister.com/wiki/Hauptseite';
-MLI18n::gi()->sGuideContentsRootLink = 'http://wiki.magnalister.com/';
+MLI18n::gi()->sGuideContentsLink = 'https://wiki.magnalister.com/wiki/Hauptseite';
+MLI18n::gi()->sGuideContentsRootLink = 'https://wiki.magnalister.com/';

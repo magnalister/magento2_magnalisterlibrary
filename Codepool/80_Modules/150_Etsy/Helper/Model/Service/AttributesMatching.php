@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -36,17 +36,31 @@ class ML_Etsy_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Mo
             $propertyId = $attributeData['AttributeId'];
         }
         $values = array();
-        if (strpos($attributeValue, '-') !== false && isset($attributeData['Kind']) && $attributeData['Kind'] === 'Matching') {
-            $array = explode('-', $attributeValue);
-            $propertyId = $array[0];
-            $valueIds = $array[1];
-            if (count($array) > 2) {
-                $values = $array[2];
+        $blAttributeIsNameValue = false;
+        if (    strpos($attributeValue, '-') !== false
+             && isset($attributeData['Kind'])
+             && $attributeData['Kind'] === 'Matching'
+           ) {
+            $aAttrNameValue = explode('-', $attributeValue);
+            if (    is_numeric($aAttrNameValue[0])
+                 && is_numeric($aAttrNameValue[1])) {
+                $blAttributeIsNameValue = true;
+            }
+        }
+        if ($blAttributeIsNameValue) {
+            $propertyId = $aAttrNameValue[0];
+            $valueIds = $aAttrNameValue[1];
+            if (count($aAttrNameValue) > 2) {
+                $values = $aAttrNameValue[2];
                 $values = array($values);
             }
             $valueIds = array($valueIds);
         } else {
-            $valueIds = array($attributeValue);
+            if (isset($attributeData['UseShopValues']) && $attributeData['UseShopValues']) {
+                $valueIds = array();
+            } else {
+                $valueIds = array($attributeValue);
+            }
             $values = array($attributeValue);
         }
         $shopVariantAttribute = array();
@@ -75,9 +89,43 @@ class ML_Etsy_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Mo
         }
         //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array($attributeName, $attributeGroups, $sShopAttributeGroupCode));
 
+        if (!empty($attributeData['CustomAttributeNameCode'])) {
+            $attributeName = $attributeData['AttributeName'];
+        }
+
         $aEtsyAttribute = $this->checkEtsyCustomAttribute($aEtsyAttribute, $attributeValue, $attributeName, $marketplaceAttributeCode);
-        $attributesToUpload[] = $aEtsyAttribute;
+        $attributesToUpload[$aEtsyAttribute['property_name']] = $aEtsyAttribute;
         return $attributesToUpload;
+    }
+
+    /**
+     * An Etsy attribute uploads property id, value ids, name and values: the preview shows
+     * only the values. A value Etsy gets as id alone is shown as the form's own key
+     * ("<property id>-<value id>"), which the form turns into the value's label.
+     *
+     * @param mixed $converted
+     * @return string
+     */
+    protected function previewDisplayValue($converted) {
+        $parts = array();
+        foreach ((array)$converted as $entry) {
+            if (is_array($entry) && (isset($entry['values']) || isset($entry['value_ids']))) {
+                if (!empty($entry['values'])) {
+                    $entry = $entry['values'];
+                } else {
+                    $keys = array();
+                    foreach (isset($entry['value_ids']) ? (array)$entry['value_ids'] : array() as $valueId) {
+                        $keys[] = isset($entry['property_id']) ? $entry['property_id'].'-'.$valueId : $valueId;
+                    }
+                    $entry = $keys;
+                }
+            }
+            $part = $this->joinPreviewValue($entry);
+            if (trim($part) !== '') {
+                $parts[] = $part;
+            }
+        }
+        return implode(', ', $parts);
     }
 
     protected function checkEtsyCustomAttribute($attributeData, $attributeValue, $attributeName, $marketplaceAttributeCode) {
@@ -88,7 +136,7 @@ class ML_Etsy_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Mo
                 'property_name' => $attributeName,
                 'values'        => array($attributeValue)
             );
-        } else if ($attributeData['property_id'] === 'Custom2') {
+        } else if ($marketplaceAttributeCode === 'Custom2') {
             $attributeData = array(
                 'property_id'   => 514,
                 'value_ids'     => array(),
@@ -99,13 +147,4 @@ class ML_Etsy_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Mo
         return $attributeData;
     }
 
-    protected function marketplaceSpecific($Marketplace) {
-        $attribute = null;
-        if (strpos($Marketplace['Key'], '-') !== false) {
-            $wordsInInfo = explode('-', $Marketplace['Info']);
-            array_pop($wordsInInfo);
-            $attribute = $Marketplace['Key'].'-'.trim(implode(' - ', $wordsInInfo));
-        }
-        return $attribute;
-    }
 }

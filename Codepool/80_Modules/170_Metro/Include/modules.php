@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2019 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -20,6 +20,10 @@ MLSetting::gi()->add('aModules', array(
     'metro' => array(
         'title' => '{#i18n:sModuleNameMetro#}',
         'logo' => 'metro',
+        'logoResolver' => function ($mpID, $sDefault) {
+            $sDestination = getDBConfigValue('shippingdestination', $mpID, '');
+            return ($sDestination === 'ES_MAIN') ? 'makro_es' : $sDefault;
+        },
         'displayAlways' => false,
         'requiredConfigKeys' => array(
             'clientkey',
@@ -28,11 +32,15 @@ MLSetting::gi()->add('aModules', array(
             'mwst.fallback',
             'price.addkind',
             'price.group',
-            'orderimport.shop',
+            'freightforwarding',
+            //'orderimport.shop', is not available for each shop-system
             'stocksync.tomarketplace',
-            'orderstatus.canceled',
             'shippingorigin',
             'shippingdestination',
+        ),
+        'configKeysNeedsShopValidation' => array(
+            'orderimport.paymentmethod',
+            'orderimport.shippingmethod',
         ),
         'authKeys' => array(
             'clientkey' => 'ClientId',

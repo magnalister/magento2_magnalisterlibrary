@@ -55,6 +55,17 @@ class MLService {
     }
 
     /**
+     * Returns the instance of the CacheAPICalls service model.
+     * @return ML_Modul_Model_Service_CacheAPICalls_Abstract|object
+     */
+    public static function getCacheAPICallsInstance() {
+        return ML::gi()->instance('model_service_cacheapicalls', array(
+            'Modul_Model_Service_Abstract',
+            'Modul_Model_Service_CacheAPICalls_Abstract',
+        ));
+    }
+
+    /**
      * Returns the instance of the SyncProductIdentifiersInstance service model.
      * @return ML_Modul_Model_Service_SyncOrderStatus_Abstract|object
      */

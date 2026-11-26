@@ -65,7 +65,7 @@ class Kint {
     private static $dump_array = false;
     private static $names = array();
 
-    public static function settings(array $settings = null) {
+    public static function settings( $settings = null) {
         static $keys = array('aliases', 'app_root_dirs', 'cli_detection', 'display_called_from', 'enabled_mode', 'expanded', 'file_link_format', 'max_depth', 'mode_default', 'mode_default_cli', 'renderers', 'return', 'plugins',);
         $out = array();
         foreach ($keys as $key) {
@@ -96,7 +96,7 @@ class Kint {
         } return self::dumpArray(array($trimmed_trace), array(Kint_Object::blank('Kint::trace()', 'debug_backtrace()')));
     }
 
-    public static function dumpArray(array $data, array $names = null) {
+    public static function dumpArray(array $data,  $names = null) {
         self::$names = $names;
         self::$dump_array = true;
         $out = self::dump($data);
@@ -480,8 +480,10 @@ class Kint_Object {
     }
 
     public static function sortByAccess(Kint_Object $a, Kint_Object $b) {
-        static $sorts = array(self::ACCESS_PUBLIC => 1, self::ACCESS_PROTECTED => 2, self::ACCESS_PRIVATE => 3, self::ACCESS_NONE => 4,);
-        return $sorts[$a->access] - $sorts[$b->access];
+        // PHP 8.5: null as an array key is deprecated. ACCESS_NONE is null, and PHP has always turned a null key
+        // into '', so '' and the (string) casts give the same result in all PHP versions.
+        static $sorts = array(self::ACCESS_PUBLIC => 1, self::ACCESS_PROTECTED => 2, self::ACCESS_PRIVATE => 3, '' => 4,);
+        return $sorts[(string)$a->access] - $sorts[(string)$b->access];
     }
 
     public static function sortByName(Kint_Object $a, Kint_Object $b) {
@@ -1546,7 +1548,7 @@ class Kint_Object_Stream extends Kint_Object_Resource {
 
     public $stream_meta = null;
 
-    public function __construct(array $meta = null) {
+    public function __construct( $meta = null) {
         parent::__construct();
         $this->stream_meta = $meta;
     }
@@ -2192,7 +2194,11 @@ class Kint_Parser_ClassStatics extends Kint_Parser_Plugin {
                     $prop->access_path = $prop->owner_class . '::' . $prop->name;
                 }
             } if (KINT_PHP53) {
-                $static->setAccessible(true);
+                // Since PHP 8.1, setAccessible() does nothing: all properties and methods are accessible via Reflection.
+                // So on PHP 8.1 and newer the call is skipped (it is deprecated since PHP 8.5), on older PHP versions it still runs.
+                if (PHP_VERSION_ID < 80100) {
+                    $static->setAccessible(true);
+                }
                 $val = $static->getValue();
             } else {
                 switch ($prop->access) {

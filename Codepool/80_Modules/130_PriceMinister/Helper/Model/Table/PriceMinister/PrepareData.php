@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,9 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * $Id$
- *
- * (c) 2010 - 2014 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -33,6 +31,10 @@ class ML_PriceMinister_Helper_Model_Table_PriceMinister_PrepareData extends ML_F
     public $totalPages;
     public $currentPage;
     public $currentChunk;
+    /**
+     * @var ML_Database_Model_List|null
+     */
+    public $oSelectList = null;
 
     public function getPrepareTableProductsIdField()
     {

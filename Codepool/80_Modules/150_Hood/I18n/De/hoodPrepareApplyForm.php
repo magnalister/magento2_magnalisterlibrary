@@ -35,10 +35,10 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         'details' => 'Artikeldetails',
         'pictures' => 'Einstellungen f&uuml;r Bilder',
         'auction' => 'Auktionseinstellungen',
-        'categories' => 'Hood.de-Kategorie',
-        'variationmatching' => array('Hood.de Attribut', 'Attribut- und Attributswert-Matching'),
-        'variationmatchingoptional' => array('Hood.de Optionale Attribute', 'Attribut- und Attributswert-Matching'),
-        'variationmatchingcustom' => array('Hood.de Maßgeschneidert Attribute', 'Attribut- und Attributswert-Matching'),
+        'categories' => 'Hood-Kategorie',
+        'variationmatching' => array('Hood Attribut', 'Attribut- und Attributswert-Matching'),
+        'variationmatchingoptional' => array('Hood Optionale Attribute', 'Attribut- und Attributswert-Matching'),
+        'variationmatchingcustom' => array('Benutzerdefinierte Attribute', 'Attribut- und Attributswert-Matching'),
         'shipping' => 'Versand',
     ),
     'field' => array(
@@ -85,7 +85,7 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         
         
         'images' => array(
-            'label' => 'Hood.de-Bild',
+            'label' => 'Hood-Bild',
             'hint' => 'Bilder',
             'optional' => array(
                 'checkbox' => array(
@@ -96,8 +96,8 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         'variationdimensionforpictures' => array(
             'label' => 'Bilderpaket Varianten-Ebene',
             'help' => '
-                Sollten Sie Variantenbilder an Ihren Artikel gepflegt haben, werden diese mit Aktivierung von "Bilderpaket" zu Hood.de übermittelt.<br>
-                Hierbei läßt Hood.de nur eine zu verwendende Varianten-Ebene zu (wählen Sie z. B. "Farbe", so zeigt Hood.de jeweils ein anderes Bild an, wenn der Käufer eine andere Farbe auswählt).<br>
+                Sollten Sie Variantenbilder an Ihren Artikel gepflegt haben, werden diese mit Aktivierung von "Bilderpaket" zu Hood übermittelt.<br>
+                Hierbei läßt Hood nur eine zu verwendende Varianten-Ebene zu (wählen Sie z. B. "Farbe", so zeigt Hood jeweils ein anderes Bild an, wenn der Käufer eine andere Farbe auswählt).<br>
                 Sie können in der Produkt-Vorbereitung jederzeit den hier hinterlegten Standard-Wert für die getroffene Auswahl individuell abändern.<br><br>
                 Nachträgliche Änderungen bedürfen einer Anpassung der Vorbereitung und eine erneute Übermittlung der betroffenen Produkte.
             ',
@@ -137,7 +137,12 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
             . '<dd>erstes Produktbild</dd>'
             . '<dt>#PICTURE2# etc.</dt>'
             . '<dd>zweites Produktbild, mit #PICTURE3#, #PICTURE4# usw. können weitere Bilder übermittelt werden, so viele wie im Shop vorhanden.</dd>'
-            . '</dl>',
+            . '</dl>'
+            . '<br/><b>Platzhalter-Modifikatoren:</b> An jeden Platzhalter kann nach einem Doppelpunkt ein Modifikator angeh&auml;ngt werden.<br/>'
+            . '<i>Datumsformatierung:</i><br/>'
+            . '<code>#PLATZHALTER:date:d.m.Y#</code> &rarr; 15.03.2024<br/>'
+            . '<code>#PLATZHALTER:date:m/d/Y#</code> &rarr; 03/15/2024<br/>'
+            . '<code>#PLATZHALTER:date:d/m/Y#</code> &rarr; 15/03/2024',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'Artikelbeschreibung immer aktuell aus Web-Shop verwenden',
@@ -164,11 +169,11 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         'paymentmethods' => array(
             'label' => 'Zahlungsarten',
             'hint' => 'Angebotene Zahlungsarten',
-            'help' => 'Voreinstellung f&uuml;r Zahlungsarten (Mehrfach-Auswahl mit Strg+Klick). Auswahl nach Vorgabe von Hood.de.',
+            'help' => 'Voreinstellung f&uuml;r Zahlungsarten (Mehrfach-Auswahl mit Strg+Klick). Auswahl nach Vorgabe von Hood.',
         ),
         'conditiontype' => array(
             'label' => 'Artikelzustand',
-            'hint' => 'Zustand des Artikels (wird in den meisten Kategorien bei Hood.de angezeigt)',
+            'hint' => 'Zustand des Artikels (wird in den meisten Kategorien bei Hood angezeigt)',
         ),
         'privatelisting' => array(
             'label' => 'Privat-Listing',
@@ -182,11 +187,11 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         ),
         'starttime' => array(
             'label' => 'Startzeit<br />(falls vorbelegt)',
-            'hint' => 'Im Normalfall ist ein Hood.de-Artikel sofort nach dem Hochladen aktiv. Aber wenn Sie dieses Feld füllen, erst ab Startzeit (<span style="color:#e31a1c">kostenpflichtig</span>).',
+            'hint' => 'Im Normalfall ist ein Hood-Artikel sofort nach dem Hochladen aktiv. Aber wenn Sie dieses Feld füllen, erst ab Startzeit (<span style="color:#e31a1c">kostenpflichtig</span>).',
         ),
          'noidentifierflag' => array(
             'label' => 'Sonderanfertigung',
-            'hint' => 'Diese Einstellung erlaubt es, Artikel ohne EAN, ISBN, MPN oder Marke zu listen. <span style="color:#e31a1c">Bitte nur in Ausnahmefällen verwenden. Ein generelles Setzen kann zur Sperrung des Hood.de Accounts führen.</span>.',
+            'hint' => 'Diese Einstellung erlaubt es, Artikel ohne EAN, ISBN, MPN oder Marke zu listen. <span style="color:#e31a1c">Bitte nur in Ausnahmefällen verwenden. Ein generelles Setzen kann zur Sperrung des Hood Accounts führen.</span>.',
         ),
         
          'age' => array(
@@ -206,11 +211,11 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
         ),
         'features' => array(
             'label' => 'Zusatzoptionen',
-            'hint' => '<span style="color:#e31a1c">Kostenpflichtig auf Hood.de</span>',
+            'hint' => '<span style="color:#e31a1c">Kostenpflichtig auf Hood</span>',
         ),
        
         'categories' => array(
-            'label' => 'Hood.de-Kategorie',
+            'label' => 'Hood-Kategorie',
             'hint' => '',
         ),
         'primarycategory' => array(
@@ -222,7 +227,7 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
             'hint' => 'W&auml;hlen',
         ),
         'storecategory' => array(
-            'label' => 'Hood.de Store Kategorie',
+            'label' => 'Hood Store Kategorie',
             'hint' => 'W&auml;hlen',
         ),
         'storecategory2' => array(
@@ -274,7 +279,7 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
             'label' => 'Zeit bis Versand',
             'optional' => array(
                 'checkbox' => array(
-                    'labelNegativ' => 'Zeit bis Versand immer aus Hood.de-Konfiguration nehmen',
+                    'labelNegativ' => 'Zeit bis Versand immer aus Hood-Konfiguration nehmen',
                 )
             )
         ),
@@ -288,19 +293,22 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
                 )
             )
         ),
+        'variationmatching' => array(
+            'label' => '',
+        ),
         'variationgroups' => array(
-            'label' => 'Hood.de Kategorie',
+            'label' => 'Hood Kategorie',
         ),
         'variationgroups.value' => array(
             'label' => '1. Marktplatz-Kategorie:',
         ),
         'webshopattribute' => array(
-            'label' => 'Web-Shop Attribut',
+            'label' => '',
         ),
         'attributematching' => array(
             'matching' => array(
                 'titlesrc' => 'Shop-Wert',
-                'titledst' => 'Hood.de-Wert',
+                'titledst' => 'Hood-Wert',
             ),
         ),
     )
@@ -308,16 +316,16 @@ MLI18n::gi()->add('hood_prepare_apply_form', array(
 
 MLI18n::gi()->add('hood_prepare_variations', array(
     'legend' => array(
-        'variations' => 'Kategorie von Hood.de ausw&auml;hlen',
-        'attributes' => 'Attributsnamen von Hood.de ausw&auml;hlen',
-        'variationmatching' => array('Hood.de Attribut', 'Attribut- und Attributswert-Matching'),
-        'variationmatchingoptional' => array('Hood.de Optionale Attribute', 'Attribut- und Attributswert-Matching'),
-        'variationmatchingcustom' => array('Hood.de Maßgeschneidert Attribute', 'Attribut- und Attributswert-Matching'),
+        'variations' => 'Kategorie von Hood ausw&auml;hlen',
+        'attributes' => 'Attributsnamen von Hood ausw&auml;hlen',
+        'variationmatching' => array('Hood Attribut', 'Attribut- und Attributswert-Matching'),
+        'variationmatchingoptional' => array('Hood Optionale Attribute', 'Attribut- und Attributswert-Matching'),
+        'variationmatchingcustom' => array('Hood Benutzerdefinierte Attribute', 'Attribut- und Attributswert-Matching'),
         'action' => '{#i18n:form_action_default_legend#}',
     ),
     'field' => array(
         'variationgroups' => array(
-            'label' => 'Hood.de Kategorie',
+            'label' => 'Hood Kategorie',
         ),
         'variationgroups.value' => array(
             'label' => '1. Marktplatz-Kategorie:',
@@ -338,7 +346,7 @@ MLI18n::gi()->add('hood_prepare_variations', array(
             'label' => 'Bezeichner',
         ),
         'webshopattribute' => array(
-            'label' => 'Web-Shop Attribut',
+            'label' => '',
         ),
         'saveaction' => array(
             'label' => 'SPEICHERN UND SCHLIESSEN',
@@ -350,8 +358,11 @@ MLI18n::gi()->add('hood_prepare_variations', array(
         'attributematching' => array(
             'matching' => array(
                 'titlesrc' => 'Shop-Wert',
-                'titledst' => 'Hood.de-Wert',
+                'titledst' => 'Hood-Wert',
             ),
+        ),
+        'variationmatching' => array(
+            'label' => '',
         ),
     ),
 ), false);
@@ -364,13 +375,13 @@ MLI18n::gi()->hood_prepareform_description = 'Bitte geben Sie eine Artikelbeschr
 MLI18n::gi()->hood_prepareform_category_attribute = ' (Kategorie Attribute) ist erforderlich und kann nicht leer sein.';
 MLI18n::gi()->hood_category_no_attributes= 'Es sind keine Attribute f&uuml;r diese Kategorie vorhanden.';
 MLI18n::gi()->hood_prepare_variations_title = 'Attributes Matching';
-MLI18n::gi()->hood_prepare_variations_groups = 'Hood.de Gruppen';
+MLI18n::gi()->hood_prepare_variations_groups = 'Hood Gruppen';
 MLI18n::gi()->hood_prepare_variations_groups_custom = 'Eigene Gruppen';
 MLI18n::gi()->hood_prepare_variations_groups_new = 'Eigene Gruppe anlegen';
 MLI18n::gi()->hood_prepare_match_variations_no_selection = '{#i18n:attributes_matching_matching_variations_no_category_selection#}';
 MLI18n::gi()->hood_prepare_match_variations_custom_ident_missing = 'Bitte w&auml;hlen Sie Bezeichner.';
 MLI18n::gi()->hood_prepare_match_variations_attribute_missing = 'Bitte w&auml;hlen Sie Attributsnamen.';
-MLI18n::gi()->hood_prepare_match_variations_not_all_matched = 'Bitte weisen Sie allen Hood.de Attributen ein Shop-Attribut zu.';
+MLI18n::gi()->hood_prepare_match_variations_not_all_matched = 'Bitte weisen Sie allen Hood Attributen ein Shop-Attribut zu.';
 MLI18n::gi()->hood_prepare_match_notice_not_all_auto_matched = 'Es konnten nicht alle ausgewählten Werte gematcht werden. Nicht-gematchte Werte werden weiterhin in den DropDown-Feldern angezeigt. Bereits gematchte Werte werden in der Produktvorbereitung berücksichtigt.';
 MLI18n::gi()->hood_prepare_match_variations_saved = '{#i18n:attributes_matching_prepare_variations_saved#}';
 MLI18n::gi()->hood_prepare_variations_saved = '{#i18n:attributes_matching_matching_variations_saved#}';
@@ -414,3 +425,13 @@ MLI18n::gi()->hood_varmatch_delete_custom_title = 'Varianten-Matching-Gruppe l&o
 MLI18n::gi()->hood_varmatch_delete_custom_content = 'Wollen Sie die eigene Gruppe wirklich l&ouml;schen?<br />Alle zugeh&ouml;rigen Variantenmatchings werden dann ebenfalls gel&ouml;scht.';
 
 MLI18n::gi()->hood_prepare_variations_multiselect_hint = 'Drücke CMD und wählen alle zur Übermittlung gewünschten Attribute';
+
+// Custom attribute labels used by the shared React variations component.
+// These keys are referenced by the Hood variations view but are otherwise only
+// defined in the eBay module, so they must be declared here for the Hood context.
+MLI18n::gi()->{'ebay_custom_attributes_title'} = 'Benutzerdefinierte Attribute';
+MLI18n::gi()->{'ebay_custom_attribute_matching'} = 'Benutzerdefinierte Attribut-Zuordnung';
+MLI18n::gi()->{'ebay_custom_attribute_name'} = 'Attributname';
+MLI18n::gi()->{'ebay_custom_attribute_value'} = 'Attributwert';
+MLI18n::gi()->{'ebay_add_custom_attribute'} = 'Benutzerdefiniertes Attribut hinzufügen';
+MLI18n::gi()->{'ebay_select_attribute_name_source'} = 'Shop-Attribut für den Namen auswählen';

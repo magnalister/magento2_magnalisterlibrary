@@ -60,5 +60,13 @@ class ML_MercadoLivre_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             'stocksync.tomarketplace' => array('api' => 'Callback.SyncInventory', 'value' => isset($sSync) ? $sSync : 'no'),
         );
     }
-    
+
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.shippingmethod' => 'config_orderimport',
+            'orderimport.paymentmethod' => 'config_orderimport',
+            'lang' => 'config_prepare'
+        );
+    }
+
 }

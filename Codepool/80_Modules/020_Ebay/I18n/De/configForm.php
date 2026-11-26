@@ -25,11 +25,18 @@ MLI18n::gi()->ebay_config_account_sync = 'Synchronisation';
 MLI18n::gi()->ebay_config_account_orderimport = 'Bestellimport';
 MLI18n::gi()->ebay_config_account_emailtemplate = '{#i18n:configform_emailtemplate_legend#}';
 MLI18n::gi()->ebay_config_account_producttemplate = 'Produkt Template';
+MLI18n::gi()->ebay_config_token_popup_header = 'magnalister für eBay autorisieren';
+MLI18n::gi()->ebay_config_token_popup_content = '
+<p>Sie sind dabei, einen eBay Token zur Autorisierung des magnalister Plugins zu beantragen / &auml;ndern.</p>
+<p>Sie werden nun an eBay weitergeleitet, um den Autorisierungsprozess abzuschlie&szlig;en.</p>
+<p><strong>Wichtiger Hinweis:</strong> Bitte loggen Sie sich zun&auml;chst aus allen eBay-Accounts aus, bevor Sie fortfahren.</p>
+<p>Andernfalls besteht die Gefahr, dass Ihr Token f&uuml;r den falschen eBay Account ausgestellt wird und Bestellungen nicht mehr importiert bzw. Preise nicht mehr synchronisiert werden k&ouml;nnen.</p>
+';
 
 MLI18n::gi()->ebay_configform_prepare_gallerytype_values = array(
     'None' => 'Kein Bild',
-    'Gallery' => 'Standard',
-    'Plus' => 'Plus',
+    'Gallery' => 'Galerie-Bilder (Standard)',
+    'Plus' => 'Galerie Plus',
 );
 MLI18n::gi()->ebay_configform_prepare_dispatchtimemax_values = array(
     '0' => 'am gleichen Tag',
@@ -76,7 +83,7 @@ MLI18n::gi()->ebay_configform_orderimport_payment_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -86,7 +93,7 @@ MLI18n::gi()->ebay_configform_orderimport_shipping_values = array(
         'textoption' => true
     ),
     'matching' => array(
-        'title' => 'Automatische Zuordnung',
+        'title' => 'Versandart von {#setting:currentMarketplaceName#} &uuml;bernehmen',
     ),
 );
 
@@ -159,9 +166,9 @@ table.ordersummary tbody td.qty {
 <p>Ihr Online-Shop-Team</p>';
 
 MLI18n::gi()->configform_strikeprice_kind_values = array(
-    'OldPrice' => 'alter Preis',
+    'OldPrice' => 'ursprüglicher Preis',
     //'OldeBayPrice' => 'alter eBay Preis',
-    'ManufacturersPrice' => 'UVP des Herstellers',
+    'ManufacturersPrice' => 'UVP',
 );
 
 MLI18n::gi()->add('ebay_config_account', array(
@@ -175,8 +182,8 @@ MLI18n::gi()->add('ebay_config_account', array(
             'help' => '{#i18n:ML_TEXT_TAB_IDENT#}'
         ),
         'username' => array(
-            'label' => 'eBay-Mitgliedsname',
-            'help' => 'Bitte hier den eBay-Usernamen eintragen',
+            'label' => 'eBay Benutzername',
+            'help' => 'Ihr eBay Benutzername wird im Rahmen des Autorisierungsprozesses nach dem Klick auf “Token beantragen / ändern” automatisch eingefügt und in diesem Feld angezeigt.',
             'hint' => '',
         ),
         'token' => array(
@@ -248,7 +255,7 @@ MLI18n::gi()->add('ebay_config_prepare', array(
 
         'conditionid' => array(
             'label' => 'Artikelzustand',
-            'help' => 'Voreinstellung f&uuml den Artikelzustand (f&uuml;r eBay-Kategorien wo dieser angegeben werden kann oder mu&szlig;). Nicht alle Werte sind f&uuml;r jede Kategorie zul&auml;ssig, ggf. mu&szlig; nach der Wahl der Kategorie in der Produktvorbereitung der Zustand noch mal korrigiert werden.',
+            'help' => 'Voreinstellung f&uuml;r den Artikelzustand (f&uuml;r eBay-Kategorien wo dieser angegeben werden kann oder mu&szlig;). Nicht alle Werte sind f&uuml;r jede Kategorie zul&auml;ssig, ggf. mu&szlig; nach der Wahl der Kategorie in der Produktvorbereitung der Zustand noch mal korrigiert werden.',
         ),
         'lang' => array(
             'label' => 'Sprache',
@@ -262,7 +269,7 @@ MLI18n::gi()->add('ebay_config_prepare', array(
         ),
         'topten' => array(
             'label' => 'Kategorie-Schnellauswahl',
-            'help' => 'Anzeigen der Kategorie-Schnellauswahl unter Produkte vorbereiten',
+            'help' => 'Aktiviert die Kategorie-Schnellauswahl unter "Produkte vorbereiten". Beim Vorbereiten eines Artikels erscheint im Kategorie-Dropdown eine zus&auml;tzliche Gruppe "Schnellauswahl-Kategorien" mit den am h&auml;ufigsten verwendeten Kategorien. Der gew&auml;hlte Wert bestimmt, wie viele dieser zuletzt verwendeten Kategorien dort maximal angezeigt werden. "Alle" zeigt s&auml;mtliche bisher verwendeten Kategorien ohne Begrenzung an.',
         ),
         'gallerytype' => array(
             'label' => 'Galerie-Bilder',
@@ -286,7 +293,7 @@ MLI18n::gi()->add('ebay_config_prepare', array(
                 <br>
 				<b>Weitere Infos</b><br>
                 <br>
-				Besuchen Sie für weitere Infos zu dem Thema die <a href="http://pages.ebay.de/help/sell/gallery-upgrade.html" target="_blank">eBay Hilfeseiten</a>.
+				Besuchen Sie für weitere Infos zu dem Thema die <a href="https://www.ebay.de/help/selling/listings/angeboten-bilder-hinzufgen?id=4148" target="_blank">eBay Hilfeseiten</a>.
             ',
             'hint' => 'Galerie-Einstellung<br />("Plus" in einigen Kategorien <span style="color:#e31a1c">kostenpflichtig</span>)',
             'alert' => array(
@@ -298,7 +305,7 @@ MLI18n::gi()->add('ebay_config_prepare', array(
                         Die hochgeladenen Fotos müssen mindestens 800 x 800 Pixel groß sein.<br>
                         <br>
                         Dadurch können im Hintergrund  <span style="color:#e31a1c;">zusätzliche Gebühren</span> von eBay erhoben werden!<br>
-                        <br>Weitere Infos dazu finden Sie auf den <a href="http://pages.ebay.de/help/sell/gallery-upgrade.html" target="_blank">eBay Hilfeseiten</a>.<br>
+                        <br>Weitere Infos dazu finden Sie auf den <a href="https://www.ebay.de/help/selling/listings/angeboten-bilder-hinzufgen?id=4148" target="_blank">eBay Hilfeseiten</a>.<br>
                         <br>
                         RedGecko GmbH übernimmt für die anfallenden Gebühren keine Haftung.<br>
                         <br>
@@ -448,6 +455,24 @@ Auswahl des Profils f&uuml;r Versandrabatte. Die Profile k&ouml;nnen Sie anlegen
             'help' => 'Funktion aktiviert: Produkte, die in mehreren Varianten (wie Gr&ouml;&szlig;e oder Farbe) im Shop vorhanden sind, werden auch so an eBay &uuml;bermittelt.<br /><br /> Die Einstellung "St&uuml;ckzahl" wird dann auf jede einzelne Variante angewendet.<br /><br /><b>Beispiel:</b> Sie haben einen Artikel 8 mal in blau, 5 mal in gr&uuml;n und 2 mal in schwarz, unter St&uuml;ckzahl "Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld", und den Wert 2 in dem Feld. Der Artikel wird dann 6 mal in blau und 3 mal in gr&uuml;n &uuml;bermittelt.<br /><br /><b>Hinweis:</b> Es kommt vor, da&szlig; etwas das Sie als Variante verwenden (z.B. Gr&ouml;&szlig;e oder Farbe) ebenfalls in der Attribut-Auswahl f&uuml;r die Kategorie erscheint. In dem Fall wird Ihre Variante verwendet, und nicht der Attributwert.',
             'valuehint' => 'Varianten &uuml;bermitteln'
         ),
+        'baseprice.variations.disable' => array(
+            'label' => 'Grundpreis in Variantennamen',
+            'help' => 'Standardm&auml;&szlig;ig wird bei Varianten-Artikeln mit unterschiedlichen Grundpreisen der Grundpreis automatisch an den Variantennamen angeh&auml;ngt (z.B. &quot;0,5 l (2,50 EUR / Liter)&quot;).<br /><br />'
+                . 'Dies ist notwendig, da eBay keine eigenen Felder f&uuml;r Grundpreise auf Variantenebene unterst&uuml;tzt.<br /><br />'
+                . '<b>Wichtiger Hinweis:</b> eBay erlaubt nach dem Einstellen keine &Auml;nderung der Variantennamen. Der Grundpreis im Variantennamen kann daher nach Preis&auml;nderungen nicht aktualisiert werden und wird veraltet angezeigt.<br /><br />'
+                . '<span style="color:#e31a1c"><b>Rechtlicher Hinweis:</b> Das Aktivieren dieser Option (Deaktivierung der Grundpreise in Variantennamen) kann in einigen L&auml;ndern rechtliche Konsequenzen haben. '
+                . 'In Deutschland schreibt die Preisangabenverordnung (PAngV) vor, dass bei Waren die nach Gewicht, Volumen, L&auml;nge oder Fl&auml;che angeboten werden, '
+                . 'der Grundpreis je Mengeneinheit f&uuml;r jede Variante angezeigt werden muss. '
+                . 'Das Fehlen der Grundpreisangabe kann zu Abmahnungen f&uuml;hren (z.B. durch den IDO Verband). '
+                . 'Bitte pr&uuml;fen Sie die gesetzlichen Anforderungen Ihres Landes.</span>',
+            'valuehint' => 'Grundpreis in Variantennamen deaktivieren',
+            'alert' => '<b>Rechtlicher Hinweis</b><br /><br />'
+                . 'Sie sind dabei, die Grundpreisangabe in Variantennamen zu deaktivieren.<br /><br />'
+                . 'In einigen L&auml;ndern (z.B. Deutschland) ist die Angabe des Grundpreises je Mengeneinheit gesetzlich vorgeschrieben (PAngV). '
+                . 'Da eBay keine eigenen Felder f&uuml;r Grundpreise auf Variantenebene bietet, ist der Variantenname der einzige Ort, an dem der Grundpreis je Variante angezeigt werden kann.<br /><br />'
+                . '<b>Das Fehlen der Grundpreisangabe kann zu Abmahnungen f&uuml;hren</b> (z.B. durch den IDO Verband, ca. 232 EUR pro Abmahnung).<br /><br />'
+                . 'M&ouml;chten Sie fortfahren?',
+        ),
         'useprefilledinfo' => array(
             'label' => 'Produktinfos',
             'help' => 'Funktion aktiviert: Falls es im eBay Katalog zu dem Produkt Detail-Informationen gibt, werden diese auf der Produktseite angezeigt. Dazu muß aber auch die EAN &uuml;bergeben werden.',
@@ -458,6 +483,16 @@ Auswahl des Profils f&uuml;r Versandrabatte. Die Profile k&ouml;nnen Sie anlegen
             'help' => 'Funktion aktiviert: Listings werden als \'privat\' gekennzeichnet, das hei&szlig;t, die K&auml;ufer- bzw. Bieterliste ist nicht &ouml;ffentlich einsehbar. <span style="color:#e31a1c">kostenpflichtig</span>.',
             'hint' => '{#i18n:ebay_prepare_apply_form__field__privatelisting__hint#}',
             'valuehint' => 'K&auml;ufer / Bieterliste nicht &ouml;ffentlich',
+        ),
+        'autopay' => array(
+            'label' => 'AutoPay',
+            'help' => 'Funktion aktiviert: Sofort-Kaufen-Artikel müssen sofort bezahlt werden.<br /><br />
+<strong>Hinweise:</strong><ul>
+<li>Diese Funktion ist nicht für alle Händler verfügbar. Prüfen Sie in Ihrem eBay Account, ob Sie hierfür freigeschaltet sind, ggf. beantragen Sie die Freischaltung bei eBay.</li><br />
+<li>Diese Funktion ist nicht in allen Kategorien anwendbar, insbesondere nicht in Immobilen-Kategorien. Wenn Sie in der Artikelvorbereitung keine Checkbox dafür sehen, ist sie nicht anwendbar.</li><br />
+<li>Bei Steigerungsauktionen greift die Funktion nur dann, wenn noch kein Gebot abgegeben wurde und ein Käufer zum Sofortkauf-Preis kauft.</li></ul>',
+            'hint' => '{#i18n:ebay_prepare_apply_form__field__autopay__hint#}',
+            'valuehint' => 'Sofort-Kaufen-Artikel müssen sofort bezahlt werden.',
         ),
         'restrictedtobusiness' => array(
             'label' => 'Nur Gesch&auml;ftskunden',
@@ -502,10 +537,16 @@ Die Quelldateien werden aus dem Bildordner {#setting:sSourceImagePath#} verarbei
         'productfield.tecdocktype' => array(
             'label' => 'TecDoc KType',
             'help' => '<strong>Nur f&uuml;r KFZ- und Motorradteile</strong><br /><br />
-                Falls Sie den <strong>TecDoc KType</strong> in der Shop-Datenbank mitf&uuml;hren und bei den eBay Listings mit &uuml;bertragen m&ouml;chten,
-                geben Sie hier die Datenbank-Spalte ein, wo sich die Nummer befindet.<br /><br />
+                Falls Sie den <strong>TecDoc KType</strong> im Shop mitführen und bei den eBay Listings mit &uuml;bertragen m&ouml;chten,
+                wählen Sie hier die Eigenschaft, in der die Nummer an den Artikeln hinterlegt ist.<br /><br />
                 Diese wird dann (soweit bei dem gegebenen Artikel hinterlegt) an eBay mit&uuml;bertragen und der Artikel kann anhand der dazugeh&ouml;rigen Kompatibilit&auml;tsliste leichter gefunden werden.<br /><br />
                 Sie k&ouml;nnen diese Einstellung auch f&uuml;r <strong>ePID-Nummern</strong> (f&uuml;r Zweir&auml;der) nutzen. Der magnalister sieht anhand der eBay-Kategorie, ob es sich um Auto- oder Zweiradteile handelt, und gibt die Nummer entsprechend an eBay weiter.',
+        ),
+        'productfield.tecdocktypeconstraints' => array(
+            'label' => 'TecDoc KType Einschränkungen',
+            'help' => '<strong>Nur f&uuml;r KFZ- und Motorradteile</strong><br /><br />
+                Falls Sie den <strong>TecDoc KType</strong> im Shop mitf&uuml;hren und zu eBay &uuml;bertragen, k&ouml;nnen Sie hier die Artikeleigenschaft wählen, wo sich Hinweise zu Einschr&auml;nkungen befinden, die entsprechend bei eBay angezeigt werden sollen.<br /><br />
+                Nutzen Sie dieses Feld nur dann, wenn Sie auch <strong>TecDoc KType</strong> (oder ePID Nummern f&uuml;r Zweir&auml;der) &uuml;bertragen.',
         ),
         'fixed.quantity' => array(
             'label' => 'St&uuml;ckzahl',
@@ -536,17 +577,6 @@ Die Quelldateien werden aus dem Bildordner {#setting:sSourceImagePath#} verarbei
         'fixed.duration' => array(
             'label' => 'Dauer des Listings',
             'help' => 'Voreinstellung f&uuml;r die Dauer der Festpreis-Listings. Die Einstellung kann bei der Vorbereitung der Artikel ge&auml;ndert werden.',
-        ),
-        'ebayplus' => array(
-            'label' => 'eBay Plus',
-            'valuehint' => 'Artikel mit eBay Plus einstellen',
-            'help' => '<a href="http://verkaeuferportal.ebay.de/ebay-plus" target="_blank">eBay Plus</a> kann &uuml;ber den eBay Account aktiviert werden, sofern Sie von eBay daf&uuml;r freigeschaltet wurden. Dieses Feature wird z.Zt. nur bei eBay Deutschland angeboten.<br /><br />
-                           Die Checkbox hier ist eine Voreinstellung f&uuml;r das Hochladen &uuml;ber magnalister. Sie ist anklickbar wenn eBay Plus in Ihrem Account aktiv ist. Sie hat keinen Einflu&szlig; auf die eBay Voreinstellung f&uuml;r alle Artikel (diese kann nur &uuml;ber den eBay Account aktiviert werden).<br /><br />
-                           Sollte die Checkbox nicht anklickbar sein, obwohl Sie die Funktion bei eBay aktiviert haben, speichern Sie bitte die Konfiguration einmal ab (dabei ruft magnalister die aktuellen Einstellungen von eBay ab).<br /><br />
-                           <b>Hinweise:</b><ul>
-                           <li>F&uuml;r eBay Plus Listings m&uuml;ssen weitere Bedingungen erf&uuml;t werden: 1 Monat R&uuml;cknahmefrist, M&ouml;glichkeit der PayPal Zahlung, eine <a href="http://verkaeuferportal.ebay.de/versand-bei-ebay-plus" target="_blank">f&uuml;r eBay Plus zugelassene Versandart</a>. Wir bekommen <b>keine R&uuml;ckmeldung</b> von eBay, ob diese Bedingungen zutreffen, Sie m&uuml;ssen selbst darauf achten.</li>
-                           <li>Bitte lassen Sie Bestell-&Auml;nderungen zu (unter Bestellsynchronisation), oder verwenden Sie die Funktion &quotNur bezahlt-markierte Bestellungen importieren&quot (unter Bestellimport). Die eBay Plus Kennzeichnung f&uuml;r Bestellungen wird uns nicht mit der ersten Bestell-Nachricht von eBay mitgeteilt, sondern erst dann, wenn der K&auml;ufer Zahlungs- und Versandart gew&auml;hlt hat.</li>
-                           <li>Es kommt vor, dass eBay Plus Bestellungen mit nicht zugelassenen Versandarten ankommen. In der Detailansicht der Bestellung wird in solchen F&auml;llen eine Warnung angezeigt.</li></ul>',
         ),
         'chinese.duration' => array(
             'label' => 'Dauer der Auktion',
@@ -600,7 +630,9 @@ MLI18n::gi()->add('ebay_config_price', array(
         ),
         'chinese.price' => array(
             'label' => 'Anpassung des Startpreises',
-            'help' => 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen. \'Fester Wert\' bedeutet, der hier eingetragene Wert wird direkt &uuml;bernommen (z.B. wenn Sie immer einen Startpreis von 1 Euro verwenden wollen).',
+            'help' => 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen.<br/><br/>
+<b>Fester Preis (aus rechtem Feld):</b> Der im rechten Feld eingetragene Wert wird unabh&auml;ngig vom Shop-Preis direkt als Startpreis f&uuml;r alle Artikel &uuml;bernommen (z.B. wenn Sie immer einen Startpreis von 1 Euro verwenden wollen). Voreingestellt ist 1.00. Das Feld &quot;Nachkommastelle&quot; wird in diesem Fall nicht verwendet.<br/><br/>
+<b>Hinweis:</b> eBay akzeptiert nur Startpreise ab 1.',
         ),
         'chinese.price.addkind' => array(
             'label' => '',
@@ -704,7 +736,7 @@ MLI18n::gi()->add('ebay_config_price', array(
         'strikeprice.kind' => array(
             'label' => '{#i18n:configform_price_field_priceoptions_kind_label#}',
             'hint' => '',
-            'help' => '<span style="color:#e31a1c;font-weight:bold">'.'{#i18n:configform_price_field_priceoptions_kind_label#}'.'</span><br /><br />Wenn der durchgestrichene Preis der UVP des Herstellers entspricht und Sie diese Information auf eBay anzeigen lassen möchten, wählen Sie diese Option.',
+            'help' => '<span style="color:#e31a1c;font-weight:bold;font-size:19px;line-height: 25px;">'.'{#i18n:configform_price_field_priceoptions_kind_label#}'.'</span><p>Wenn der durchgestrichene Preis der UVP des Herstellers entspricht und Sie diese Information auf eBay anzeigen lassen möchten, wählen Sie diese Option.</p>',
         ),
     ),
 ), false);
@@ -752,21 +784,26 @@ Lesen Sie weitere Hinweise zum dem Thema auf den eBay Hilfeseiten (Suchbegriff �
         ),
         'syncproperties' => array(
             'label' => 'EAN, MPN & Hersteller Synchronisation',
-            'help' => '<p>eBay verlangt in vielen Kategorien f&uuml;r Ihre Artikel die Produktkennzeichnung durch EAN*, MPN (Herstellerartikelnummer) und den Hersteller (Marke). Wenn diese Attribute nicht &uuml;bermittelt werden, hat das Auswirkungen auf Ihr eBay-Produkt-Ranking. Auch werden &Auml;nderungen wie Preis- und Lagersynchronisationen f&uuml;r bestehende Angebote seitens eBay zur&uuml;ckgewiesen.  
-<br /><br />Durch Aktivierung der EAN, MPN und Hersteller Synchronisation k&ouml;nnen Sie entsprechenden Werte per Knopfdruck zu eBay &uuml;bermitteln. Verwenden Sie daf&uuml;r den neuen Synchro-Button (erscheint wenn die EAN &amp; MPN Synchronisation gebucht ist) links vom Bestellimport-Button.  
-<br /><br />Dabei werden auch Artikel synchronisiert, die nicht &uuml;ber magnalister gelistet wurden und deren eBay-Bestandseinheit &uumlber die Artikelnummer sowohl auf eBay als auch im Web-Shop identisch ist und damit erkannt werden (vgl. “magnalister” > “eBay” > “Inventar”). Die allererste Synchronisation kann dabei bis zu 24 Stunden dauern.
+            'help' => '<p>eBay verlangt in vielen Kategorien f&uuml;r Ihre Artikel die Produktkennzeichnung durch EAN*, MPN (Herstellerartikelnummer) und den Hersteller (Marke). Wenn diese Attribute nicht &uuml;bermittelt werden, hat das Auswirkungen auf Ihr eBay-Produkt-Ranking. Auch werden &Auml;nderungen wie Preis- und Lagersynchronisationen f&uuml;r bestehende Angebote seitens eBay zur&uuml;ckgewiesen.
+<br /><br />Durch Aktivierung der EAN, MPN und Hersteller Synchronisation k&ouml;nnen Sie die entsprechenden Werte per Knopfdruck an eBay &uuml;bermitteln. Verwenden Sie daf&uuml;r den Synchro-Button links vom Bestellimport-Button (er erscheint, wenn die EAN &amp; MPN Synchronisation gebucht ist).
+<br /><br />Dabei werden auch Artikel synchronisiert, die nicht &uuml;ber magnalister gelistet wurden, sofern ihre Artikelnummer bei eBay und im Web-Shop identisch ist und sie damit erkannt werden (vgl. &quot;magnalister&quot; &gt; &quot;eBay&quot; &gt; &quot;Inventar&quot;). Die allererste Synchronisation kann dabei bis zu 24 Stunden dauern.
 </p><p>
-Bei <b>Varianten</b> wird, wenn an der Variante keine EAN hinterlegt ist, die EAN des Hauptartikels verwendet. Falls die EAN an einem Teil der Varianten hinterlegt ist, und die Hauptartikel-EAN nicht, wird eine der hinterlegten EANs genommen und f&uuml;r die restlichen Varianten des Artikels mit verwendet. Die Werte werden auch bei der &quot;normalen&quot; Preis- und Lagersynchronisation nachgetragen, sofern Sie das &quot;EAN &amp; MPN Synchronisation&quot; AddOn gebucht haben.<br />
+Ist ein Feld im Web-Shop leer, bleibt der bei eBay hinterlegte Wert erhalten. Eine g&uuml;ltige EAN aus dem Web-Shop ersetzt die EAN bei eBay.
 </p><p>
-*Sie k&ouml;nnen &uumlber das EAN-Feld auch ISBN oder UPC &uuml;bermitteln. Der magnalister-Server erkennt automatisch, welcher Bezeichner von eBay vorausgesetzt wird.
+Bei <b>Varianten</b> wird die EAN jeder Variante einzeln &uuml;bermittelt. Ist an einer Variante keine EAN hinterlegt, bleibt ihre EAN bei eBay erhalten. Hat sie auch bei eBay keine, wird der eBay-Platzhalter (&quot;Nicht zutreffend&quot;) gesetzt. Die EAN des Hauptartikels wird nicht auf die Varianten &uuml;bertragen.<br />
+Bei der &quot;normalen&quot; Preis- und Lagersynchronisation werden Varianten ohne EAN erg&auml;nzt: mit der EAN, die diese Variante bereits bei eBay hat, sonst mit der eBay-EAN einer anderen Variante desselben Angebots.<br />
+</p><p>
+magnalister pr&uuml;ft jede EAN aus dem Web-Shop vor der &Uuml;bermittlung auf L&auml;nge und Pr&uuml;fziffer (EAN-8, UPC, EAN-13, GTIN-14, ISBN-10 und ISBN-13). Ung&uuml;ltige Werte, z. B. interne Herstellercodes, werden nicht an eBay gesendet. Die Kennzeichnung bei eBay bleibt dann erhalten, und im Fehlerlog erscheint ein Hinweis mit SKU und abgelehntem Wert.<br />
+</p><p>
+*Sie k&ouml;nnen &uuml;ber das EAN-Feld auch ISBN oder UPC &uuml;bermitteln. Der magnalister-Server erkennt automatisch, welcher Bezeichner von eBay vorausgesetzt wird.
   </p><p>
   {#i18n:sAddAewShopAttributeInstruction#}
  </p><p>
 <strong>Weitere wichtige Hinweise: </strong><br /><br />
 
-eBay erlaubt das &uuml;bermitteln von Platzhaltern f&uuml;r EAN und MPN (“Nicht zutreffend”) anstelle der echten Werte. Diese Produkte werden jedoch schlechter auf eBay gerankt und daher weniger gut gefunden!  
+eBay erlaubt das &Uuml;bermitteln von Platzhaltern f&uuml;r EAN und MPN (&quot;Nicht zutreffend&quot;) anstelle der echten Werte. Diese Produkte werden jedoch bei eBay schlechter gerankt und daher weniger gut gefunden!
 <br /><br />
-magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen keine EAN oder MPN gefunden werden, um zumindest die &Auml;nderung von bestehenden Angeboten zu erm&ouml;glichen.
+magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen weder im Web-Shop noch bei eBay eine EAN oder MPN gefunden wird, um zumindest die &Auml;nderung von bestehenden Angeboten zu erm&ouml;glichen. Vorhandene Werte bei eBay werden nicht durch Platzhalter ersetzt.
 
 </p>',
             'valuehint' => 'EAN & MPN Synchronisation aktiv',
@@ -775,22 +812,109 @@ magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen keine EAN o
             'label' => 'Lagerver&auml;nderung Shop',
             'hint' => '',
             'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+<section>
+  <h2>Automatische Synchronisierung per CronJob (empfohlen)</h2>
+
+  <p>
+    Die Funktion „<strong>Automatische Synchronisierung</strong>” gleicht jeweils 4 Stunden nach der letzten abgeschlossenen Synchronisierung
+    den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an den Shop-Lagerbestand an
+    (je nach Konfiguration ggf. mit Abzug).
+  </p>
+
+  <p>
+    Dabei werden <strong>die Werte aus der Datenbank</strong> geprüft und übernommen, auch wenn die Änderungen
+    z. B. durch eine Warenwirtschaft nur in der Datenbank erfolgten.
+  </p>
+
+  <p>
+    Einen <strong>manuellen Abgleich</strong> können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton
+    „Preis- und Lagersynchronisation” oben rechts im magnalister Plugin anklicken.
+  </p>
+
+  <p>
+    Zusätzlich können Sie den Lagerabgleich (ab Tarif Enterprise – maximal viertelstündlich) auch
+    durch einen <strong>eigenen CronJob</strong> anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:
+  </p>
+
+  <p><em>{#setting:sSyncInventoryUrl#}</em></p>
+
+  <p>
+    Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als
+    viertelstündlich laufen, werden geblockt.
+  </p>
+
+  <p class=”ml-note”>
+    <strong>Hinweis:</strong> Die Einstellungen unter „Konfiguration” → „Artikelvorbereitung” →
+    „Stückzahl Lagerbestand” werden berücksichtigt.
+  </p>
+
+  <hr />
+
+  <h2>Besonderheiten bei der Synchronisierung von eBay-Varianten</h2>
+
+  <h3>1) Shop-Variantenartikel ↔ eBay-Variantenartikel (1:1)</h3>
+  <p>
+    Wenn ein Artikel <strong>im Shop</strong> und <strong>bei eBay</strong> jeweils ein
+    <strong>Variantenartikel</strong> ist und beide <strong>dieselben Varianten</strong> haben
+    (z. B. Farbe und Größe), dann gilt:
+  </p>
+
+  <ul>
+    <li>
+      <strong>Preis und Bestand</strong> werden für <strong>jede einzelne Variante</strong>
+      synchronisiert (je nach Einstellung/Konfiguration).
+    </li>
+    <li>
+      Hat der eBay-Artikel <strong>zusätzliche Varianten</strong>, die es im Shop nicht gibt,
+      werden diese <strong>nicht verändert</strong>.
+    </li>
+  </ul>
+
+  <h4>Änderungen im Shop</h4>
+  <ul>
+    <li>
+      Wenn Sie im Shop <strong>eine neue Variante hinzufügen</strong>, wird diese
+      <strong>bei eBay neu angelegt</strong>.
+    </li>
+    <li>
+      Wenn Sie im Shop <strong>eine Variante löschen</strong>, wird sie
+      <strong>nicht bei eBay gelöscht</strong>. Sie wird nur <strong>nicht mehr synchronisiert</strong>.
+      <ul>
+        <li>
+          Wenn Sie möchten, dass sie bei eBay „weg” ist, setzen Sie im Shop den
+          <strong>Bestand auf 0</strong> (dann wird bei eBay Bestand 0 gesetzt).
+        </li>
+      </ul>
+    </li>
+  </ul>
+
+  <br />
+
+  <h3>2) Mehrere Shop-Artikel → ein eBay-Variantenartikel (mehrere → 1)</h3>
+  <p>
+    Es ist auch möglich, dass <strong>mehrere Artikel im Shop</strong> (Variantenartikel oder Einzelartikel)
+    auf <strong>einen</strong> Variantenartikel bei eBay synchronisiert werden.
+  </p>
+
+  <p>
+    Das funktioniert, wenn die <strong>SKU / Artikelnummern</strong> zusammenpassen.
+  </p>
+
+  <h4>Wichtig in diesem Fall</h4>
+  <ul>
+    <li>
+      Es werden <strong>keine neuen Varianten bei eBay angelegt</strong>, nur weil Sie im Shop etwas Neues erstellen.
+      <ul>
+        <li>Neue Variante im Shop → <strong>nicht automatisch</strong> als neue eBay-Variante</li>
+        <li>Neuer Artikel im Shop → <strong>nicht automatisch</strong> bei eBay als Variante</li>
+      </ul>
+    </li>
+    <li>
+      In diesem Setup werden nur die <strong>bestehenden, passenden SKUs</strong> synchronisiert
+      (Preis/Bestand), aber eBay wird <strong>nicht automatisch erweitert</strong>.
+    </li>
+  </ul>
+</section>{#i18n:stocksync_tomarketplace_additional_context#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung eBay',
@@ -805,14 +929,14 @@ magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen keine EAN o
                 <dl>
                     <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
                     <dd>
-                        Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Synchronisiert wird alle 4 Stunden (Startpunkt: 0:00 Uhr nachts).<br />
+                        Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Die Synchronisierung erfolgt jeweils 4 Stunden nach Abschluss der letzten Synchronisierung.<br />
                         Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
                         <br />
                         Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -821,27 +945,7 @@ magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen keine EAN o
         ),
         'chinese.stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong>
-                <ul>
-                    <li>Die Einstellungen unter "Konfiguration" → "Einstellvorgang" → "Stückzahl Lagerbestand" werden berücksichtigt.</li>
-                   <li>Sobald auf die Auktion geboten wurde, kann sie nicht mehr gelöscht werden.</li>
-                </ul>
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'chinese.stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung eBay',
@@ -853,14 +957,14 @@ magnalister sendet diese eBay-Platzhalter f&uuml;r Artikel, an denen keine EAN o
                 <dl>
                     <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
                     <dd>
-                        Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Synchronisiert wird alle 4 Stunden (Startpunkt: 0:00 Uhr nachts).<br />
+                        Mit der Funktion "Automatische Synchronisierung" wird der im Webshop hinterlegte Preis an den {#setting:currentMarketplaceName#}-Marktplatz übermittelt (sofern in magnalister konfiguriert, mit Preisauf- oder abschlägen). Die Synchronisierung erfolgt jeweils 4 Stunden nach Abschluss der letzten Synchronisierung.<br />
                         Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
                         <br />
                         Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -933,14 +1037,14 @@ MLI18n::gi()->add('ebay_config_orderimport', array(
                 Falls Sie keine Bestellzusammenfassung w&uuml;nschen, markieren Sie hier alle Status.',
         ),
         'orderimport.blacklisting' => array(
-            'label' => 'eBay Versandbenachrichtigung unterdrücken',
+            'label' => 'Versandbenachrichtigungen an eBay Kunden unterdrücken',
             'valuehint' => 'eBay Kunden-E-Mail Adresse blacklisten',
             'help' => '<b>Versandbenachrichtigungen an eBay Käufer vermeiden</b><br />
                 Die Einstellung “eBay Kunden-E-Mail Adresse blacklisten” dient dazu E-Mails zu blacklisten, die (für über magnalister importierte Bestellungen) aus dem Shopsystem heraus versandt werden. Sie kommen dann beim eBay Käufer nicht an.<br />
                 Wichtige Hinweise:
                 <ul>
-                    <li>Das Blacklisting ist standardmäßig deaktiviert. Wenn Sie es aktivieren, erhalten Sie in dem Moment einen Mailer Daemon (Information des Mailservers, dass die E-Mail nicht zugestellt werden konnte), wenn durch das Shopsystem eine E-Mail an den Amazon Käufer versandt wird.<br /><br /></li>
-                    <li>magnalister setzt vor die Amazon E-Mail-Adresse lediglich das Prefix “blacklisted-” (z. B. blacklisted-12345@amazon.de). Möchten Sie dennoch mit dem Amazon Käufer Kontakt aufnehmen, entfernen Sie einfach das Prefix “blacklisted-”.</li>
+                    <li>Das Blacklisting ist standardmäßig deaktiviert. Wenn Sie es aktivieren, erhalten Sie in dem Moment einen Mailer Daemon (Information des Mailservers, dass die E-Mail nicht zugestellt werden konnte), wenn durch das Shopsystem eine E-Mail an den eBay Käufer versandt wird.<br /><br /></li>
+                    <li>magnalister setzt vor die eBay E-Mail-Adresse lediglich das Prefix “blacklisted-” (z. B. blacklisted-12345@amazon.de). Möchten Sie dennoch mit dem eBay Käufer Kontakt aufnehmen, entfernen Sie einfach das Prefix “blacklisted-”.</li>
                 </ul>
             ',
         ),
@@ -952,9 +1056,9 @@ MLI18n::gi()->add('ebay_config_orderimport', array(
         'orderimport.paymentmethod' => array(
             'label' => 'Zahlart der Bestellungen',
             'help' => '<p>Zahlart, die allen eBay-Bestellungen beim Bestellimport zugeordnet wird. 
-Standard: "Automatische Zuordnung"</p>
+Standard: "Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen"</p>
 <p>
-Wenn Sie „Automatische Zuordnung" w&auml;hlen, &uuml;bernimmt magnalister die Zahlart, die der K&auml;ufer auf eBay gew&auml;hlt hat.</p>
+Wenn Sie „Zahlart von {#setting:currentMarketplaceName#} &uuml;bernehmen" w&auml;hlen, &uuml;bernimmt magnalister die Zahlart, die der K&auml;ufer auf eBay gew&auml;hlt hat.</p>
 <p>
 Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck, und f&uuml;r die nachtr&auml;gliche Bearbeitung der Bestellung im Shop, sowie in Warenwirtschaften.</p>',
             'hint' => '',
@@ -995,10 +1099,10 @@ Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck, und
                 Sollen Bestellungen aus den Marktplatz importiert werden? <br/><br/>Wenn die Funktion aktiviert ist, werden Bestellungen voreingestellt st&uuml;ndlich
                 importiert.<br><br>
                 Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in der Kopfzeile vom magnalister anklicken (oben rechts).<br><br>
-                Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link
+                Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link
                 zu Ihrem Shop aufrufen: <br>
                 <i>{#setting:sImportOrdersUrl#}</i><br><br>
-                Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.
+                Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.
             '
         ),
         'updateableorderstatus' => array(
@@ -1084,8 +1188,11 @@ Für jeden von eBay vorgegebenen Rückerstattungsgrund können Sie je einen Webs
 </p><p>
 <strong>Wichtige Hinweise:</strong><br>
 <ul>
-<li>Die meisten Shopsysteme sind nicht in der Lage, mehrere, in einer Bestellung zusammengefasste Artikel, aufzusplitten und die korrekten Rückerstattungsbeträge bereitzustellen. Daher können Bestellungen mit mehr als einem Artikel  via magnalister nicht rückerstattet werden.</li>
+<li>magnalister unterstützt keine Teilrückerstattungen. Liegt Ihnen eine Bestellung mit mehr als einem Artikel vor, so kann nur die Rückerstattung der gesamten Bestellung per magnalister angestoßen werden.</li>
 
+<li>Bestellungen, die mehrere unterschiedliche Artikel enthalten, können nur dann via magnalister rückerstattet werden, wenn Sie die Option "Nur bezahlt-markierte Bestellungen importieren" aktiviert haben.</li>
+
+<li>Wenn Sie Bestellzusammenfassung verwenden, können wir nicht sicher sein, ob die Bestellung im Shop genauso zusammengesetzt ist, wie bei eBay. Daher können in dem Fall Bestellungen mit mehr als einem Artikel via magnalister nicht rückerstattet werden. </li>
 
 <li>Lösung: Eine teilweise Rückerstattung sollten Sie direkt im eBay Seller Hub vornehmen. Einen Direktlink zu Ihrer Bestellung im eBay Seller Hub finden Sie in den magnalister Bestelldetails.</li>
 </ul>
@@ -1178,12 +1285,12 @@ MLI18n::gi()->add('ebay_config_producttemplate', array(
 							<dd>In diesem Fall schalten Sie bitte ebenfalls <b>die Preissynchronisation ab</b>,  da Varianten-Titel bei eBay nicht ge&auml;ndert werden k&ouml;nnen.</dd>
 							</dl>',
             // For shopify this hint is overwritten, if you change something here, also change it in 60_ShopModule_Shopify/ShopifyEbay/I18n/De/configForm.php
-            'hint' => 'Platzhalter: #TITLE# - Produktname; #BASEPRICE# - Grundpreis',
+            'hint' => 'Alle für den Produktnamen und die Produktbeschreibung verfügbaren Platzhalter finden Sie im Hilfetext rechts neben dem WYSIWYG-Editor.',
         ),
         'template.mobile.active' => array(
             'label' => 'Mobile Template aktivieren?',
             'help' => '',
-            'hint' => '<a href="http://verkaeuferportal.ebay.de/mobile-kurzbeschreibung" target="_blank">eBay Seite</a> mit weiteren Informationen zum Mobile Template.',
+            'hint' => '<a href="https://www.ebay.de/help/selling/listings/ein-angebot-erstellen?id=4105#:~:text=Vom%20Verk%C3%A4ufer%20festgelegte%20Kurzbeschreibung" target="_blank">eBay Seite</a> mit weiteren Informationen zum Mobile Template.',
             'alert' => '<div title="Wichtig">Die mobile Beschreibung wird innerhalb der Hauptbeschreibung an eBay &uuml;bermittelt und auch dort mit angezeigt. '
                 .'Mit dem Platzhalter #MOBILEDESCRIPTION# bestimmen Sie, an welcher Stelle sie angezeigt wird. '
                 .'<br/><br />Bitte verwenden Sie nicht dieselben Platzhalter in der Hauptbeschreibung und der mobilen Beschreibung, '
@@ -1201,6 +1308,8 @@ MLI18n::gi()->add('ebay_config_producttemplate', array(
                     <dt>#DESCRIPTION#</dt><dd>Beschreibung aus dem Shop</dd>
                     <dt>#WEIGHT#</dt><dd>Produktgewicht</dd>
                 </dl>
+                <br/>
+                <b>Platzhalter-Modifikatoren:</b> z.B. Datumsformat: <code>#PLATZHALTER:date:d.m.Y#</code> &rarr; 15.03.2024
             ',
             'hint2' => '<span>Hinweise</span><span style="color: #000;">:</span>
                 <p>An HTML-Elementen sind nur Zeilenumbr&uuml;che und Listen erlaubt, alles andere wird herausgefiltert. Die maximale L&auml;nge der mobilen Kurzbeschreibung betr&auml;gt 800 Zeichen.</p>
@@ -1234,7 +1343,17 @@ MLI18n::gi()->add('ebay_config_producttemplate', array(
                         <dt>#PICTURE2# usw.</dt>
                                 <dd>zweites Produktbild; mit #PICTURE3#, #PICTURE4# usw. k&ouml;nnen weitere Bilder &uuml;bermittelt werden, so viele wie im Shop vorhanden.</dd>
                 </dl>
+                <br/>
+                <b>Platzhalter-Modifikatoren:</b> An jeden Platzhalter kann nach einem Doppelpunkt ein Modifikator angeh&auml;ngt werden.<br/>
+                <i>Datumsformatierung:</i><br/>
+                <code>#PLATZHALTER:date:d.m.Y#</code> &rarr; 15.03.2024<br/>
+                <code>#PLATZHALTER:date:m/d/Y#</code> &rarr; 03/15/2024<br/>
+                <code>#PLATZHALTER:date:d/m/Y#</code> &rarr; 15/03/2024
                 ',
         ),
     ),
 ), false);
+
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '<li>Sobald auf die Auktion geboten wurde, kann sie nicht mehr gelöscht werden.</li>';
+MLI18n::gi()->{'ebay_configform_price_addkind_values__lump'} = 'Fester Preis (aus rechtem Feld)';
+MLI18n::gi()->{'ebay_configform_price_lump_error'} = 'Der feste Startpreis muss mindestens 1 betragen. eBay akzeptiert keine niedrigeren Startpreise.';

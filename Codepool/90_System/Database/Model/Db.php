@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -21,7 +21,7 @@ class ML_Database_Model_Db {
     protected $destructed = false;
 
     /**
-     * @var ML_Database_Model_Db_Mysql|ML_Database_Model_Db_Mysqli|null
+     * @var ML_Database_Model_Db_Mysql|ML_Database_Model_Db_Mysqli|ML_Database_Model_Db_Mysql_PDO|null
      */
     protected $driver = null; // instanceof mysqli or mysql driver
 
@@ -88,13 +88,7 @@ class ML_Database_Model_Db {
         $driverClass = $this->selectDriver();
         $this->driver = new $driverClass($this->access);
 
-        $backTrace = '';
-        try {
-            throw new \Exception();
-        } catch (\Exception $ex) {
-            $backTrace = $ex->getTraceAsString();
-        }
-
+        $backTrace = $this->getBackTrace();
         $this->timePerQuery[] = array(
             'query' => 'Driver: "'.get_class($this->driver).'" ('.$this->getDriverDetails().')',
             'error' => false,
@@ -125,11 +119,16 @@ class ML_Database_Model_Db {
     }
 
     protected function selectDriver() {
-        // we prefer mysqli only for php 5.3 or greater as this version introduces persistent connections
-        if (function_exists('mysqli_query') && defined('PHP_VERSION_ID') && (PHP_VERSION_ID >= 50300)) {
+        if(defined('ML_DATABASE_DRIVER')){
+            return MLFilesystem::gi()->loadClass(ML_DATABASE_DRIVER);
+        }else if (function_exists('mysqli_query')) {// Prefer mysqli if available, then mysql for PHP versions less than 5.3, and finally pdo
             return MLFilesystem::gi()->loadClass("model_db_mysqli");
-        } else {
+        } else if (function_exists('mysql_query') && defined('PHP_VERSION_ID') && (PHP_VERSION_ID < 50300)) {
             return MLFilesystem::gi()->loadClass("model_db_mysql");
+        } else if (extension_loaded('pdo')) {
+            return MLFilesystem::gi()->loadClass("model_db_pdo");
+        } else {
+            throw new Exception('No suitable database driver found.');
         }
     }
 
@@ -297,38 +296,58 @@ class ML_Database_Model_Db {
         }
     }
 
+    /**
+     * Errors that mean the connection is dead and the query can simply be retried on a
+     * fresh one: 2006 "MySQL server has gone away" and 2013 "Lost connection to MySQL
+     * server during query".
+     *
+     * @param mixed $errno
+     * @return bool
+     */
+    protected static function isLostConnectionErrno($errno) {
+        return ($errno == 2006) || ($errno == 2013);
+    }
+
     protected function execQuery($query) {
         $i = 8;
         $result = null;
+        $errno = 0;
         $errorMessage = '';
         $this->selfConnect();
-        try {
-            do {
-                $errno = 0;
+        do {
+            $errno = 0;
+            $errorMessage = '';
+            try {
                 $result = $this->driver->query($query);
                 if ($result === false) {
                     $errno = $this->driver->getLastErrorNumber();
                     $errorMessage = $this->driver->getLastErrorMessage();
                 }
-                //if (defined('MAGNALISTER_PLUGIN')) echo 'mmysql_query errorno: '.var_export($errno, true)."\n";
-                if (($errno === false) || ($errno == 2006)) {
-                    $this->closeConnection(true);
-                    $this->timePerQuery[] = array(
-                        'query' => 'PHP - usleep(100000)',
-                        'error' => '',
-                        'time' => 10,
-                        'back-trace' => $query,
-                    );
-                    usleep(100000);
-                    $this->selfConnect(true);
-                }
-                # Retry if '2006 MySQL server has gone away'
-            } while (($errno == 2006) && (--$i >= 0));
+            } catch (\mysqli_sql_exception $ex) {
+                // Since PHP 8.1 mysqli reports errors as exceptions by default (nothing in
+                // this plugin calls mysqli_report()), so a lost connection surfaces here
+                // instead of as a false return value. This catch has to sit INSIDE the
+                // loop: with it outside, a dropped connection skipped the reconnect below
+                // and was handed to the caller as a plain false, with no retry.
+                $result = false;
+                $errno = $ex->getCode();
+                $errorMessage = $ex->getMessage();
+            }
+            //if (defined('MAGNALISTER_PLUGIN')) echo 'mmysql_query errorno: '.var_export($errno, true)."\n";
+            if (($errno === false) || self::isLostConnectionErrno($errno)) {
+                $this->closeConnection(true);
+                $this->timePerQuery[] = array(
+                    'query' => 'PHP - usleep(100000)',
+                    'error' => '',
+                    'time' => 10,
+                    'back-trace' => $query,
+                );
+                usleep(100000);
+                $this->selfConnect(true);
+            }
+            # Retry if the connection was lost
+        } while (self::isLostConnectionErrno($errno) && (--$i >= 0));
 
-        } catch (\mysqli_sql_exception $ex) {
-            $errno = $ex->getCode();
-            $errorMessage = $ex->getMessage();
-        }
         if ($errno != 0) {
             $this->fatalError($query, $errno, $errorMessage);
         }
@@ -347,43 +366,38 @@ class ML_Database_Model_Db {
             require($hp);
         }
 
+        // Clear error state for new query (prevents old errors from previous operations appearing in logs)
+        $this->error = '';
         $this->query = $query;
         if ($verbose || false) {
             echo function_exists('print_m') ? print_m($this->query) . "\n" : print_r($this->query, true) . "\n";
         }
-        MLLog::gi()->add('db_query', "### ".$this->count."\n".$this->query."\n");
+//        MLLog::gi()->add('db_query', "### ".$this->count."\n".$this->query."\n");
         $t = microtime(true);
         $this->result = $this->execQuery($this->query);
         $t = microtime(true) - $t;
         $this->querytime += $t;
+        $backTrace = $this->getBackTrace();
         if (!$this->result) {
             $this->error = $this->prepareError();
             MLMessage::gi()->addWarn($this->getLastError(), array('query' => $query));
-            try {
-                throw new \Exception('test');
-            } catch (\Exception $ex) {
-                $aErrorQuery = array(
-                    'query'      => $this->query,
-                    'error'      => $this->getLastError(),
-                    'time'       => $t,
-                    'back-trace' => $ex->getTraceAsString()
-                );
-            }
+            $aErrorQuery = array(
+                'query'      => $this->query,
+                'error'      => $this->getLastError(),
+                'time'       => $t,
+                'back-trace' => $backTrace
+            );
             $this->timePerQuery[] = $aErrorQuery;
             MLLog::gi()->add('db_error', $aErrorQuery);
             return false;
         }
         if ($this->doLogQueryTimes) {
-            try {
-                throw new \Exception('test');
-            } catch (\Exception $ex) {
                 $this->timePerQuery[] = array(
                     'query' => $this->query,
                     'error' => $this->getLastError(),
                     'time' => $t,
-                    'back-trace' => $ex->getTraceAsString(),
+                    'back-trace' => $backTrace,
                 );
-            }
         }
         ++$this->count;
         //echo print_m(debug_backtrace());
@@ -693,11 +707,62 @@ class ML_Database_Model_Db {
     }
 
     /**
-     * Insert an array of values
+     * Insert an array of values with support for INSERT ... ON DUPLICATE KEY UPDATE
+     *
+     * @param string $tableName Table name
+     * @param array $data Array of data rows to insert
+     * @param bool $replace Use REPLACE INTO instead of INSERT (deprecated - use $onDuplicateUpdate instead)
+     * @param array|false $onDuplicateUpdate Array of field names to update on duplicate key, or false to disable
+     *
+     * @return bool Success state
+     *
+     * USAGE EXAMPLES:
+     *
+     * 1. Simple INSERT:
+     *    $db->batchinsert('table', $data);
+     *
+     * 2. REPLACE INTO (old method - resets all fields):
+     *    $db->batchinsert('table', $data, true);
+     *
+     * 3. INSERT ... ON DUPLICATE KEY UPDATE (recommended - preserves existing fields):
+     *    $db->batchinsert('table', $data, false, ['field1', 'field2', 'field3']);
+     *
+     * WHY USE ON DUPLICATE KEY UPDATE?
+     *
+     * REPLACE INTO:
+     * - DELETE old row completely
+     * - INSERT new row
+     * - Any columns not in INSERT get DEFAULT values (usually NULL)
+     * - Example: If you REPLACE with only (id, name), then description becomes NULL!
+     *
+     * INSERT ... ON DUPLICATE KEY UPDATE:
+     * - Try INSERT
+     * - If duplicate key exists, UPDATE only specified columns
+     * - Other columns remain unchanged
+     * - Example: If you INSERT with UPDATE (name), then description stays intact!
+     *
+     * MYSQL VERSION SUPPORT:
+     * - INSERT ... ON DUPLICATE KEY UPDATE: MySQL 4.1+ (2004), MariaDB 5.1+ (2010)
+     * - Supported by all modern MySQL/MariaDB versions
+     *
+     * PERFORMANCE:
+     * - ON DUPLICATE UPDATE is faster than REPLACE (no DELETE operation)
+     * - ON DUPLICATE UPDATE maintains foreign key relationships (no DELETE/INSERT)
      */
-    public function batchinsert($tableName, $data, $replace = false) {
+    public function batchinsert($tableName, $data, $replace = false, $onDuplicateUpdate = false) {
+
         if (!is_array($data)) {
             $this->error = __METHOD__.' expects an array as 2nd argument.';
+            return false;
+        }
+        // Validate onDuplicateUpdate parameter
+        if ($onDuplicateUpdate !== false && !is_array($onDuplicateUpdate)) {
+            $this->error = __METHOD__ . ' expects 4th parameter to be an array of field names or false.';
+            return false;
+        }
+        // Cannot use both REPLACE and ON DUPLICATE KEY UPDATE
+        if ($replace && $onDuplicateUpdate !== false) {
+            $this->error = __METHOD__ . ' cannot use both REPLACE and ON DUPLICATE KEY UPDATE. Use one or the other.';
             return false;
         }
         $state = true;
@@ -708,6 +773,20 @@ class ML_Database_Model_Db {
         }
         $cols = rtrim($cols, ", ").")";
 
+        // Build ON DUPLICATE KEY UPDATE clause if requested
+        $onDuplicateClause = '';
+        if ($onDuplicateUpdate !== false && is_array($onDuplicateUpdate) && !empty($onDuplicateUpdate)) {
+            $updateParts = array();
+            foreach ($onDuplicateUpdate as $field) {
+                // Validate field exists in data
+                if (!array_key_exists($field, $data[0])) {
+                    $this->error = __METHOD__ . ' field "' . $field . '" in onDuplicateUpdate not found in data columns.';
+                    return false;
+                }
+                $updateParts[] = "`" . $field . "` = VALUES(`" . $field . "`)";
+            }
+            $onDuplicateClause = ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updateParts);
+        }
         $block = array_chunk($data, 20);
 
         foreach ($block as $data) {
@@ -730,7 +809,8 @@ class ML_Database_Model_Db {
             $values = rtrim($values, ",\n");
 
             //echo ($replace ? 'REPLACE' : 'INSERT').' INTO `'.$tableName.'` '.$cols.' VALUES '.$values;
-            $state = $state && $this->query(($replace ? 'REPLACE' : 'INSERT').' INTO `'.$tableName.'` '.$cols.' VALUES '.$values);
+            $query = ($replace ? 'REPLACE' : 'INSERT') . ' INTO `' . $tableName . '` ' . $cols . ' VALUES ' . $values . $onDuplicateClause;
+            $state = $state && $this->query($query);
         }
         return $state;
     }
@@ -895,6 +975,22 @@ class ML_Database_Model_Db {
 
     public function setShowDebugOutput($b) {
         $this->showDebugOutput = $b;
+    }
+
+    protected function getBackTrace() {
+        try {
+            throw new \Exception();
+        } catch (\Exception $ex) {
+            $backTrace = $ex->getTraceAsString();
+        }
+        $backTraceFormatted = '';
+        $libPath = MLFilesystem::getLibPath();
+        foreach (explode(PHP_EOL, $backTrace) as $line) {
+            if (!empty($line) && (strpos($line, $libPath))) {
+                $backTraceFormatted .= str_replace($libPath, './', $line) . PHP_EOL;
+            }
+        }
+        return $backTraceFormatted;
     }
 
 }

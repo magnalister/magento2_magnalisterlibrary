@@ -23,7 +23,7 @@
         $aFeature['value'] = isset($aField['value'][$sKey]) ? $aField['value'][$sKey] : '';
         ?>
         <?php $this->includeType($aFeature); ?>
-        <br>
+
         <?php
     }
     ?>

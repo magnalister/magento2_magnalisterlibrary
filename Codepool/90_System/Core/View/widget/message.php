@@ -50,8 +50,11 @@ if(count($aMessages)){
             <?php
                 $blClose = isset($blClose) ? $blClose : true;
                 $blLine = false;
-                foreach ($aMessages as $aMessage) { ?>
-                    <tbody class="hideChild">
+                foreach ($aMessages as $aMessage) {
+                    // this is what a debug upload run is for: magnalister.debugbar.js jumps to it
+                    $blOpen = strpos($aMessage['message'], 'Api Response: addItems') === 0;
+                    ?>
+                    <tbody<?php echo $blOpen ? ' data-ml-devbar-open' : ' class="hideChild"'; ?>>
                         <tr>
                             <th colspan="<?php echo count($aMessage['additional']) + 1; ?>">
                                 <?php 
@@ -70,7 +73,7 @@ if(count($aMessages)){
                         <?php  if (MLSetting::gi()->get('blDebug')) { ?>
                             <tr class="childToHide">
                                 <th rowspan="2">
-                                    <input type="checkbox" onchange="var e=jqml(this).closest('tbody');if(jqml(this).is(':checked')){e.removeClass('hideChild');}else{e.addClass('hideChild');}"/>
+                                    <input type="checkbox"<?php echo $blOpen ? ' checked' : ''; ?> onchange="var e=jqml(this).closest('tbody');if(jqml(this).is(':checked')){e.removeClass('hideChild');}else{e.addClass('hideChild');}"/>
                                 </th>
                                 <?php 
                                     foreach (array_keys($aMessage['additional']) as $sHead) {
@@ -86,10 +89,14 @@ if(count($aMessages)){
                                                 Kint::dump($mInfo);
                                             } elseif (is_array($mInfo)) {
                                                 ?><pre><?php 
-                                                echo print_r($mInfo); 
+                                                print_r($mInfo);
                                                 ?></pre><?php
                                             } else {
                                                 echo $mInfo;
+                                            }
+                                            if (is_array($mInfo)) {
+                                                // magnalister.debugbar.js replaces the dump above by its JSON tree
+                                                ?><textarea class="ml-devbar-json-source" hidden><?php echo htmlspecialchars(MLHelper::getSecretInstance()->encodeJson(MLHelper::getSecretInstance()->maskArray($mInfo))); ?></textarea><?php
                                             }
                                         ?></td><?php
                                     }

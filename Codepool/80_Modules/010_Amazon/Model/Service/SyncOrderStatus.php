@@ -54,28 +54,22 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
 
         switch ($sConfigCarrier) {
             case 'matchShopShippingOptions':
-                $sCarrier = $oOrder->getShopOrderCarrierOrShippingMethodId();
                 $aCarrierShippingMethodMatching = MLModule::gi()->getConfig('orderstatus.carrier.matching');
-                $sMatchedKey = $this->findTheConfigKey($aCarrierShippingMethodMatching, $sCarrier, 'shopCarrier');
-                if (isset($sMatchedKey)) {
-                    if($aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'] === 'Other'){
-                        return $oOrder->getShopOrderCarrierOrShippingMethod();
-                    }
-                    return $aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'];
-                } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => '#carrier-code# is not matched correctly!',
-                    ));
+                $sMatchedKey = $this->findMatchingConfigKey($aCarrierShippingMethodMatching, $oOrder);
+                if ($sMatchedKey === null) {
                     return null;
                 }
+                if ($aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'] === 'Other') {
+                    return $oOrder->getShopOrderCarrierOrShippingMethod();
+                }
+
+                return $aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceCarrier'];
             case 'orderFreetextField':
                 $mData = $oOrder->getAdditionalOrderField('carrierCode');
                 if ($mData !== null) {
                     return $mData;
                 } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => '#carrier-code# is not filled in order detail of shop or it is empty!',
-                    ));
+                    $this->reportWrongConfiguration('#carrier-code# is not filled in order detail of shop or it is empty!', array(), 'syncorderstatus_errorlog_carrier_not_configured');
                     return null;
                 }
             case 'freetext':
@@ -83,9 +77,7 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
                 if (!empty($sTextField)) {
                     return $sTextField;
                 } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => 'For #carrier-code# "freetext" configuration right text field is empty!',
-                    ));
+                    $this->reportWrongConfiguration('For #carrier-code# "freetext" configuration right text field is empty!', array(), 'syncorderstatus_errorlog_carrier_not_configured');
                     return null;
                 }
             default:
@@ -99,9 +91,7 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
                 if (!empty($sConfigCarrier)) {
                     return $sConfigCarrier;
                 }
-                MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                    'Problem' => '#carrier-code# is not configured!',
-                ));
+                $this->reportWrongConfiguration('#carrier-code# is not configured!', array(), 'syncorderstatus_errorlog_carrier_not_configured');
                 return null;
             }
         }
@@ -113,25 +103,25 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
         $sConfigShippingMethod = MLModule::gi()->getConfig('orderstatus.shipmethod.select');
         switch ($sConfigShippingMethod) {
             case 'matchShopShippingOptions':
-                $sShippingMethod = $oOrder->getShopOrderCarrierOrShippingMethodId();
                 $aCarrierShippingMethodMatching = MLModule::gi()->getConfig('orderstatus.shipmethod.matching');
-                $sMatchedKey = $this->findTheConfigKey($aCarrierShippingMethodMatching, $sShippingMethod, 'shopCarrier');
-                if (isset($sMatchedKey)) {
-                    return $aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceValue'];
-                } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => '#ship-method# is not matched correctly!',
-                    ));
+                $sMatchedKey = $this->findMatchingConfigKey(
+                    $aCarrierShippingMethodMatching,
+                    $oOrder,
+                    'shopCarrier',
+                    '#ship-method# is not matched correctly!',
+                    'syncorderstatus_errorlog_shipmethod_not_matched'
+                );
+                if ($sMatchedKey === null) {
                     return null;
                 }
+
+                return $aCarrierShippingMethodMatching[$sMatchedKey]['marketplaceValue'];
             case 'orderFreetextField':
                 $mData = $oOrder->getAdditionalOrderField('shipMethod');
                 if ($mData !== null) {
                     return $mData;
                 } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => '#ship-method# is not filled in order detail of shop or it is empty!',
-                    ));
+                    $this->reportWrongConfiguration('#ship-method# is not filled in order detail of shop or it is empty!', array(), 'syncorderstatus_errorlog_shipmethod_not_configured');
                     return null;
                 }
             case 'freetext':
@@ -139,9 +129,7 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
                 if (!empty($sTextField)) {
                     return $sTextField;
                 } else {
-                    MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                        'Problem' => 'For #ship-method# "freetext" configuration right text field is empty!',
-                    ));
+                    $this->reportWrongConfiguration('For #ship-method# "freetext" configuration right text field is empty!', array(), 'syncorderstatus_errorlog_shipmethod_not_configured');
                     return null;
                 }
             default:
@@ -150,9 +138,7 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
                 if (strpos($sConfigShippingMethod, 'a_') === 0) {
                     return $oOrder->getAttributeValue($sConfigShippingMethod);
                 }
-                MLLog::gi()->add('SyncOrderStatus_' . MLModule::gi()->getMarketPlaceId() . '_WrongConfiguration', array(
-                    'Problem' => '#ship-method# is not configured!',
-                ));
+                $this->reportWrongConfiguration('#ship-method# is not configured!', array(), 'syncorderstatus_errorlog_shipmethod_not_configured');
                 return null;
             }
         }
@@ -202,18 +188,16 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
         $oModule = MLModule::gi();
         $aShippedState = $oModule->getConfig('orderstatus.shippedaddress');
 
-        return in_array($sShopStatus, array_values($aShippedState), true);
+        return in_array($sShopStatus, array_values(is_array($aShippedState) ? $aShippedState : array()), true);
     }
 
-    protected function findTheConfigKey($aConfigMatching, $sSearchedKey, $sKey) {
-        foreach ($aConfigMatching as $iIndex => $aMatching) {
-            if ($aMatching[$sKey] === (string)$sSearchedKey) {
-                return $iIndex;
-            }
-        }
-        return null;
-    }
-
+    /**
+     * Send Shipping time including timezone to API...
+     *
+     * @param ML_Shop_Model_Order_Abstract $oOrder
+     * @return string
+     * @throws Exception
+     */
     protected function getShippingDate($oOrder) {
         $sDateTime = parent::getShippingDate($oOrder);
         $sTimeZone = MLShop::gi()->getTimeZone();
@@ -227,86 +211,4 @@ class ML_Amazon_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Syn
         return $oDateTime->format("Y-m-d\TH:i:s\Z");
     }
 
-    /**
-     * Triggered for each order single by single
-     *
-     * @param $oOrder
-     * @return null
-     */
-    protected function otherActions($oOrder) {
-        $oModule = MLModule::gi();
-        $sAmazonStatus = '';
-        $sReadyForPickup = $oModule->getConfig('bopis.orderstatus.readyforpickup');
-        $sPickedUp = $oModule->getConfig('bopis.orderstatus.pickedup');
-        $sRefunded = $oModule->getConfig('bopis.orderstatus.refund');
-        $sShopStatus = $oOrder->getShopOrderStatus();
-
-        switch ($sShopStatus) {
-            case $sReadyForPickup :
-                $sAmazonStatus = 'ReadyForPickup';
-                $sAction = 'UpdateShippingStatus';
-                break;
-            case $sPickedUp :
-                $sAmazonStatus = 'PickedUp';
-                $sAction = 'UpdateShippingStatus';
-                break;
-            case $sRefunded :
-                $sAction = 'InitiateRefund';
-                break;
-        }
-        if (!isset($sAction)) {
-            return;
-        }
-        $orderData = $oOrder->get('orderData');
-        $data = $oOrder->get('data');
-        $marketplaceOrderId = $data[$this->sOrderIdentifier];
-
-        if ($sAction == 'InitiateRefund') {
-            $preparedRefund = array();
-            //at the moment we expect only one product per order
-            foreach ($orderData['Products'] as $product) {
-                $preparedRefund = array(
-                    'MarketplaceIds' => MLModule::gi()->getMarketPlaceId(), # REQUIRED
-                    'AmazonOrderID' => $marketplaceOrderId, # REQUIRED
-                    'AmazonOrderItemID' => $product['AmazonOrderItemID'], # REQUIRED
-                    'AdjustmentReasonCode' => $oModule->getConfig('bopis.refund.reason'), # REQUIRED NoInventory, CustomerReturn, GeneralAdjustment, CouldNotShip, DifferentItem, Abandoned, CustomerCancel, PriceError
-                    'Currency' => $orderData['Order']['Currency'], # REQUIRED --> USD, GBP, EUR, JPY, CAD
-                    //                this is not included at the moment, maybe in the future
-                    //                'ItemPriceAdj' => '',
-                    //                'ItemTaxAdj' => '',
-                    //                'ShippingPriceAdj' => '',
-                    //                'ShippingTaxAdj' => '',
-                    //                'GiftWrapPriceAdj' => '',
-                    //                'GiftWrapTaxAdj' => '',
-                    //                'ItemPromotionAdj' => '',
-                    //                'ItemPromotionId' => '',
-                    //                'ShipPromotionAdj' => '',
-                    //                'ShipPromotionId' => '',
-                    //                'QuantityCancelled' => ''
-                );
-            }
-            $aUpdateRequest = $preparedRefund;
-        } else {
-            $orderItems = array();
-            $aUpdateRequest = array(
-                'AmazonOrderIDs' => array($marketplaceOrderId),
-                'ShipmentStatus' => $sAmazonStatus,
-            );
-
-            // not supported by amazon at the moment the field will be ignored, but it will be supported later
-            // at the moment we expect only one product per order
-            foreach ($orderData['Products'] as $product) {
-                $orderItems[] = array(
-                  'orderItemId' => $product['AmazonOrderItemID'],
-                  'quantity' => $product['Quantity'],
-                );
-            }
-
-            $aUpdateRequest['orderItems'] = $orderItems;
-        }
-
-        $aUpdateModels[$marketplaceOrderId] = $oOrder;
-        $this->submitRequestAndProcessResult($sAction, $aUpdateRequest, $aUpdateModels, $marketplaceOrderId);
-
-    }
 }

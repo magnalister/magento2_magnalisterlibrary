@@ -118,9 +118,9 @@ MLI18n::gi()->add('cdiscount_prepare_apply_form',array(
             'label' => 'Versandzuschlag',
         ),
         'shippingprofile' => array(
-            'label' => 'Versandprofil',
-            'help' => ' Erstellen Sie hier Ihre Versandprofile. <br>
-                        Sie können für jedes Profil unterschiedliche Versandkosten festlegen (Beispiel: 4,95) und ein Standardprofil definieren. 
+            'label' => 'Versand-Einstellungen',
+            'help' => ' Erstellen Sie hier Ihre Versand-Einstellungen. <br>
+                        Sie können für jeden Eintrag unterschiedliche Versandkosten festlegen (Beispiel: 4,95) und einen Standard definieren.
                         Die angegebenen Versandkosten werden beim Produkt-Upload auf den Artikelpreis aufgeschlagen, da Waren auf dem CDiscount Marketplace nur versandkostenfrei hochgeladen werden können.'
         ),
         'comment' => array(

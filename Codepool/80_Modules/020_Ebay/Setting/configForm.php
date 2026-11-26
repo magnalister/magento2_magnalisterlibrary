@@ -11,10 +11,12 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
+MLI18n::gi()->ebay_config_use_shop_value = 'Vom Shop übernehmen';
 
 MLSetting::gi()->add('ebay_config_account', array(    
     'tabident' => array(
@@ -32,7 +34,7 @@ MLSetting::gi()->add('ebay_config_account', array(
         'fields' => array(
             'username' => array(
                 'name' => 'username',
-                'type' => 'string',
+                'type' => 'readonly',
             ),
             'token' => array(
                 'name' => 'token',
@@ -116,10 +118,6 @@ MLSetting::gi()->add('ebay_config_prepare', array(
                 'name' => 'fixed.duration',
                 'type' => 'select',
                 'default' => 'GTC',
-            ),
-            'ebayplus' => array(
-                'name' => 'ebayplus',
-                'type' => 'bool',
             ),
         ),
     ),
@@ -235,6 +233,11 @@ MLSetting::gi()->add('ebay_config_prepare', array(
                 'type' => 'bool',
                 'default' => true
             ),
+            'baseprice.variations.disable' => array(
+                'name' => 'baseprice.variations.disable',
+                'type' => 'bool',
+                'default' => false,
+            ),
             'usePrefilledInfo' => array(
                 'name' => 'useprefilledinfo',
                 'type' => 'bool',
@@ -242,6 +245,10 @@ MLSetting::gi()->add('ebay_config_prepare', array(
             ),
             'privatelisting' => array(
                 'name' => 'privatelisting',
+                'type' => 'bool',
+            ),
+            'autopay' => array(
+                'name' => 'autopay',
                 'type' => 'bool',
             ),
             'restrictedtobusiness' => array(
@@ -261,6 +268,11 @@ MLSetting::gi()->add('ebay_config_prepare', array(
                 'type' => 'select',
                 'expert' => true,
             ),
+            'productfield.tecdocktypeconstraints' => array(
+                'name' => 'productfield.tecdocktypeconstraints',
+                'type' => 'select',
+                'expert' => true,
+            ),
         )
 
 
@@ -277,7 +289,8 @@ MLSetting::gi()->add('ebay_config_price', array(
                     'subfields' => array(
                         'addkind' => array('name' => 'fixed.price.addkind', 'type' => 'select'),
                         'factor' => array('name' => 'fixed.price.factor', 'type' => 'string'),
-                        'signal' => array('name' => 'fixed.price.signal', 'type' => 'string')
+                        'signal' => array('name' => 'fixed.price.signal', 'type' => 'string'),
+                        'use' => array('name' => 'fixed.price___placeholder', 'type' => 'bool'),
                     )
                 ),
                 'fixed.priceoptions' => array(
@@ -305,9 +318,11 @@ MLSetting::gi()->add('ebay_config_price', array(
                     'name' => 'chinese.price',
                     'type' => 'subFieldsContainer',
                     'subfields' => array(
-                        'addkind' => array('name' => 'chinese.price.addkind', 'type' => 'select'),
+                        // subtype: hides "decimal amount" and pre-sets 1.00, if "lump" (pre-defined price) is chosen
+                        'addkind' => array('name' => 'chinese.price.addkind', 'type' => 'select', 'subtype' => 'ebay_chinesepriceaddkind'),
                         'factor' => array('name' => 'chinese.price.factor', 'type' => 'string'),
-                        'signal' => array('name' => 'chinese.price.signal', 'type' => 'string')
+                        'signal' => array('name' => 'chinese.price.signal', 'type' => 'string'),
+                        'use' => array('name' => '___placeholder', 'type' => 'bool'),
                     )
                 ),
                 'chinese.buyitnow.price' => array(
@@ -441,7 +456,7 @@ MLSetting::gi()->add('ebay_config_orderimport', array(
                 'type' => 'selectwithtextoption',
                 'subfields' => array(
                     'select' => array('name' => 'orderimport.shippingmethod', 'type' => 'select'),
-                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string','default' => 'ebay',)
+                    'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => '{#setting:currentMarketplaceName#}',)
                 ),
                 'expert' => true,
             ),  
@@ -450,7 +465,7 @@ MLSetting::gi()->add('ebay_config_orderimport', array(
                 'type' => 'selectwithtextoption',
                 'subfields' => array(
                     'select' => array('name' => 'orderimport.paymentmethod', 'type' => 'select'),
-                    'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string','default' => 'ebay',)
+                    'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string', 'default' => '{#setting:currentMarketplaceName#}',)
                 ),
                 'expert' => true,
             ),
@@ -501,7 +516,36 @@ MLSetting::gi()->add('ebay_config_orderimport', array(
             ),
             'orderstatus.carrier.default' => array(
                 'name' => 'orderstatus.carrier.default',
-                'type' => 'select'
+                'type' => 'selectwithtmatchingoption',
+                'subfields' => array(
+                    'select' => array(
+                        'name' => 'orderstatus.carrier.default',
+                        'matching' => 'matchShopShippingOptions',
+                        'type' => 'am_attributesselect'),
+                    'matching' => array(
+                        'i18n' => array('label' => '', ),
+                        'name' => 'orderstatus.carrier.duplicate',
+                        'type' => 'duplicate',
+                        'duplicate' => array(
+                            'field' => array(
+                                'type' => 'subFieldsContainer'
+                            )
+                        ),
+                        'subfields' => array(
+                            array(
+                                'i18n' => array('label' => ''),
+                                'name' => 'orderstatus.carrier.matching',
+                                'breakbefore' => true,
+                                'type' => 'matchingcarrier',
+                                'cssclasses' => array('tableHeadCarrierMatching')
+
+                            ),
+                        ),
+
+                    ),
+                ),
+
+
             ),
             'orderstatus.cancelled' => array(
                 'name' => 'orderstatus.cancelled',

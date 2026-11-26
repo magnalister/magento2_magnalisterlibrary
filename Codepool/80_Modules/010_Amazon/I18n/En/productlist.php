@@ -1,6 +1,7 @@
 <?php
 MLI18n::gi()->{'Amazon_Productlist_Label_sMatchAll'} = 'All';
 MLI18n::gi()->{'Amazon_Productlist_Label_sMatchNotMatched'} = 'Only not matched';
+MLI18n::gi()->{'Amazon_Productlist_Match_Sync_Waiting_Text'} = 'Please be patient; each variant is checked individually and may take up to 10 seconds. For many variants, please also ensure that you remain logged into the shop so the process is not interrupted.';
 MLI18n::gi()->{'Amazon_Productlist_Match_Manual_Title_Single'} = 'Single matching';
 MLI18n::gi()->{'Amazon_Productlist_Match_Manual_Title_Multi'} = 'Multi matching';
 MLI18n::gi()->{'Amazon_Productlist_Match_Auto_Title'} = 'Automatic matching';
@@ -17,9 +18,10 @@ MLI18n::gi()->{'Amazon_Productlist_Itemsearch_Search'} = 'Search Amazon';
 MLI18n::gi()->{'Amazon_Productlist_Itemsearch_SearchAsin'} = 'Serach ASIN';
 MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedStatus__true__title'} = 'prepared';
 MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedStatus__false__title'} = 'incorrect';
-MLI18n::gi()->{'Amazon_Productlist_History'} = 'History';
+MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedStatus__migration__title'} = 'Migration successfully completed - please prepare products again';
 MLI18n::gi()->{'Amazon_Productlist_Filter_aPreparedStatus__true'} = 'Prepared Status: Complete';
 MLI18n::gi()->{'Amazon_Productlist_Filter_aPreparedStatus__false'} = 'Prepared Status: Error';
+MLI18n::gi()->{'Amazon_Productlist_Filter_aPreparedStatus__migration'} = 'Prepared Status: Preparation required again';
 MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedType__manual'} = 'Manual matching';
 MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedType__auto'} = 'Automatic matching';
 MLI18n::gi()->{'Amazon_Productlist_Cell_aPreparedType__apply'} = 'Create New Products';

@@ -42,24 +42,6 @@ class ML_Check24_Helper_Model_Table_Check24_ConfigData extends ML_Form_Helper_Mo
         $aField['values'] = array_slice(range(0, 30), 1, null, true);
     }
 
-	public function installation_serviceField (&$aField) {
-		$aField['values'] = array (
-                    '' => '-',
-                    'ja' => 'ja');
-    }
-
-	public function removal_old_itemField (&$aField) {
-		$aField['values'] = array (
-                    '' => '-',
-                    'ja' => 'ja');
-    }
-
-	public function removal_packagingField (&$aField) {
-		$aField['values'] = array (
-                    '' => '-',
-                    'ja' => 'ja');
-    }
-
     
     public function csvUrlField(&$aField) {
         $response = $this->callApi(array('ACTION' => 'GetInventoryFileUrl'), 1 * 1 * 60);

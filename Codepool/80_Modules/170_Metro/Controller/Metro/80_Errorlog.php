@@ -25,7 +25,7 @@ class ML_Metro_Controller_Metro_Errorlog extends ML_ErrorLog_Controller_Widget_E
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     protected function processErrorAdditonalData(&$item) {
@@ -46,6 +46,10 @@ class ML_Metro_Controller_Metro_Errorlog extends ML_ErrorLog_Controller_Widget_E
                 'Label' => $this->__('ML_GENERIC_ERROR_MESSAGES'),
                 'Sorter' => 'errormessage',
                 'Field' => 'errormessage',
+            ),
+            'ErrorRecommendation' => array(
+                'Label' => $this->__('ML_GENERIC_ERROR_RECOMMENDATION'),
+                'Field' => 'errorrecommendation',
             ),
             'Origin' => array(
                 'Label' => $this->__('ML_GENERIC_LABEL_ORIGIN'),

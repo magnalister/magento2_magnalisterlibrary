@@ -88,6 +88,18 @@ abstract class ML_Database_Model_Table_Abstract {
 
     protected $sInsertCurrentTimeFieldNames = array();
 
+    /**
+     * offset for the table data
+     * @var integer
+     */
+    protected $iFrom;
+
+    /**
+     * limit for the table data
+     * @var integer
+     */
+    protected $iLimit;
+
     public function __construct() {
         $this->init(true);
         if (MLSession::gi()->get('runOncePerSession') === null) {
@@ -210,9 +222,12 @@ abstract class ML_Database_Model_Table_Abstract {
      * get all current data
      * @return array
      */
-    public function data($blLoad = true) {
+    public function data($blLoad = true, $blConverted = true) {
         if ($blLoad) {
             $this->load() ;
+        }
+        if (!$blConverted) {
+            return $this->aData;
         }
         $aOut = array();
         foreach (array_keys($this->aData) as $sKey) {
@@ -225,6 +240,42 @@ abstract class ML_Database_Model_Table_Abstract {
             }
         }
         return $aOut;
+    }
+
+    public function getFrom($blLoad = false) {
+        if ($blLoad) {
+            $this->load() ;
+        }
+
+        return $this->iFrom;
+    }
+
+    public function getLimit($blLoad = false) {
+        if ($blLoad) {
+            $this->load() ;
+        }
+
+        return $this->iLimit;
+    }
+
+    /**
+     * Populate this table model from a row returned by a SELECT * query (used by
+     * ML_Database_Model_List::add to avoid a redundant per-row load() when get()
+     * is later called on a field whose value is null).
+     *
+     * @see https://otrs.magnalister.com ticket #610757
+     * @param array $aRow row keyed by column name as returned by the DB driver
+     * @return $this
+     */
+    public function markLoadedFromRow(array $aRow) {
+        foreach ($aRow as $sKey => $sValue) {
+            if (!array_key_exists(strtolower($sKey), $this->aData)) {
+                $this->__set($sKey, $sValue);
+            }
+            $this->aOrginData[strtolower($sKey)] = $sValue;
+        }
+        $this->blLoaded = true;
+        return $this;
     }
 
     /**
@@ -380,9 +431,30 @@ abstract class ML_Database_Model_Table_Abstract {
     }
 
     /**
-     * returns value of this->aData
-     * @param string $sName
-     * @return mixed|null
+     * Get value from $this->aData with automatic decoding
+     *
+     * The value is automatically decoded using MLHelper::getEncoderInstance()->decode():
+     * - JSON string => Decoded to array (json_decode with assoc=true)
+     * - Serialized object => Unserialized to object (if serializable flag enabled)
+     * - Other string => Returned as string
+     * - null => Returned as null
+     *
+     * If the field is not set in $this->aData, it will automatically call $this->load()
+     * to fetch the data from database first.
+     *
+     * Example usage:
+     * ```php
+     * // Database has: {"color":"red","size":"XL"}
+     * $aData = $oModel->get('ShopVariation');
+     * // Returns: ['color' => 'red', 'size' => 'XL']
+     * ```
+     *
+     * @param string $sName Field name (will be converted to lowercase)
+     * @return mixed|null Decoded value:
+     *      - JSON string from DB => array
+     *      - Serialized object from DB => object
+     *      - Other string from DB => string
+     *      - Field not found => null
      */
     public function get($sName) {
         $sName = strtolower($sName);
@@ -397,20 +469,44 @@ abstract class ML_Database_Model_Table_Abstract {
     }
 
     /**
-     * set $this->aData[$sName]
-     * It is already overrided in ML_Database_Model_Table_VariantMatching_Abstract
-     * may be in future we need a same logic here,
-     * because of testing time touse this new logic for all we do it only in this specific class that need that
-     * @param string $sName
-     * @param mixed
-     *      null $mValue => null
-     *      array $mValue => json
-     *      object $mValue => serialize
-     *      mixed $mValue => string
+     * Set value in $this->aData[$sName] with automatic encoding
+     *
+     * The value is automatically encoded using MLHelper::getEncoderInstance()->encode():
+     * - array $mValue => JSON encoded (json_encode)
+     * - object $mValue => Serialized (serialize)
+     * - null $mValue => null (no encoding)
+     * - other $mValue => Cast to string
+     *
+     * Example usage:
+     * ```php
+     * // Setting an array - automatically JSON encoded on set(), decoded on get()
+     * $oModel->set('ShopVariation', ['color' => 'red', 'size' => 'XL']);
+     * // In database: {"color":"red","size":"XL"}
+     *
+     * // Getting the array back - automatically JSON decoded to array
+     * $aData = $oModel->get('ShopVariation');
+     * // Returns: ['color' => 'red', 'size' => 'XL']
+     * ```
+     *
+     * Note: It is already overrided in ML_Database_Model_Table_VariantMatching_Abstract.
+     * May be in future we need same logic here, but for now only specific classes override this.
+     *
+     * @param string $sName Field name (will be converted to lowercase)
+     * @param mixed $mValue Value to store:
+     *      - null => stored as null
+     *      - array => JSON encoded before storage
+     *      - object => serialized before storage
+     *      - other => cast to string before storage
      * @return $this
      */
     public function set($sName, $mValue) {
         $this->aData[strtolower($sName)] = MLHelper::getEncoderInstance()->encode($mValue);
+        return $this;
+    }
+
+    public function setLimit($iFrom ,$iLimit=null) {
+        $this->iFrom = $iFrom === null ? '0' : $iFrom;
+        $this->iLimit = $iLimit === null ? $iFrom : $iLimit;
         return $this;
     }
 

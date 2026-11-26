@@ -7,7 +7,7 @@ if($sEditor=='tinyMCE' || $sEditor === null){
         MLSetting::gi()->get('blFormWysiwigLoaded');
     }catch(Exception $oEx){
         MLSetting::gi()->set('blFormWysiwigLoaded',true);
-        MLSettingRegistry::gi()->addJs(array('tiny_mce/tiny_mce.js','jquery.magnalister.form.wysiwyg.js'));
+        MLSettingRegistry::gi()->addJs(array('tiny_mce/tinymce.min.js','jquery.magnalister.form.wysiwyg.js'));
         ?>
             <script type="text/javascript">/*<![CDATA[*/
                 <?php echo getTinyMCEDefaultConfigObject(); ?>;
@@ -15,7 +15,7 @@ if($sEditor=='tinyMCE' || $sEditor === null){
         <?php
     }
 }
-?><div class="ml-js-noBlockUi"><textarea class="fullwidth tinymce<?php echo ((isset($aField['required']) && empty($aField['value'])) ? ' ml-error' : '').(array_key_exists('cssclasses', $aField) ? ' '.implode(' ', $aField['cssclasses']): ''); ?>" <?php echo isset($aField['maxlength']) ? "maxlength='{$aField['maxlength']}'" : ''; ?> rows="40" id="<?php echo $aField['id']; ?>" name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name']) ?>"><?php echo isset($aField['value']) ? $aField['value'] : '' ?></textarea></div>
+?><div class="ml-js-noBlockUi"><textarea class="fullwidth tinymce<?php echo ((isset($aField['required']) && empty($aField['value'])) ? ' ml-error' : '').(array_key_exists('cssclasses', $aField) ? ' '.implode(' ', $aField['cssclasses']): ''); ?>" <?php echo isset($aField['maxlength']) ? "maxlength='{$aField['maxlength']}'" : ''; ?> rows="40" id="<?php echo $aField['id']; ?>" name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name']) ?>"><?php echo isset($aField['value']) && is_scalar($aField['value']) ? htmlspecialchars($aField['value'], ENT_QUOTES) : '' ?></textarea></div>
 <?php if(isset($aField['resetdefault'])){?>
             <input class="ml-js-field-resetdefault" id="<?php echo $aField['id']; ?>_resetdefault" type="hidden" value="<?php echo $aField['resetdefault']; ?>">
 <?php }?>            

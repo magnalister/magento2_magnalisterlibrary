@@ -42,18 +42,8 @@ class ML_Magento2_Model_ProductListDependency_ProductStatusFilter extends ML_Sho
                 $sFilter = 2;
             }
 
-            $mQuery->getSelectSql()
-                ->joinLeft(
-                    array('cs' => MLMagento2Alias::getMagento2Db()->getTableName('catalog_product_entity_int')),
-                    'e.entity_id = cs.entity_id',
-                    array()
-                )
-                ->joinLeft(
-                    array('es' => MLMagento2Alias::getMagento2Db()->getTableName('eav_attribute')),
-                    'cs.attribute_id = es.attribute_id',
-                    array()
-                )
-                ->where('cs.value = \''.$sFilter .'\' AND es.attribute_code = \'status\'');
+            /** @var $mQuery Magento\Catalog\Model\ResourceModel\Product\Collection\Interceptor */
+            $mQuery->addAttributeToFilter('status', $sFilter);
         }
     }
 

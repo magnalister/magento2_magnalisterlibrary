@@ -21,6 +21,8 @@ abstract class ML_Modul_Helper_Model_Service_ItemsFee {
     protected $oPrepare = null;
     protected $oSelection = null;
     protected $aData = null;
+    /** @var ML_Shop_Model_Product_Abstract|null set per product in setVariant(); declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $oVariant = null;
 
     public function __construct() {
         $this->oPrepare = MLDatabase::factory($this->getPrepareTableName());

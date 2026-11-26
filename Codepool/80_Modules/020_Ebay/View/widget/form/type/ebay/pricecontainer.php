@@ -20,7 +20,8 @@
 
 /* @var  $this  ML_Ebay_Controller_Ebay_Prepare_Apply_Form */
 $sListingType = $this->getField('listingType', 'value'); //StoresFixedPrice
-$blStrikeprice = (boolean)MLModule::gi()->getConfig('strikeprice.active');
+// PHP 8.5: the (boolean) cast is deprecated, (bool) is the same cast and works in all PHP versions
+$blStrikeprice = (bool)MLModule::gi()->getConfig('strikeprice.active');
 ?>
 <table class="ebayPrice ">
     <tbody>
@@ -43,7 +44,7 @@ $blStrikeprice = (boolean)MLModule::gi()->getConfig('strikeprice.active');
     <script type="text/javascript">/*<![CDATA[*/
         (function ($) {
             $(document).ready(function () {
-                $('select[id="ebay_prepare_apply_form_field_strikeprice"]').change(function () {
+                $('select[id="ebay_prepare_apply_form_field_strikeprice"]').off('change.mlstrikeprice').on('change.mlstrikeprice', function () {
                     var strike_price_select = $(this);
                     if (strike_price_select.val() !== 'true') {
                         document.getElementById('tr_strikeprice').style.visibility = 'hidden';

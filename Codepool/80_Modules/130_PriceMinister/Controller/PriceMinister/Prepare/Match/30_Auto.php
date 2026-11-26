@@ -137,7 +137,7 @@ class ML_PriceMinister_Controller_PriceMinister_Prepare_Match_Auto extends ML_Fo
                 continue;
             }
 
-            $matchedProduct = array(
+            $matchedProduct = array_merge(array(
                 'mpID' => $oModul->getMarketPlaceId(),
                 'products_id' => $product['Id'],
                 'ItemTitle' => $searchResults[$iMatchedArrayKey]['headline'],
@@ -150,9 +150,8 @@ class ML_PriceMinister_Controller_PriceMinister_Prepare_Match_Auto extends ML_Fo
                 'ShopVariation' => $ShopVariation,
                 'PrepareType' => 'auto',
                 'MPProductId' => $searchResults[$iMatchedArrayKey]['productid'],
-                'PreparedTS' => date('Y-m-d H:i:s'),
                 'Verified' => 'OK'
-            );
+            ), MLHelper::gi('PreparedTimestamp')->getData());
 
             MLDatabase::getDbInstance()->insert(TABLE_MAGNA_PRICEMINISTER_PREPARE, $matchedProduct, true);
 

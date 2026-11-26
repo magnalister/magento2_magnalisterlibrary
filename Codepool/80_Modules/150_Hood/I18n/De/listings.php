@@ -17,8 +17,8 @@
  */
 
 MLI18n::gi()->Hood_listings_popup_after_addItem_content = '
-    Für die Verarbeitung eines Artikels benötigt Hood.de ca. 2-5 Sekunden.<br />
-    Bei Aktivierung des Hood.de Bilderpakets muss man dieselbe Zeit zusätzlich pro Bild berücksichtigen.<br />
+    Für die Verarbeitung eines Artikels benötigt Hood ca. 2-5 Sekunden.<br />
+    Bei Aktivierung des Hood Bilderpakets muss man dieselbe Zeit zusätzlich pro Bild berücksichtigen.<br />
     <br />
     Sie können den Verarbeitungs-Status jederzeit im Reiter „Inventar“ einsehen.
 ';

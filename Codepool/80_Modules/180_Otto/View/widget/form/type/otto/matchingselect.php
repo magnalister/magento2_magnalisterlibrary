@@ -20,7 +20,7 @@
 
  if (!class_exists('ML', false))
      throw new Exception();
-$marketplaceName = MLModul::gi()->getMarketPlaceName();
+$marketplaceName = MLModule::gi()->getMarketPlaceName();
 
 $sName = str_replace('field', '', $aField['name']);
 $sNameWithoutValue = str_replace('[Values]', '', $sName);
@@ -159,8 +159,8 @@ $brandCurrentPage = 1;
                 });
             }
 
-            $('td #freetext_<?php echo $sLast?>').hide();
-        });
+            $('#freetext_<?php echo $sLast?>').hide();
+        }).trigger('change');
     })(jqml);
 
 

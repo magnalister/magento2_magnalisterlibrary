@@ -108,6 +108,7 @@ abstract class MagnaCompatibleSyncInventory extends MagnaCompatibleCronBase {
     }
 
     protected function updateItems($data) {
+        $this->iErrorCode = null;
         if (!is_array($data) || empty($data)) {
             if ($this->_debug)
                 $this->log("\n\nNothing to update in this batch.");
@@ -422,14 +423,21 @@ if (($this->marketplace == 'amazon') && ($this->cItem['SKU'] == 'blabla123')) {
                         $this->cItem = $item;
                         try {
                             $this->oProduct = MLProduct::factory()->getByMarketplaceSKU($this->cItem['SKU']);
-                        } catch (Exception $exception) {
+                        } catch (Throwable $exception) {
                             $this->log("\n" .
-                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') PHP ERROR occurred'
+                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') not found, PHP ERROR occurred'
                             );
                             continue;
                         }
 
-                        $this->updateItem();
+                        try {
+                            $this->updateItem();
+                        } catch (Throwable $exception2) {
+                            $this->log("\n" .
+                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') updateItem failed with PHP ERROR.'
+                            );
+                            continue;
+                        }
                         if ( $iItem % 10 === 0) {
                             // every 10th item to have some outputs
                             // - we can resume if limit can't executed completely

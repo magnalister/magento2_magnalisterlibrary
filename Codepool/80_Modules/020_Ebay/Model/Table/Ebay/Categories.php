@@ -118,10 +118,37 @@ class ML_Ebay_Model_Table_Ebay_Categories extends ML_Modul_Model_Table_Categorie
         return $blOut;
     }
 
-    public function productRequired() {
+    public function autoPayEnabled() {
         if ($this->get('categoryid') == 0) {
             $blOut = false;
         } else {
+            try {
+                $aResponse = MagnaConnector::gi()->submitRequestCached(array(
+                    'ACTION' => 'AutoPayEnabled',
+                    'DATA' => array(
+                        'CategoryID' => $this->get('categoryid'),
+                        'Site' => MLModule::gi()->getConfig('site')
+                    ),
+                ), self::iEbayLiveTime);
+                if (
+                    isset($aResponse['DATA']['AutoPayEnabled'])
+                    && ('true' == (string)$aResponse['DATA']['AutoPayEnabled'])
+                ) {
+                    $blOut = true;
+                } else {
+                    $blOut = false;
+                }
+            } catch (MagnaException $e) {
+                echo $e->getMessage();
+                $blOut = false;
+            }
+        }
+        return $blOut;
+    }
+
+    public function productRequired() {
+        $blOut = false;
+        if ($this->get('categoryid') != 0) {
             try {
                 $aResponse = MagnaConnector::gi()->submitRequest(array(
                     'ACTION' => 'ProductRequired',
@@ -139,7 +166,6 @@ class ML_Ebay_Model_Table_Ebay_Categories extends ML_Modul_Model_Table_Categorie
                     $blOut = true;
                 }
             } catch (MagnaException $e) {
-                $blOut = false;
             }
         }
         return $blOut;
@@ -410,9 +436,9 @@ ORDER BY FIELD(`CategoryID`,' . implode(',', $aIds) . ');', true);
         if ($mCategories === null) {
             if ($blStoreCat) {
                 try {
-                    $aStoreData = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'));
+                    $aStoreData = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'), 60 * 60 * 8);
                 } catch (MagnaException $e) {
-                    echo print_m($e->getErrorArray(), 'Error');
+                    MLMessage::gi()->addDebug($e);
                 }
                 if (!$aStoreData['DATA']['Answer'] == 'True') {
                     throw new Exception('noStore');
@@ -425,11 +451,14 @@ ORDER BY FIELD(`CategoryID`,' . implode(',', $aIds) . ');', true);
             asort($aTopTenCatSql);
             $iMax = MLModule::gi()->getConfig('topten');
             $iMax = $iMax === null ? 30 : (int)$iMax;
+            $blNoLimit = ($iMax === 0); // "Alle"
             foreach ($aTopTenCatSql as $iCatId) {
                 $oCategory = MLDatabase::factory('ebay_categories')->set('categoryid', $iCatId)->set('storecategory', (int)$blStoreCat);
-                $iMax--;
-                if ($iMax < 0) {
-                    break;
+                if (!$blNoLimit) {
+                    $iMax--;
+                    if ($iMax < 0) {
+                        break;
+                    }
                 }
                 $aTopTenCatIds[$iCatId] = $oCategory->getCategoryPath();
                 if (empty($aTopTenCatIds[$iCatId])) {
@@ -444,7 +473,7 @@ ORDER BY FIELD(`CategoryID`,' . implode(',', $aIds) . ');', true);
         return $mCategories;
     }
 
-    protected function getTopTenQuery($sType) {
+    public function getTopTenQuery($sType) {
         return "
             SELECT DISTINCT `{$sType}`
             FROM `magnalister_ebay_prepare` 

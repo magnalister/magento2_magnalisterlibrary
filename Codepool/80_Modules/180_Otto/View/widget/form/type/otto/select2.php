@@ -26,7 +26,7 @@
             <?php echo 'id="'.$selectid.'"'?>>
             <?php if (!empty($aField['values']) && isset($aField['isbrand']) && !$aField['isbrand']) {
                 foreach ($aField['values'] as $value => $label) {
-                    if(isset($aField['value']) && !empty($aField['value']) && $aField['value'] !== 'noselection' && $aField['value'] == $value)  {?>
+                    if(isset($aField['value']) && !empty($aField['value']) && $aField['value'] !== 'noselection' && $aField['value'] === $value)  {?>
                         <option value="<?php echo $aField['value'] ?>"
                                 selected="selected"><?php echo(isset($aField['values'][$aField['value']]) ? $aField['values'][$aField['value']] : MLI18n::gi()->get('ML_LABEL_INVALID')); ?></option>
                     <?php  } else { ?>
@@ -72,7 +72,7 @@
                     width: '100%',
                     ajax: {
                         type: 'POST',
-                        delay: 250, // wait 250 milliseconds before triggering the request
+                        delay: 250, /* wait 250 milliseconds before triggering the request */
                         url: "<?php echo $this->getCurrentURl(array('ajax' => 'true', 'method' => 'GetBrands')) ?>",
                         data: function (params) {
                             return {
@@ -92,7 +92,7 @@
                 });
                 var css = jqml("#<?php echo $selectid ?>").data('css')
 
-                // validation error
+                /* validation error */
                 if (css === 'error') {
                     jqml("#<?php echo 'select2-'.$selectid.'-container' ?>").addClass('select2__rendered_error');
                     jqml("#<?php echo 'select2-'.$selectid.'-container' ?>").parent().addClass('select2__rendered_error');

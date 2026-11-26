@@ -27,9 +27,6 @@ MLSetting::gi()->amazon_prepare_apply_form = array(
                 'name' => 'variationgroups.value',
                 'type' => 'select',
             ),
-            'ProductType' => array(
-                'name' => 'ProductType'
-            ),
             array(
                 'name' => 'variationthemealldata',
                 'classes' => array('ml-force-hidden'),
@@ -228,9 +225,6 @@ MLSetting::gi()->amazon_prepare_apply_form = array(
             'ShippingTemplate' => array(
                 'name' => 'ShippingTemplate'
             ),
-            'BopisStores' => array(
-                'name' => 'BopisStores'
-            ),
         ),
     ),
 );
@@ -241,10 +235,7 @@ MLSetting::gi()->amazon_prepare_variations = array(
             array(
                 'name' => 'variationgroups.value',
                 'type' => 'select',
-            ),
-            array(
-                'name' => 'customidentifier',
-                'type' => 'ajax',
+                'select2' => true,
             ),
         ),
     ),

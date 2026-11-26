@@ -45,7 +45,7 @@
                 self.on('change',"tr.main th input.js-mlFilter-activeRowCheckBox[type='checkbox']", function() {
                     $.blockUI(blockUILoading);
                     var blCheck = $(this).is(':checked');
-                    self.find("tr.child td input.js-mlFilter-activeRowCheckBox[type='checkbox']").attr('checked', blCheck);
+                    self.find("tr.child td input.js-mlFilter-activeRowCheckBox[type='checkbox']").prop('checked', blCheck);
                     var oCurrentRow = ($(this).parentsUntil('tr.main').parent());
                     sendRow(oCurrentRow);
                     var iInterval = window.setInterval(function() {
@@ -57,7 +57,7 @@
                 });
                 self.on('change',"tr.child td input.js-mlFilter-activeRowCheckBox[type='checkbox']", function(event, data) {
                     if (typeof data === 'undefined' || data.parent !== false) {//setting parent
-                        self.find("tr.main th input.js-mlFilter-activeRowCheckBox[type='checkbox']").attr(
+                        self.find("tr.main th input.js-mlFilter-activeRowCheckBox[type='checkbox']").prop(
                             'checked',
                             self.find("tr.child td input.js-mlFilter-activeRowCheckBox[type='checkbox']").length
                             ===
@@ -75,7 +75,7 @@
                         $(this).find("option[value='"+sVal+"']").attr('selected','selected');
                     }
                     if (oCheckBox[0] != this) {
-                        oCheckBox.attr('checked',true);
+                        oCheckBox.prop('checked',true);
                         oCheckBox.trigger('change');
                     }
                 });

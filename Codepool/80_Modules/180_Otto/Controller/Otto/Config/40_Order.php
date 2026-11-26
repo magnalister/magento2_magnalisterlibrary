@@ -57,7 +57,7 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
     public function saveAction($blExecute = true) {
         if ($blExecute) {
             $aModules = MLSetting::gi()->get('aModules');
-            $aAuthKeyDefinition = $aModules[MLModul::gi()->getMarketPlaceName()]['authKeys'];
+            $aAuthKeyDefinition = $aModules[MLModule::gi()->getMarketPlaceName()]['authKeys'];
             foreach ($this->getFormArray('aForm') as $aLegend) {
                 foreach ($aLegend['fields'] as $aField) {
                     $aFields[$aField['name']] = $aField;
@@ -65,7 +65,7 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
             }
             $aAuthKeys = array();
             $blAuthKeysChanged = false;
-            $blAuthed = MLModul::gi()->isAuthed();
+            $blAuthed = MLModule::gi()->isAuthed();
             $this->removeMatchingFiled('orderstatus.returncarrier', $aFields);
             $this->removeMatchingFiled('orderstatus.sendcarrier', $aFields);
             $this->removeMatchingFiled('orderstatus.forwardercarrier', $aFields);
@@ -74,13 +74,13 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
                 if ($sName == 'tabident') {
                     $aIdents = MLDatabase::factory('config')->set('mpId', 0)->set('mkey', 'general.tabident')->get('value');
                     $aIdents = is_array($aIdents) ? $aIdents : array();
-                    $aIdents[MLModul::gi()->getMarketPlaceId()] = $mValue;
+                    $aIdents[MLModule::gi()->getMarketPlaceId()] = $mValue;
                     $aIdents = MLDatabase::factory('config')->set('mpId', 0)->set('mkey', 'general.tabident')->set('value', $aIdents)->save();
                 } else {
                     if (array_key_exists($sName, $aAuthKeyDefinition)) {
-                        MLModul::gi()->resetIsAuthedErrorCaches();
+                        MLModule::gi()->resetIsAuthedErrorCaches();
                         $mValue = trim($mValue);
-                        $sSavedAuthValue = MLModul::gi()->getConfig($sName); //MLDatabase::factory('config')->set('mpId', MLModul::gi()->getMarketPlaceId())->set('mkey', $sName)->get('value');
+                        $sSavedAuthValue = MLModule::gi()->getConfig($sName); //MLDatabase::factory('config')->set('mpId', MLModul::gi()->getMarketPlaceId())->set('mkey', $sName)->get('value');
                         if (
                             !empty($mValue)
                             && ($sSavedAuthValue != $mValue || !$blAuthed)
@@ -102,14 +102,14 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
                     if (array_key_exists($sName, $this->aPrepareDefaults)) {
                         $this->aPrepareDefaults[$sName] = $this->getField($sName, 'value');
                     } else {
-                        MLModul::gi()->setConfig($sName, $this->getField($sName, 'value'));
+                        MLModule::gi()->setConfig($sName, $this->getField($sName, 'value'));
                         //MLDatabase::factory('config')->set('mpId', MLModul::gi()->getMarketPlaceId())->set('mkey', $sName)->set('value', $this->getField($sName, 'value'))->save();
                     }
                 }
             }
-            MLModul::gi()->sendConfigToApi();
+            MLModule::gi()->sendConfigToApi();
             MLDatabase::factory('preparedefaults')
-                ->set('mpId', MLModul::gi()->getMarketPlaceId())
+                ->set('mpId', MLModule::gi()->getMarketPlaceId())
                 ->set('name', 'defaultconfig')
                 ->set('values', $this->aPrepareDefaults)
                 ->set('active', $this->aPrepareDefaultsActive)
@@ -118,7 +118,7 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
             if ($blAuthKeysChanged) {
                 $this->isAuthed($aAuthKeys);
             }
-            if (MLModul::gi()->isAuthed() && $this->isWizard()) {// redirect to next form
+            if (MLModule::gi()->isAuthed() && $this->isWizard()) {// redirect to next form
                 $sNextController = $this->getNextController();
                 if (!empty($sNextController)) {
                     MLHttp::gi()->redirect($this->getUrl(array(
@@ -134,7 +134,7 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
             }
             $this->aFields = array();
             if (MLShop::gi()->isCurrencyMatchingNeeded() && isset($this->aRequestFields['currency'])) {
-                MLModul::gi()->setConfig('exchangerate_update', '0');
+                MLModule::gi()->setConfig('exchangerate_update', '0');
             }
             return $this;
         } else {
@@ -163,6 +163,33 @@ class ML_Otto_Controller_Otto_Config_Order extends ML_Form_Controller_Widget_For
                 )
             );
         }
+    }
+
+    public function getI18nForm() {
+        $aForm = $this->getFormArray()['aForm'];
+        $i18nForm = [];
+
+        foreach ($aForm as $items) {
+            foreach ($items as $key => $item) {
+                if ($key === 'fields') {
+                    $i18nForm = array_merge($i18nForm, $item);
+                }
+            }
+        }
+
+        foreach ($i18nForm as $key => $value) {
+            $i18nForm[$key] = [
+                'label' => isset($value['i18n']['label']) ? $value['i18n']['label'] : null,
+
+            ];
+        }
+
+        return $i18nForm;
+    }
+
+
+    protected function getFormArray($sType = null) {
+        return parent::getFormArray($sType); // TODO: Change the autogenerated stub
     }
 
 }

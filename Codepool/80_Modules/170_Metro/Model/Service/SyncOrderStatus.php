@@ -117,4 +117,9 @@ class ML_Metro_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Sync
         }
         return $aRequest;
     }
+
+    public function getOrderstatusCarrier() {
+        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
+        return $sConfigCarrier;
+    }
 }

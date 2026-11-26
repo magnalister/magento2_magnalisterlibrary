@@ -37,7 +37,7 @@ class ML_Hood_Controller_Hood_Config_Prepare extends ML_Form_Controller_Widget_F
 
     public function paymentMethodsField(&$aField) {
 
-        $aField['values'] = MLModul::gi()->getPaymentOptions();
+        $aField['values'] = MLModule::gi()->getPaymentOptions();
     }
 
     public function paypal_addressField(&$aField) {
@@ -62,12 +62,12 @@ class ML_Hood_Controller_Hood_Config_Prepare extends ML_Form_Controller_Widget_F
     }
 
     public function shippingLocalField(&$aField) {
-        $aField['values'] = MLModul::gi()->getLocalShippingServices();
+        $aField['values'] = MLModule::gi()->getLocalShippingServices();
         $this->_shippingField($aField);
     }
 
     public function shippingInternationalField(&$aField) {
-        $aField['values'] = array_merge(array('' => MLI18n::gi()->get('sHoodNoInternationalShipping')), MLModul::gi()->getInternationalShippingServices());
+        $aField['values'] = array_merge(array('' => MLI18n::gi()->get('sHoodNoInternationalShipping')), MLModule::gi()->getInternationalShippingServices());
         $this->_shippingField($aField);
     }
 

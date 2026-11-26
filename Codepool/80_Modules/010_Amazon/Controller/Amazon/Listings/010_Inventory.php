@@ -26,6 +26,7 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
     private $updatedelete = array();
     private $getPendingItemsCalled = false;
     private $businessFeature;
+    protected $blLoadShopDataByAjax = true;
 
     public function __construct() {
         parent::__construct();
@@ -54,16 +55,11 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
 
         if (!empty($this->add)) {
             foreach ($this->add as $item) {
-                if ($item['Mode'] == 'PURGE') {
-                    $result['DATA'] = array();
-                }
                 $item = array_merge(array(
                     'pID' => magnaSKU2pID($item['SKU']),
                     'ItemTitle' => '&mdash;',
                     'Type' => 'add',
                 ), $item);
-
-                $this->addProductFromShopDetails($item);
 
                 $item['DateAdded'] = strtotime($item['DateAdded'].' +0000');
                 $this->aData[] = $item;
@@ -78,12 +74,8 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
 
                 $item['Type'] = 'regular';
                 $sTitle = isset($item['Title']) ? $item['Title'] : (isset($item['ItemTitle']) ? $item['ItemTitle'] : '&mdash;');
-                $item['ItemTitleShort'] = (strlen($sTitle) > $this->aSetting['maxTitleChars'] + 2) ?
-                    (fixHTMLUTF8Entities(substr($sTitle, 0, $this->aSetting['maxTitleChars'])).'&hellip;') :
-                    fixHTMLUTF8Entities($sTitle);
+                $item['ItemTitleShort'] = $this->getShortTitle($sTitle);
                 $item['DateAdded'] = ((isset($item['DateAdded'])) ? $item['DateAdded'] : '');
-
-                $this->addProductFromShopDetails($item);
 
                 if (array_key_exists($item['SKU'], $this->updatedelete)) {
                     $tItem = $this->updatedelete[$item['SKU']];
@@ -102,30 +94,22 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
         }
     }
 
-    private function addProductFromShopDetails(&$item) {
+    /**
+     * Shop data (cached for all marketplaces) plus the shortened shop title.
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = parent::addShopProductData($item);
         $item['ShopProductTitleShort'] = '&mdash;';
-        $item['ShopQuantity'] = '&mdash;';
         $item['ShopProductTitle'] = '&mdash;';
-        $item['editUrl'] = '';
-        $item['exits'] = false;
-
-        $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
-        if ($oProduct->exists()) {
-            $item['exits'] = true;
-            $sTitle = $oProduct->getName();
-            $item['ShopProductTitleShort'] = (strlen($sTitle) > $this->aSetting['maxTitleChars'] + 2) ?
-                (fixHTMLUTF8Entities(substr($sTitle, 0, $this->aSetting['maxTitleChars'])).'&hellip;') :
-                fixHTMLUTF8Entities($sTitle);
+        if (!empty($item['found'])) {
+            $sTitle = $item['ShopTitle'];
+            $item['ShopProductTitleShort'] = $this->getShortTitle($sTitle);
             $item['ShopProductTitle'] = $sTitle;
-            $item['editUrl'] = $oProduct->getEditLink();
-            $item['ShopQuantity'] = $oProduct->getStock();
-            try {
-                $item['ShopPrice'] = $oProduct->getShopPrice();
-            } catch (Exception $e) {
-                $item['ShopPrice'] = '&mdash;';
-                MLMessage::gi()->addDebug($e);
-            }
         }
+        return $item;
     }
 
     protected function getFields() {
@@ -136,12 +120,14 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
                 'Sorter' => 'sku',
                 'Getter' => 'getSKU',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => null,
                 'Field' => 'ShopProductTitle',
+                'ShopData' => true,
             ),
             'MarketplaceTitle' => array(
                 'Label' => $oI18n->ML_AMAZON_LABEL_TITLE,
@@ -160,6 +146,7 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'BusinessPrice' => array(
                 'Label' => $oI18n->ML_AMAZON_LABEL_BUSINESS_PRICE,
@@ -172,6 +159,7 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
                 'Sorter' => 'quantity',
                 'Getter' => 'getQuantities',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'DateAdded' => array(
                 'Label' => $oI18n->ML_GENERIC_CHECKINDATE,
@@ -301,10 +289,6 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
         return $asinLinks;
     }
 
-    protected function getQuantities($item) {
-        return '<td>'.$item['ShopQuantity'].' / '.$item['Quantity'].'</td>';
-    }
-
     protected function getItemDateAdded($item) {
         if (empty($item['DateAdded'])) {
             return '<td>&mdash;</td>';
@@ -341,8 +325,14 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
                 }
             default:
                 {
-                    $html = '
+                    // Status comes from the API: Inactive = not active on Amazon (e.g. suppressed), the stock sync still updates it
+                    if (isset($item['Status']) && $item['Status'] === 'Inactive') {
+                        $html = '
+						<td title="'.$this->__('ML_AMAZON_LABEL_INACTIVE_ON_AMAZON').'"><img src="'.MLHttp::gi()->getResourceUrl('images/status/yellow_dot.png').'" alt="'.$this->__('ML_AMAZON_LABEL_INACTIVE_ON_AMAZON').'"/></td>';
+                    } else {
+                        $html = '
 						<td title="'.$this->__('ML_AMAZON_LABEL_IN_INVENTORY').'"><img src="'.MLHttp::gi()->getResourceUrl('images/status/green_dot.png').'" alt="'.$this->__('ML_AMAZON_LABEL_IN_INVENTORY').'"/></td>';
+                    }
                 }
         }
 
@@ -361,10 +351,10 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
     protected function getBusinessFeature($item) {
         $bB2B = true;
         $bB2C = true;
-        if (!isset($item['BusinessPrice']) || empty($item['BusinessPrice'])) {
+        if (!array_key_exists('BusinessPrice', $item) || !(float)$item['BusinessPrice']) {
             $bB2B = false;
         }
-        if (!isset($item['Price']) || empty($item['Price'])) {
+        if (!array_key_exists('Price', $item) || !(float)$item['Price']) {
             $bB2C = false;
         }
 
@@ -544,14 +534,8 @@ class ML_Amazon_Controller_Amazon_Listings_Inventory extends ML_Listings_Control
         #echo print_m($result);
         if (is_array($result['DATA']) && !empty($result['DATA'])) {
             foreach ($result['DATA'] as $item) {
-                /* Get some more informations */
-                if (($item['Mode'] == 'ADD') || ($item['Mode'] == 'PURGE')) {
-                    $oMLProduct = MLProduct::factory();
-                    if ($oMLProduct->getByMarketplaceSKU($item['SKU'])->exists() || $oMLProduct->getByMarketplaceSKU($item['SKU'], true)->exists()) {
-                        $item['ShopItemName'] = strip_tags($oMLProduct->getName());
-                    } else {
-                        $item['ShopItemName'] = '--';
-                    }
+                /* Shop data comes by ajax */
+                if ($item['Mode'] == 'ADD') {
                     unset($item['BatchID']);
                     $this->add[$item['SKU']] = $item;
                 } else {

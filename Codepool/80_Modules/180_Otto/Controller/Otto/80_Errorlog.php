@@ -25,7 +25,7 @@ class ML_Otto_Controller_Otto_Errorlog extends ML_ErrorLog_Controller_Widget_Err
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     protected function processErrorAdditonalData(&$item) {
@@ -41,6 +41,10 @@ class ML_Otto_Controller_Otto_Errorlog extends ML_ErrorLog_Controller_Widget_Err
                 'Label' => $this->__('ML_AMAZON_LABEL_ADDITIONAL_DATA'),
                 'Sorter' => 'products_model',
                 'Field' => 'SKU',
+            ),
+            'ErrorCode' => array(
+                'Label' => $this->__('ML_OTTO_ERROR_CODE'),
+                'Field' => 'errorcode',
             ),
             'ErrorMessage' => array(
                 'Label' => $this->__('ML_GENERIC_ERROR_MESSAGES'),
@@ -71,5 +75,15 @@ class ML_Otto_Controller_Otto_Errorlog extends ML_ErrorLog_Controller_Widget_Err
     public function getOrigin($oErrorlog) {
         $aData = $oErrorlog->get('data');
         echo isset($aData['origin']) ? $aData['origin'] : '';
+    }
+
+    public function getErrorcode($oErrorlog) {
+        $sErrorCode = $oErrorlog->get('ErrorCode');
+        echo !empty($sErrorCode) && !$this->isUnixTimestamp($sErrorCode) ? $sErrorCode:'';
+    }
+
+
+    protected function isUnixTimestamp($str) {
+        return ctype_digit($str) && ($str <= PHP_INT_MAX) && ($str >= 0);
     }
 }

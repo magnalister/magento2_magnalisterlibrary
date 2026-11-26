@@ -96,7 +96,8 @@ abstract class ML_Shop_Model_Price_Abstract implements ML_Shop_Model_Price_Inter
             'factor' => $fFactor,
             'signal' => $iSignal,
             'group' => $sGroup,
-            'special' => $blSpecial,
+            // PHP 8.5: the (boolean) cast is deprecated, (bool) is the same cast and works in all PHP versions
+            'special' => (bool)$blSpecial,
             'tax' => $fTax
         );
         return $this;

@@ -19,9 +19,17 @@
 MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selection');
 
 class ML_Cdiscount_Controller_Cdiscount_Prepare_Apply extends ML_Productlist_Controller_Widget_ProductList_Selection {
-    
+
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_subtitle' => 'Subtitle',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+        'reset_attributes' => 'ShopVariation',
+        'reset_shippingprofile' => array('ShippingProfileName', 'ShippingFee', 'ShippingFeeAdditional'),
+    );
     public static function getTabTitle() {
-        return MLI18n::gi()->get('cdiscount_prepare_apply');
+        return MLI18n::gi()->get('module_tab_label_create_new_product');
     }
     
     public static function getTabDefault () {

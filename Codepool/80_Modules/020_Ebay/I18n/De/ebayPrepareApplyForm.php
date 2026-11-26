@@ -36,7 +36,7 @@ MLI18n::gi()->add('ebay_prepare_apply_form', array(
     'field' => array(
         'title' => array(
             'label' => 'Produktname',
-            'hint' => 'Titel max. 80 Zeichen<br />Erlaubte Platzhalter:<br />#BASEPRICE# - Grundpreis<br />Bitte dazu den <span style="color:#e31a1c;">Info-Text in der Konfiguration</span> (bei Template Produktname) beachten.',
+            'hint' => 'max. 80 Zeichen<br />Erlaubte Platzhalter:<br />#BASEPRICE# - Grundpreis<br />Bitte dazu den <span style="color:#e31a1c;">Info-Text in der Konfiguration</span> (bei Template Produktname) beachten.',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'Artikelname immer aktuell aus Web-Shop &uuml;bernehmen',
@@ -45,7 +45,7 @@ MLI18n::gi()->add('ebay_prepare_apply_form', array(
         ),
         'subtitle' => array(
             'label' => 'Untertitel',
-            'hint' => 'Untertitel max. 55 Zeichen <span style="color:#e31a1c">kostenpflichtig</span>',
+            'hint' => 'max. 55 Zeichen <span style="color:#e31a1c">kostenpflichtig</span>',
             'optional' => array(
                 'select' => array(
                     'false' => 'Nicht &Uuml;bertragen',
@@ -94,7 +94,7 @@ MLI18n::gi()->add('ebay_prepare_apply_form', array(
                 <br>
 				<b>Besonderheit "Kleidung &amp; Accessoires"</b><br>
                 <br>
-				Wenn Sie einen Artikel in der Kategorie "Kleidung &amp; Accessoires" einstellen und Galerie oder Galerie Plus auswählen, bieten Sie den Käufern auf der Suchergebnisseite die Möglichkeit zum "Schnellen Überblick". Galerie Plus muss nicht zusätzlich in Ihrem eBay-Account aktiviert werden.<br>
+				Wenn Sie einen Artikel in der Kategorie "Kleidung &amp; Accessoires" einstellen und Galerie oder Galerie Plus auswählen, bieten Sie den Käufern auf der Suchergebnisseite die Möglichkeit zum "Schnellen Überblick". Galerie Plus muss <strong>nicht</strong> zusätzlich in Ihrem eBay-Account aktiviert werden.<br>
                 <br>
 				<b>eBay-Gebühren</b><br>
                 <br>
@@ -142,7 +142,12 @@ MLI18n::gi()->add('ebay_prepare_apply_form', array(
             . '<dd>erstes Produktbild</dd>'
             . '<dt>#PICTURE2# etc.</dt>'
             . '<dd>zweites Produktbild, mit #PICTURE3#, #PICTURE4# usw. können weitere Bilder übermittelt werden, so viele wie im Shop vorhanden.</dd>'
-            . '</dl>',
+            . '</dl>'
+            . '<br/><b>Platzhalter-Modifikatoren:</b> An jeden Platzhalter kann nach einem Doppelpunkt ein Modifikator angeh&auml;ngt werden.<br/>'
+            . '<i>Datumsformatierung:</i><br/>'
+            . '<code>#PLATZHALTER:date:d.m.Y#</code> &rarr; 15.03.2024<br/>'
+            . '<code>#PLATZHALTER:date:m/d/Y#</code> &rarr; 03/15/2024<br/>'
+            . '<code>#PLATZHALTER:date:d/m/Y#</code> &rarr; 15/03/2024',
             'optional' => array(
                 'checkbox' => array(
                     'labelNegativ' => 'Artikelbeschreibung immer aktuell aus Web-Shop verwenden',
@@ -235,17 +240,21 @@ MLI18n::gi()->add('ebay_prepare_apply_form', array(
             'hint' => 'Wenn aktiv, kann die Käufer / Bieterliste nicht von Dritten eingesehen werden <span style="color:#e31a1c">kostenpflichtig</span>',
             'valuehint' => 'Käufer / Bieterliste nicht öffentlich',
         ),
+        'autopay' => array(
+            'label' => 'AutoPay',
+            'hint' => 'Funktion aktiviert: Sofort-Kaufen-Artikel müssen sofort bezahlt werden.',
+            'help' => 'Funktion aktiviert: Sofort-Kaufen-Artikel müssen sofort bezahlt werden.<br /><br />
+<strong>Hinweise:</strong><ul>
+<li>Diese Funktion ist nicht für alle Händler verfügbar. Prüfen Sie in Ihrem eBay Account, ob Sie hierfür freigeschaltet sind, ggf. beantragen Sie die Freischaltung bei eBay.</li><br />
+<li>Diese Funktion ist nicht in allen Kategorien anwendbar, insbesondere nicht in Immobilen-Kategorien. Wenn Sie in der Artikelvorbereitung keine Checkbox dafür sehen, ist sie nicht anwendbar.</li><br />
+<li>Bei Steigerungsauktionen greift die Funktion nur dann, wenn noch kein Gebot abgegeben wurde und ein Käufer zum Sofortkauf-Preis kauft.</li></ul>',
+            'valuehint' => 'Sofort-Kaufen-Artikel müssen sofort bezahlt werden.',
+        ),
         'bestofferenabled' => array(
             'label' => 'Preisvorschlag',
             'hint' => 'Wenn aktiv, können Käufer eigene Preise vorschlagen',
             'valuehint' => 'Preisvorschlag aktivieren (gilt nur f&uuml;r Artikel ohne Varianten)',
         ),
-        'ebayplus' => array(
-            'label' => 'eBay Plus',
-            'hint' => 'Nur verfügbar, wenn dieses Feature auf eBay freigeschaltet und aktiviert ist',
-            'valuehint' => '\'eBay Plus\' aktivieren',
-        ),
-
         'starttime' => array(
             'label' => 'Startzeit<br />(falls vorbelegt)',
             'hint' => 'Im Normalfall ist ein eBay-Artikel sofort nach dem Hochladen aktiv. Aber wenn Sie dieses Feld füllen, erst ab Startzeit (<span style="color:#e31a1c">kostenpflichtig</span>).',
@@ -469,5 +478,15 @@ MLI18n::gi()->ebay_varmatch_delete_custom_title = 'Varianten-Matching-Gruppe l&o
 MLI18n::gi()->ebay_varmatch_delete_custom_content = 'Wollen Sie die eigene Gruppe wirklich l&ouml;schen?<br />Alle zugeh&ouml;rigen Variantenmatchings werden dann ebenfalls gel&ouml;scht.';
 
 MLI18n::gi()->ebay_prepare_variations_multiselect_hint = '{#i18n:attributes_matching_multi_select_hint#}';
+MLI18n::gi()->{'ebay_variations_shop_value_column'} = 'Shop-Wert';
+MLI18n::gi()->{'ebay_variations_marketplace_value_column'} = 'eBay-Wert';
 MLI18n::gi()->ebay_prepare_verfiyproduct_error_1605109425 = 'Fehler bei der Validierung der Produkte: Das Produkt (SKU: {#sku#}) hat keine gültigen Varianten.';
+
+// eBay Custom Attributes React Component i18n
+MLI18n::gi()->ebay_custom_attributes_title = 'Benutzerdefinierte Attribute';
+MLI18n::gi()->ebay_custom_attribute_matching = 'Benutzerdefinierte Attribut-Zuordnung';
+MLI18n::gi()->ebay_custom_attribute_name = 'Attributname';
+MLI18n::gi()->ebay_custom_attribute_value = 'Attributwert';
+MLI18n::gi()->ebay_add_custom_attribute = 'Benutzerdefiniertes Attribut hinzufügen';
+MLI18n::gi()->ebay_select_attribute_name_source = 'Shop-Attribut für den Namen auswählen';
 

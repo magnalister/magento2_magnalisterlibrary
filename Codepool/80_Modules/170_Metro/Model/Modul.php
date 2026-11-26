@@ -38,6 +38,82 @@ class ML_Metro_Model_Modul extends ML_Modul_Model_Modul_Abstract {
      */
     protected $sMetroSiteId = null;
 
+    /**
+     * Cache if the current metro tab can set stock options. (Cross borders limitation)
+     *
+     * @var bool|null
+     */
+    protected $canSetStockOptionsCache = null;
+
+    /**
+     * The mpID for the tab which has the active stock synchronisation setting.
+     *
+     * @var int|null
+     */
+    protected $crossBordersStockOptionsMpid = null;
+
+    /**
+     * Returns if the current metro tab can set stock options due to metro cross borders.
+     *
+     * Only the first metro tab can set the stock options, if they have the same account and origin settings.
+     *
+     * Optionally a shipping origin and stock sync setting can be passed to check against, this will not be cached.
+     *
+     * @param array{
+     *     clientkey:string,
+     *     shippingorigin:string,
+     *     "stocksync.tomarketplace":string
+     * }|null $settings If set, it will not use the cache and validates the data on these.
+     * @return bool
+     */
+    public function canSetStockOptions() {
+        if (null !== $this->canSetStockOptionsCache) {
+            return $this->canSetStockOptionsCache;
+        }
+
+        /** @var ML_Metro_Helper_Model_CrossBordersConfiguration $crossBorders */
+        $crossBorders = MLHelper::gi('Model_CrossBordersConfiguration');
+        $marketplaceCnt = $crossBorders->countMarketplaces();
+
+        $this->canSetStockOptionsCache = true;
+        if (1 < $marketplaceCnt) {
+            $currentMarketplace = $crossBorders->getMarketplace($this->getMarketPlaceId());
+            $marketplaceIds = array();
+            foreach ($crossBorders->iterateMarketplaces() as $marketplace) {
+                $clientKey = isset($currentMarketplace['clientkey']) ? $currentMarketplace['clientkey'] : '';
+                $shippingOrigin = isset($currentMarketplace['shippingorigin']) ? $currentMarketplace['shippingorigin'] : '';
+                $stockSync = isset($marketplace['stocksync.tomarketplace']) ? $marketplace['stocksync.tomarketplace'] : '';
+                if ($marketplace['mpID'] != $this->getMarketPlaceId()
+                    && (isset($marketplace['clientkey']) ? $marketplace['clientkey'] : '') == $clientKey
+                    && (isset($marketplace['shippingorigin']) ? $marketplace['shippingorigin'] : '') == $shippingOrigin
+                    && 'auto' == $stockSync
+                ) {
+                    $this->canSetStockOptionsCache = false;
+                    break;
+                }
+            }
+        }
+
+        return $this->canSetStockOptionsCache;
+    }
+
+
+    /**
+     * Return the mpID for the marketplace tab, where the stock synchronisation is active.
+     *
+     * @return int|null
+     */
+    public function getCrossBordersStockOptionsMpid($marketplaceId) {
+        if (null === $this->crossBordersStockOptionsMpid) {
+            /** @var ML_Metro_Helper_Model_CrossBordersConfiguration $crossBorders */
+            $crossBorders = MLHelper::gi('Model_CrossBordersConfiguration');
+            $this->crossBordersStockOptionsMpid = $crossBorders
+                ->getCrossBordersStockOptionsMarketplaceId($marketplaceId);
+        }
+
+        return $this->crossBordersStockOptionsMpid;
+    }
+
     public function getConfig($sName = null) {
         if ($sName === 'currency') {
             $mReturn = 'EUR';
@@ -131,6 +207,11 @@ class ML_Metro_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                     'api' => 'Access.Shipping.Destination',
                     'value' => ($this->getConfig('shippingdestination'))
                 ),
+                // "Use the tax rate from METRO": the API then marks every order line ForceMPTax
+                'mwst.frommarketplace' => array(
+                    'api' => 'Orders.ForceMPTax',
+                    'value' => ($this->getConfig('mwst.frommarketplace') ? 'true' : 'false')
+                ),
             ), $this->getInvoiceAPIConfigParameter()
         );
     }
@@ -178,7 +259,7 @@ class ML_Metro_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                 $iSignal = $this->getConfig('price.signal');
                 $iSignal = ($iSignal === '' || $iSignal === null) ? null : $iSignal;
                 $sGroup = $this->getConfig('price.group');
-                $blSpecial = (boolean)$this->getConfig($this->aPrice[$sType]->getSpecialPriceConfigKey());
+                $blSpecial = $this->getConfig($this->aPrice[$sType]->getSpecialPriceConfigKey());
                 $this->aPrice[$sType]->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial);
             } elseif ($sType === 'webshoppriceoptions') {
                 $sKind = $this->getConfig('volumeprices'.$sType.'addkind');
@@ -228,5 +309,12 @@ class ML_Metro_Model_Modul extends ML_Modul_Model_Modul_Abstract {
 
     public function getCountry() {
         return substr($this->getConfig('shippingorigin'), 0, -5);
+    }
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_order' ,
+            'orderimport.shippingmethod'=> 'config_order' ,
+            'lang' => 'config_prepare',
+        );
     }
 }

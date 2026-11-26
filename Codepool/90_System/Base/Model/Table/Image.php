@@ -76,11 +76,56 @@ class ML_Base_Model_Table_Image extends ML_Database_Model_Table_Abstract {
         }
         return parent::set($sName, $mValue);
     }
+
+    /**
+     * Returns the creation date.
+     *
+     * @param string $filePath
+     * @return false|int
+     */
+    protected function fileCTime($filePath)
+    {
+        return filectime($filePath);
+    }
+
+    /**
+     * Returns if the file exists.
+     *
+     * @param string $filePath
+     * @return bool
+     */
+    protected function fileExists($filePath){
+        return file_exists($filePath);
+    }
+
+    /**
+     * Returns the last modified date.
+     *
+     * @param string $filePath
+     * @return false|int
+     */
+    protected function fileMTime($filePath)
+    {
+        return filemtime($filePath);
+    }
+
+    /**
+     * Returns the file size.
+     *
+     * @param string $filePath
+     * @return false|int
+     */
+    protected function fileSize($filePath)
+    {
+        return filesize($filePath);
+    }
     
     public function destinationIsActual($blSave = false) {
         $sSrc = $this->get('sourcePath');
         $sDst = $this->get('destinationPath');
         $blSkip = $this->get('skipCheck');
+
+        // Reset and reload from DB
         $this->aOrginData = array();
         $this->aData = array();
         $this->blLoaded = null;
@@ -90,18 +135,18 @@ class ML_Base_Model_Table_Image extends ML_Database_Model_Table_Abstract {
             ->set('skipCheck', $blSkip)
             ->load()
         ;
-        if (file_exists($sSrc)) {
+        if ($this->fileExists($sSrc)) {
             $this
-                ->set('sourceDateCreated', date('Y-m-d H:i:s', filemtime($sSrc)))
-                ->set('sourceDateModified', date('Y-m-d H:i:s', filectime($sSrc)))
-                ->set('sourceFileSize', filesize($sSrc))
+                ->set('sourceDateCreated', date('Y-m-d H:i:s', $this->fileMTime($sSrc)))
+                ->set('sourceDateModified', date('Y-m-d H:i:s', $this->fileCTime($sSrc)))
+                ->set('sourceFileSize', $this->fileSize($sSrc))
             ;
         }
-        if (file_exists($sDst)) {
+        if ($this->fileExists($sDst)) {
             $this
-                ->set('destinationDateCreated', date('Y-m-d H:i:s', filemtime($sDst)))
-                ->set('destinationDateModified', date('Y-m-d H:i:s', filectime($sDst)))
-                ->set('destinationFileSize', filesize($sDst))
+                ->set('destinationDateCreated', date('Y-m-d H:i:s', $this->fileMTime($sDst)))
+                ->set('destinationDateModified', date('Y-m-d H:i:s', $this->fileCTime($sDst)))
+                ->set('destinationFileSize', $this->fileSize($sDst))
             ;
             $blActual = !$this->isChanged();
         } else {

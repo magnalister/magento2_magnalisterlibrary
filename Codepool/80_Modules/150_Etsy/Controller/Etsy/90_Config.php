@@ -26,6 +26,7 @@ class ML_Etsy_Controller_Etsy_Config extends ML_Tabs_Controller_Widget_Tabs_File
     public function __construct() {
         parent::__construct();
         MLSetting::gi()->add('aJs', 'etsy.form.js');
+        MLSetting::gi()->add('aJs', 'etsy.processingProfile.js');
     }
 
 }

@@ -161,7 +161,7 @@ MLI18n::gi()->add('ricardo_config_prepare', array(
 			'label' => 'Zustand des Produkts',
 		),
 		'buyingmode' => array(
-			'label' => 'Kauf-Modus',
+			'label' => 'Auktionstyp',
 		),
 		'priceforauction' => array(
 			'label' => 'Auktion Startpreis (CHF)',
@@ -277,7 +277,7 @@ MLI18n::gi()->add('ricardo_config_price', array(
             ',
         ),
         'priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
             'help' => '{#i18n:configform_price_field_priceoptions_help#}',
         ),
         'price.group' => array(
@@ -307,30 +307,7 @@ MLI18n::gi()->add('ricardo_config_sync', array(
     'field' => array(
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong>
-                <ul
-                    <li>Ricardo lässt grundsätzlich keine Lagererhöhung für laufende Angebote zu.
-                        Um dennoch eine automatische Anpassung möglich zu machen, beendet magnalister im Hintergrund ein laufendes Angebot und stellt es mit dem erhöhten Lagerbestand neu ein, sobald diese Funktion aktiviert wird.<br><br>
-                        <b>Auf Ricardo gilt ein Verfügbarkeitslimit. Bitte achten Sie darauf, dass der Lagerbestand pro Artikel, der auf dem {#setting:currentMarketplaceName#} Marktplatz angeboten werden soll, nicht über 999 Stück liegt.</b><br><br>
-                        Wählen Sie "nur Reduzierung", wenn Sie automatische Neueinstellungen vermeiden wollen.</li>
-                    <li>Die Einstellungen unter "Konfiguration" → "Einstellvorgang" → "Stückzahl Lagerbestand" werden berücksichtigt.</li>
-                </ul>
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung Ricardo',
@@ -352,7 +329,7 @@ MLI18n::gi()->add('ricardo_config_sync', array(
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -424,10 +401,10 @@ MLI18n::gi()->add('ricardo_config_orderimport', array(
                 werden Bestellungen voreingestellt st&uuml;ndlich importiert.<br><br>
 				Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in 
                 der Kopfzeile vom magnalister anklicken (oben rechts).<br><br>
-				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) 
+				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) 
                 auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen: <br>
     			<i>{#setting:sImportOrdersUrl#}</i><br><br>
-    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als 
+    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als 
                 viertelst&uuml;ndlich laufen, werden geblockt.
             ',
         ),
@@ -445,7 +422,7 @@ MLI18n::gi()->add('ricardo_config_orderimport', array(
             'label' => 'Bestellstatus im Shop',
             'hint' => '',
             'help' => '
-                Der Status, den eine von DaWanda neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
+                Der Status, den eine von {#setting:currentMarketplaceName#} neu eingegangene Bestellung im Shop automatisch bekommen soll.<br />
                 Sollten Sie ein angeschlossenes Mahnwesen verwenden, ist es empfehlenswert, den Bestellstatus auf "Bezahlt" zu setzen (Konfiguration → Bestellstatus).
             ',
         ),
@@ -565,3 +542,8 @@ MLI18n::gi()->add('ricardo_config_emailtemplate', array(
         ),
     ),
 ), false);
+
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '
+    <li>Auf Ricardo gilt ein Verfügbarkeitslimit. Bitte achten Sie darauf, dass der Lagerbestand pro Artikel, der auf dem {#setting:currentMarketplaceName#} Marktplatz angeboten werden soll, nicht über 999 Stück liegt.</li>
+    <li>Ricardo lässt grundsätzlich keine Lagererhöhung für laufende Angebote zu. Um dennoch eine automatische Anpassung möglich zu machen, beendet magnalister im Hintergrund ein laufendes Angebot und stellt es mit dem erhöhten Lagerbestand neu ein, sobald diese Funktion aktiviert wird. Wählen Sie "nur Reduzierung", wenn Sie automatische Neueinstellungen vermeiden wollen.</li>
+';

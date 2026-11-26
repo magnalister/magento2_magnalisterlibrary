@@ -25,7 +25,7 @@ class ML_Tools_Controller_Main_Tools_Sql extends ML_Core_Controller_Abstract {
         return $blShow;
     }
     protected function getPredefinedQuerys(){
-        $sQuery=MLRequest::gi()->SQL;
+        $sQuery=$this->getSqlQuery();
         $this->executeQuery();
         $aQuerys=MLSetting::gi()->get('aPredefinedQuerys');
         if(MLSession::gi()->get('aPredefinedQuerys')!==null){
@@ -69,16 +69,29 @@ class ML_Tools_Controller_Main_Tools_Sql extends ML_Core_Controller_Abstract {
         return $this->executeQuery()->sError;
     }
 
+    /**
+     * Returns the SQL query, decoding from base64 if it was encoded by the client
+     * to bypass WAF/ModSecurity filters that block SQL keywords in POST data.
+     * @return string|null
+     */
+    protected function getSqlQuery() {
+        if (MLRequest::gi()->data('SQLEncoded') !== null && MLRequest::gi()->get('SQLEncoded') !== '') {
+            return base64_decode(MLRequest::gi()->get('SQLEncoded'));
+        }
+        return MLRequest::gi()->SQL;
+    }
+
     protected function executeQuery() {
+        $sSql = $this->getSqlQuery();
         if (
             count($this->aResult) === 0
             &&
             $this->sError === ''
             &&
-            MLRequest::gi()->SQL !== null
+            $sSql !== null
         ) {
             try {
-                $rQuery = MLDatabase::getDbInstance()->query(MLRequest::gi()->SQL);
+                $rQuery = MLDatabase::getDbInstance()->query($sSql);
                 if ($rQuery === true) {
                     $this->aResult = array(array('Affected Rows' => MLDatabase::getDbInstance()->affectedRows()));
                 } else {

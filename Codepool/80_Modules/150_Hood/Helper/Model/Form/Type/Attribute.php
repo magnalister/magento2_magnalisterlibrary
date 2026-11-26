@@ -21,10 +21,10 @@ class ML_Hood_Helper_Model_Form_Type_Attribute {
     public function fillValue($oProduct, $sLabel) {
         $isMultiProduct = !($oProduct instanceof ML_Shop_Model_Product_Abstract);
         $mValue = '';
-        $blSyncProperties = MLShop::gi()->addonBooked('HoodProductIdentifierSync') && MLModul::gi()->getConfig('syncproperties');
-        $sBrandKey = MLModul::gi()->getConfig('productfield.brand');
-        $sMpnKey = MLModul::gi()->getConfig('manufacturerpartnumber');
-        $sEanKey = MLModul::gi()->getConfig('ean');
+        $blSyncProperties = MLShop::gi()->addonBooked('HoodProductIdentifierSync') && MLModule::gi()->getConfig('syncproperties');
+        $sBrandKey = MLModule::gi()->getConfig('productfield.brand');
+        $sMpnKey = MLModule::gi()->getConfig('manufacturerpartnumber');
+        $sEanKey = MLModule::gi()->getConfig('ean');
         if ($blSyncProperties && in_array($sLabel, array('Marke', 'Hersteller', 'Brand')) && !empty($sBrandKey)) {
             $mValue = $isMultiProduct ? '(matching)' : $oProduct->getModulField('productfield.brand');
         } elseif (in_array($sLabel, array('Herstellernummer', 'MPN')) && !empty($sMpnKey)) {

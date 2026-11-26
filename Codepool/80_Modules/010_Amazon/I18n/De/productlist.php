@@ -2,6 +2,7 @@
 MLI18n::gi()->Amazon_Productlist_Label_sMatchAll='Alle';
 MLI18n::gi()->Amazon_Productlist_Label_sMatchNotMatched='Nur nicht gematchte';
 
+MLI18n::gi()->Amazon_Productlist_Match_Sync_Waiting_Text = 'Bitte haben Sie Geduld, jede Variante wird einzeln überprüft und kann bis zu 10 Sekunden dauern. Bei vielen Varianten stellen Sie außerdem sicher, dass Sie im Shop eingeloggt bleiben, damit der Prozess nicht abgebrochen wird.';
 MLI18n::gi()->Amazon_Productlist_Match_Manual_Title_Single='Single Matching';
 MLI18n::gi()->Amazon_Productlist_Match_Manual_Title_Multi='Multi Matching';
 MLI18n::gi()->Amazon_Productlist_Match_Auto_Title='Automatisches Matching';
@@ -27,11 +28,12 @@ MLI18n::gi()->Amazon_Productlist_Itemsearch_SearchAsin='ASIN Direkteingabe';
 MLI18n::gi()->Amazon_Productlist_Itemsearch_SearchAsin_Field='z.B. B07NQDHC7S';
 MLI18n::gi()->Amazon_Productlist_Cell_aPreparedStatus__true__title='Vorbereitet';
 MLI18n::gi()->Amazon_Productlist_Cell_aPreparedStatus__false__title='Fehlerhaft';
-MLI18n::gi()->Amazon_Productlist_History = 'Historie';
+MLI18n::gi()->Amazon_Productlist_Cell_aPreparedStatus__migration__title = 'Migration erfolgreich durchgeführt - bitte Produkte neu vorbereiten';
 
 //MLI18n::gi()->Amazon_Productlist_Filter_aPreparedStatus
 MLI18n::gi()->Amazon_Productlist_Filter_aPreparedStatus__true='Erfolgreich vorbereitete';
 MLI18n::gi()->Amazon_Productlist_Filter_aPreparedStatus__false='Fehlerhaft vorbereitete';
+MLI18n::gi()->Amazon_Productlist_Filter_aPreparedStatus__migration='Vorbereitung erneut erforderlich';
 
 MLI18n::gi()->Amazon_Productlist_Cell_aPreparedType__manual='Manuelles matchen';
 MLI18n::gi()->Amazon_Productlist_Cell_aPreparedType__auto='Automatisches matchen';

@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -32,7 +32,6 @@ class ML_Idealo_Model_Table_Idealo_Prepare extends ML_Database_Model_Table_Prepa
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'PreparedTS' => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'Verified' => array(
@@ -54,10 +53,12 @@ class ML_Idealo_Model_Table_Idealo_Prepare extends ML_Database_Model_Table_Prepa
             'Type' => 'varchar(124)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'ShippingCost' => array(
-            'Type' => 'decimal(15,4)', 'Null' => self::IS_NULLABLE_NO, 'Default' => 1, 'Extra' => '', 'Comment' => ''
+            // nullable so the prepare form can store "use from configuration" (null falls back to config on upload)
+            'Type' => 'decimal(15,4)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'ShippingCostMethod' => array(
-            'Type' => 'varchar(20)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            // nullable so it follows the ShippingCost "use from configuration" toggle (null falls back to config on upload)
+            'Type' => 'varchar(20)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'ShippingTime' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
@@ -70,6 +71,49 @@ class ML_Idealo_Model_Table_Idealo_Prepare extends ML_Database_Model_Table_Prepa
         ),
         'DisposalFee' => array( //@depricated no used anymore
             'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_YES, 'Default' => '0.00', 'Extra' => '', 'Comment' => ''
+        ),
+        'Deposit' => array(
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'itemConditionType' => array(
+            // idealo "conditionType" (item condition: NEW, AS_NEW, REFURBISHED, USED)
+            // nullable so an unset value falls back to the configuration default on upload
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'itemCondition' => array(
+            // idealo "condition" (specific condition: EXCELLENT, VERY_GOOD, GOOD, ACCEPTABLE)
+            // nullable so an unset value falls back to the configuration default on upload
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        // The columns below map to idealo top-level upload fields. The camelCase column name avoids
+        // underscores (which would complicate the {name}Field method dispatch); the exact underscore
+        // API name (eec_spectrum, ...) is produced via the 'realname' mapping in AddItems.
+        'freeReturnDays' => array(
+            // idealo "freeReturnDays": free returns within N days. Pre-filled from configuration;
+            // nullable so an unset value falls back to the configuration default on upload.
+            'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'eecSpectrum' => array(
+            // idealo "eec_spectrum": energy efficiency spectrum (e.g. "A-G"). Pre-filled from
+            // configuration; nullable so an unset value falls back to the configuration default.
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'eecEfficiencyClass' => array(
+            // idealo "eec_efficiencyClass": energy efficiency class (e.g. "A"). Per-item only;
+            // NOT NULL default '' so an entered value reliably persists (see optionalIsActive).
+            'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+        ),
+        'eecLabelUrl' => array(
+            // idealo "eec_labelUrl": link to the energy label. Per-item only.
+            'Type' => 'varchar(255)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+        ),
+        'eecDataSheetUrl' => array(
+            // idealo "eec_dataSheetUrl": link to the product data sheet. Per-item only.
+            'Type' => 'varchar(255)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+        ),
+        'eecVersion' => array(
+            // idealo "eec_version": EEC label version (e.g. "0"). Per-item only.
+            'Type' => 'varchar(16)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
     );
     protected $aTableKeys = array(

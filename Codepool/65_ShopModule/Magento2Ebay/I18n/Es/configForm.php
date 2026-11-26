@@ -1,6 +1,5 @@
 <?php
 
-
 MLI18n::gi()->{'ebay_config_producttemplate_content'} = '<style>
 ul.magna_properties_list {
     margin: 0 0 20px 0;

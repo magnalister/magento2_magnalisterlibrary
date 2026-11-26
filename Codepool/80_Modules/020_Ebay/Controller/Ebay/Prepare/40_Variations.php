@@ -22,6 +22,20 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
 {
     protected $numberOfMaxAdditionalAttributes = self::UNLIMITED_ADDITIONAL_ATTRIBUTES;
 
+    public function __construct() {
+        parent::__construct();
+
+        // Load React bundle and styles for eBay variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js',
+                'magnalister.react.prepareform.recursive.ajax.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+    }
+
     public function getRequest($sName = null)
     {
         $mParent = parent::getRequest($sName);
@@ -30,7 +44,11 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
                 foreach ($mParent['variationgroups'] as &$aCategory) {
                     $aPackedAttributes = array();
                     foreach ($aCategory as $sAttributeKey => $aAttributeValue) {
-                        $aPackedAttributes[pack('H*', $sAttributeKey)] = $aAttributeValue;
+                        // Legacy PHP forms send hex-encoded keys; React component sends plain text.
+                        $sRawKey = (string)$sAttributeKey;
+                        $bIsHex = ctype_xdigit($sRawKey) && (strlen($sRawKey) % 2 === 0);
+                        $sDecodedKey = $bIsHex ? pack('H*', $sRawKey) : $sRawKey;
+                        $aPackedAttributes[$sDecodedKey] = $aAttributeValue;
                     }
                     $aCategory = $aPackedAttributes;
                 }
@@ -51,7 +69,8 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
                 if (strpos($aAjaxData['method'], 'variationgroups') !== false) {
                     $unpackedKey = explode('.', $aAjaxData['method']);
                     $unpackedKey = $unpackedKey[2];
-                    $packedKey = pack('H*', $unpackedKey);
+                    $bIsHex = ctype_xdigit((string)$unpackedKey) && (strlen((string)$unpackedKey) % 2 === 0);
+                    $packedKey = $bIsHex ? pack('H*', $unpackedKey) : $unpackedKey;
                     $packedKey = str_replace('.', '!dot!', $packedKey);
 
                     $aAjaxData['method'] = str_replace($unpackedKey, $packedKey, $aAjaxData['method']);
@@ -268,7 +287,9 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
                 $sCustomIdentifier = count($aCustomIdentifier) == 2 ? $aCustomIdentifier[1] : '';
                 $aValue = $this->getAttributesFromDB($aNames[1], $sCustomIdentifier);
                 if ($aValue) {
-                    $aFieldName = strtolower(pack('H*', $aNames[2]));
+                    $sRawKey = (string)$aNames[2];
+                    $bIsHex = ctype_xdigit($sRawKey) && (strlen($sRawKey) % 2 === 0);
+                    $aFieldName = strtolower($bIsHex ? pack('H*', $sRawKey) : $sRawKey);
 
                     foreach ($aValue as $sKey => $aMatch) {
                         $sKeyReplacedDot = str_replace('.', '!dot!', $sKey);
@@ -348,4 +369,36 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
             return json_decode($jsonShopVariation['ShopVariation'], true);
         }, $aData);
     }
+
+    /**
+     * Override saveAction to handle React-based variation matching
+     *
+     * The React component saves via AJAX endpoints (reactActionSaveAttributeMatching),
+     * not through the legacy form submission. This override prevents the parent's
+     * saveAction from showing "please select a category" error when the form is
+     * submitted without the legacy variationgroups data structure.
+     *
+     * @param bool $blExecute Whether to execute the action
+     * @return void
+     */
+    public function saveAction($blExecute = true) {
+        if ($blExecute) {
+            $aActions = $this->getRequest($this->sActionPrefix);
+            $savePrepare = isset($aActions['saveaction']) && $aActions['saveaction'] === '1';
+            $aMatching = $this->getRequestField();
+            $sIdentifier = isset($aMatching['variationgroups.value']) ? $aMatching['variationgroups.value'] : null;
+
+            // Only show error if explicitly selected 'none' or empty string
+            // For React-based saves, variationgroups might not be in the request at all
+            if ($sIdentifier === 'none' || $sIdentifier === '') {
+                MLMessage::gi()->addError(self::getMessage('_prepare_match_variations_no_selection'));
+            } elseif ($savePrepare && $sIdentifier !== null) {
+                // Only show success if this is a legacy form save with valid identifier
+                MLRequest::gi()->set('resetForm', true);
+                MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+            }
+            // If sIdentifier is null (React-based save), do nothing - React handles its own messages
+        }
+    }
+
 }

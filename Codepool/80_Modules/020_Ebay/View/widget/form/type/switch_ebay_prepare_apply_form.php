@@ -15,7 +15,7 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-/** @var ML_Hitmeister_Controller_Hitmeister_Prepare_Variations $this */
+/** @var ML_Ebay_Controller_Ebay_Prepare_Apply_Form $this */
 if (!class_exists('ML', false))
     throw new Exception();
 $marketplaceName = MLModule::gi()->getMarketPlaceName();

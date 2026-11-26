@@ -130,6 +130,7 @@ MLI18n::gi()->ML_LABEL_PRODUCTS_WITH_INVALID_MODELNR = 'Produkte mit fehlenden o
 MLI18n::gi()->ML_LABEL_NOT_SET = 'nicht vergeben';
 MLI18n::gi()->ML_LABEL_PRODUCT_ID = 'Produkt ID';
 MLI18n::gi()->ML_LABEL_TAB_IDENT = 'Tab-Bezeichnung (optional)';
+MLI18n::gi()->ML_LABEL_SETTING_WAREHOUSE = 'Tab-Bezeichnung (optional)';
 MLI18n::gi()->ML_LABEL_SKU = 'SKU';
 MLI18n::gi()->ML_LABEL_EAN = 'EAN';
 MLI18n::gi()->ML_LABEL_UPC = 'UPC';
@@ -144,7 +145,6 @@ MLI18n::gi()->ML_LABEL_SHIPPING_DATE = 'Versanddatum';
 MLI18n::gi()->ML_LABEL_ESTIMATED_ARRIVAL_DATE = 'Gesch&auml;tztes Ankunftsdatum';
 MLI18n::gi()->ML_LABEL_DONT_USE = 'Nicht verwenden';
 MLI18n::gi()->ML_LABEL_SELECT_TABLE_FIRST = 'Bitte erst Tabelle w&auml;hlen';
-MLI18n::gi()->ML_LABEL_HISTORY = 'Historie';
 MLI18n::gi()->ML_LABEL_PROMISE_DATE = 'Versand bis';
 MLI18n::gi()->ML_LABEL_ORDER_CANCELLED = 'Bestellung storniert am';
 MLI18n::gi()->ML_LABEL_SELECTED_CATEGORIES = 'Gew&auml;hlte Kategorien';
@@ -154,9 +154,11 @@ MLI18n::gi()->ML_LABEL_TAX_STANDARD = 'Standard';
 MLI18n::gi()->ML_LABEL_TAX_REDUCED = 'Erm&auml;&szlig;igt';
 MLI18n::gi()->ML_LABEL_TAX_FREE = 'Steuerfrei';
 MLI18n::gi()->ML_LABEL_UPDATE = 'Update durchf&uuml;hren';
+MLI18n::gi()->{'ML_LABEL_UPDATE_AVAILABLE'} = 'Update durchf&uuml;hren - eine neuere Version ist verf&uuml;gbar (Build {#build#})';
 MLI18n::gi()->ML_LABEL_IMPORT_ORDERS = 'Bestellungen importieren';
 MLI18n::gi()->ML_LABEL_SYNC_INVENTORY = 'Preis und Lager synchronisieren';
 MLI18n::gi()->ML_LABEL_SYNC_INVENTORY_LOG = 'Protokoll-Start: Inventar-Abgleich Shop > Marketplace';
+MLI18n::gi()->ML_LABEL_API_CALLS_CACHE_LOG = '[Protocol Start] Caching of magnalister API calls';
 MLI18n::gi()->ML_LABEL_SYNC_CONTINUE_MODE = ' im Continue-Modus';
 MLI18n::gi()->ML_LABEL_SYNC_ORDERSTATUS = 'Bestellstatus synchronisieren';
 MLI18n::gi()->ML_LABEL_WEBSHOP_ORDERSTATUS = 'Webshop-Bestellstatus';
@@ -200,6 +202,7 @@ MLI18n::gi()->ML_BUTTON_LABEL_ACCEPT = 'Akzeptieren';
 MLI18n::gi()->ML_BUTTON_LABEL_ACCEPT_COSTS = 'Kostenpflichtig Akzeptieren';
 MLI18n::gi()->ML_BUTTON_LABEL_CANCEL = 'Stornieren';
 MLI18n::gi()->ML_BUTTON_LABEL_ABORT = 'Abbrechen';
+MLI18n::gi()->ML_BUTTON_LABEL_CONTINUE = 'Fortfahren';
 MLI18n::gi()->ML_BUTTON_LABEL_GO = 'Los';
 MLI18n::gi()->ML_BUTTON_LABEL_BACK = 'Zur&uuml;ck';
 MLI18n::gi()->ML_BUTTON_LABEL_SAVE_DATA = 'Daten speichern';
@@ -214,7 +217,6 @@ MLI18n::gi()->ML_BUTTON_LABEL_BACK_TO_TEMPLATEADMIN = 'Zur&uuml;ck zur Vorlagenv
 MLI18n::gi()->ML_BUTTON_LABEL_BACK_TO_CHECKIN = 'Zur&uuml;ck';
 MLI18n::gi()->ML_BUTTON_LABEL_ADMINISTRATE_TEMPLATES = 'Vorlagen verwalten';
 MLI18n::gi()->ML_BUTTON_LABEL_CHECKIN_ADD = 'Artikel jetzt hochladen / &auml;ndern';
-MLI18n::gi()->ML_BUTTON_LABEL_CHECKIN_PURGE = 'Inventar vollst&auml;ndig ersetzen';
 MLI18n::gi()->ML_BUTTON_LABEL_RETRY = 'Einstellen erneut versuchen';
 MLI18n::gi()->ML_BUTTON_LABEL_YES = 'Ja';
 MLI18n::gi()->ML_BUTTON_LABEL_NO = 'Nein';
@@ -222,11 +224,9 @@ MLI18n::gi()->ML_BUTTON_RESTORE_DEFAULTS = 'Standard wiederherstellen';
 MLI18n::gi()->ML_BUTTON_RELOAD_INVENTORY = 'Inventaransicht aktualisieren';
 MLI18n::gi()->ML_BUTTON_REFRESH_STOCK = 'Lageranzahl f&uuml;r alle aktualisieren';
 MLI18n::gi()->ML_BUTTON_LABEL_EXPERTVIEW = 'Experteneinstellungen';
-MLI18n::gi()->ML_BUTTON_LABEL_REVERT = 'Vorbereitung aufheben';
 
 MLI18n::gi()->ML_HINT_NO_PRODUCTS_SELECTED = 'Sie m&uuml;ssen mindestens ein Produkt ausw&auml;hlen bevor Sie diese Aktion durchf&uuml;hren k&ouml;nnen.';
 MLI18n::gi()->ML_HINT_HEADLINE_EXCEEDING_INCLUSIVE_LISTINGS = '&Uuml;berschreitung der Uploads/Imports';
-MLI18n::gi()->ML_HINT_HEADLINE_CONFIRM_PURGE = 'Inventar vollst&auml;ndig ersetzen?';
 
 /* Texts */
 MLI18n::gi()->ML_TEXT_MAKE_YOUR_CHOISE = 'Bitte w&auml;hlen Sie oben Ihren Marketplace aus.';
@@ -296,10 +296,7 @@ MLI18n::gi()->ML_TEXT_CONFIG_SAVED_SEMI_SUCCESSFULLY = 'Einige &Auml;nderungen k
             Die alten Werte wurden an diesen Stellen wiederhergestellt.';
 MLI18n::gi()->ML_TEXT_TEMPLATE_INFO = 'In den Vorauswahlen speichern Sie eine Auswahl an Produkten mit verschiedenen Werten, die nachtr&auml;glich vor dem Einstellprozess 
             teilweise &auml;nderbar sind.';
-MLI18n::gi()->ML_TEXT_CONFIRM_PURGE = '<strong>Hinweis:</strong> Sie sind dabei Ihr Inventar vollst&auml;ndig zu ersetzen. 
-        Dieser Vorgang l&ouml;scht erst <strong>komplett</strong> Ihren Marketplace-Bestand, und ersetzt ihn dann mit den hier ausgew&auml;hlten Artikeln.<br/><br/>
-            Wollen Sie wirklich fortfahren?';
-MLI18n::gi()->ML_TEXT_TAB_IDENT = 'Legt die Bezeichnung des Tabs f&uuml;r diesen Marketplace fest, um ihn besser von den anderen Marketplace-Tabs unterscheiden zu k&ouml;nnen (optional).';
+MLI18n::gi()->ML_TEXT_TAB_IDENT = 'Legt die Bezeichnung des Tabs f&uuml;r diesen Marktplatz fest, um ihn besser von den anderen Marktplatz-Tabs unterscheiden zu k&ouml;nnen (optional).';
 MLI18n::gi()->ML_TEXT_FTP_CORRECT = 'FTP Zugangsdaten &uuml;berpr&uuml;ft und gespeichert.';
 MLI18n::gi()->ML_TEXT_ORDERS_IMPORTED = 'Bestellungen wurden Importiert';
 MLI18n::gi()->ML_TEXT_CONFIRM_SKU_CHANGE_TITLE = 'Warnung!';
@@ -471,6 +468,10 @@ MLI18n::gi()->ML_GENERIC_AUTOMATIC_ORDER = 'Dies ist eine von magnalister automa
 MLI18n::gi()->ML_GENERIC_AUTOMATIC_ORDER_MP = 'magnalister-Verarbeitung (%s)';
 MLI18n::gi()->ML_GENERIC_AUTOMATIC_ORDER_MP_SHORT = 'magnalister-Verarbeitung (%s)';
 MLI18n::gi()->ML_GENERIC_ORDER_THROUGH_COMPARISON_SHOPPING = 'Der Kunde der diese Bestellung get&auml;tigt hat, wurde durch %s auf Ihren Shop aufmerksam.';
+MLI18n::gi()->ML_GENERIC_IMPORT_CATEGORIES = '{#marketplace#} Kategorie Import';
+MLI18n::gi()->ML_GENERIC_IMPORT_CATEGORIES_SUCCESS = 'Kategorie Import abgeschlossen';
+MLI18n::gi()->{'ML_GENERIC_CATEGORIES_LAST_SYNC'} = 'Daten synchronisiert';
+MLI18n::gi()->{'ML_DATETIME_FORMAT'} = 'd.m.Y, H:i';
 
 MLI18n::gi()->ML_GENERIC_STATUS_LOGIN_SAVED = 'Die Zugangsdaten wurden erfolgreich an den magnalister-Service &uuml;bermittelt.';
 MLI18n::gi()->ML_GENERIC_STATUS_LOGIN_SAVEERROR = 'Die Zugangsdaten konnten nicht an den magnalister-Service &uuml;bermittelt werden.';
@@ -526,6 +527,7 @@ MLI18n::gi()->ML_AMAZON_LABEL_DELETE_WAIT = 'Als gel&ouml;scht markiert';
 MLI18n::gi()->ML_AMAZON_LABEL_DELETE_DONE = 'L&ouml;schvorgang abgeschlossen';
 MLI18n::gi()->ML_AMAZON_LABEL_DELETE_FAIL = 'L&ouml;schvorgang fehlgeschlagen';
 MLI18n::gi()->ML_AMAZON_LABEL_IN_INVENTORY = 'Aktuell im Inventar';
+MLI18n::gi()->ML_AMAZON_LABEL_INACTIVE_ON_AMAZON = 'Bei Amazon inaktiv, z. B. von Amazon unterdr&uuml;ckt oder eingeschr&auml;nkt. Den Grund zeigt Amazon Seller Central.';
 MLI18n::gi()->ML_AMAZON_LABEL_LAST_REPORT = 'Letzter Bericht von Amazon';
 MLI18n::gi()->ML_AMAZON_LABEL_LAST_INVENTORY_CHANGE = 'Letzte &Auml;nderung am Inventar';
 MLI18n::gi()->ML_AMAZON_LABEL_NO_INVENTORY = 'Derzeit liegen keine Inventarberichte von Amazon vor.';
@@ -598,14 +600,16 @@ MLI18n::gi()->ML_AMAZON_TEXT_MANUALLY_MATCHING_DESC = 'Die per Checkbox ausgew&a
 MLI18n::gi()->ML_AMAZON_TEXT_AUTOMATIC_MATCHING_DESC = 'Die per Checkbox ausgew&auml;hlten Shop-Artikel werden automatisch im Hintergrund verarbeitet: 
             Der Artikel wird &uuml;ber die hinterlegte EAN automatisch mit der EAN eines bestehenden Amazon Artikels gematcht.<br/ ><br/ >
             Voraussetzung ist die Pflege der EAN-Nummern je Artikel.';
-MLI18n::gi()->ML_AMAZON_TEXT_AUTOMATIC_MATCHING_CONFIRM = 'Bitte beachten Sie, dass das automatische Matching auschlie&szlig;lich &uuml;ber den Abgleich der EAN Nummer 
+MLI18n::gi()->ML_AMAZON_TEXT_AUTOMATIC_MATCHING_CONFIRM = 'Bitte beachten Sie, dass das automatische Matching auschlie&szlig;lich &uuml;ber den Abgleich der EAN Nummer
             erfolgt. M&ouml;glicherweise werden Artikel aus Amazon gematcht, deren Beschreibungen oder Produktbilder eine mindere Qualit&auml;t aufweisen. Daher kann das
             Matching zu einem schlechteren Ergebnis f&uuml;hren, als das manuelle Matching.<br/ ><br/ >
-            RedGecko GmbH &uuml;bernimmt daher keine Haftung f&uuml;r die Korrektheit der gematchten Produkte.';
+            RedGecko GmbH &uuml;bernimmt daher keine Haftung f&uuml;r die Korrektheit der gematchten Produkte.<br/ ><br/ >
+            <b>Hinweis:</b> Bereits gematchte Produkte werden &uuml;bersprungen. Um ein bereits gematchtes Produkt erneut zu matchen, muss das bestehende Matching zuerst aufgehoben werden.';
 MLI18n::gi()->ML_AMAZON_TEXT_MATCHING_NO_ITEMS_SELECTED = 'Sie haben noch keine Artikel ausgew&auml;hlt.';
-MLI18n::gi()->ML_AMAZON_TEXT_AUTOMATIC_MATCHING_SUMMARY = '%d Artikel wurden erfolgreich gematcht. <br/ ><br/ >
-            %d Artikel konnten nicht erfolgreich gematcht werden.<br/ >
-            Davon %d mit mehrfachen Ergebnissen.';
+MLI18n::gi()->ML_AMAZON_TEXT_AUTOMATIC_MATCHING_SUMMARY = '%d Artikel/Varianten wurden erfolgreich gematcht. <br/ ><br/ >
+            %d Artikel/Varianten konnten nicht erfolgreich gematcht werden.<br/ >
+            Davon %d mit mehrfachen Ergebnissen.<br/ ><br/ >
+            %d bereits gematchte Artikel/Varianten wurden &uuml;bersprungen.';
 MLI18n::gi()->ML_AMAZON_TEXT_APPLY_REQUIERD_FIELDS = '<b>Hinweis:</b> Die mit <span class="bull">&bull;</span> markierten Felder sind Pflichtfelder und m&uuml;ssen ausgef&uuml;llt werden.';
 MLI18n::gi()->ML_AMAZON_TEXT_APPLY_MANUFACTURER_NAME = 'Hersteller des Produktes';
 MLI18n::gi()->ML_AMAZON_TEXT_APPLY_BRAND = 'Marke oder Hersteller des Produktes';
@@ -785,6 +789,10 @@ MLI18n::gi()->ML_LABEL_EBAY_TITLE = 'eBay Titel';
 MLI18n::gi()->ML_PRICE_SHOP_PRICE_EBAY = 'Preis Shop / eBay';
 MLI18n::gi()->ML_STOCK_SHOP_STOCK_EBAY = 'Bestand: Shop / eBay';
 MLI18n::gi()->ML_LAST_SYNC = 'Letzte Synchronisation';
+MLI18n::gi()->ML_LAST_SYNC_NEVER = 'noch nie';
+MLI18n::gi()->ML_LAST_SYNC_TODAY = 'heute';
+MLI18n::gi()->ML_LAST_SYNC_ONE_DAY_AGO = 'vor 1 Tag';
+MLI18n::gi()->ML_LAST_SYNC_DAYS_AGO = 'vor %s Tagen';
 MLI18n::gi()->ML_EBAY_N_PENDING_UPDATES_ESTIMATED_TIME_M = '%s Artikel werden derzeit synchronisiert. Restdauer ca. %s Minuten.';
 MLI18n::gi()->ML_LABEL_EBAY_DELETION_REASON = 'Gel&ouml;scht durch';
 MLI18n::gi()->ML_SYNCHRONIZATION = 'Lagerabgleich';
@@ -1015,6 +1023,7 @@ MLI18n::gi()->ML_TOPTEN_DELETE_HEAD = 'L&ouml;schen';
 MLI18n::gi()->ML_TOPTEN_DELETE_DESC = 'Markieren Sie mehrere Einträge indem Sie STRG gedr&uuml;ckt halten.';
 MLI18n::gi()->ML_TOPTEN_DELETE_INFO = 'Schnellauswahl-Kateogrien wurden gelöscht';
 MLI18n::gi()->ML_TOPTEN_TEXT = 'Schnellauswahl-Kateogrien';
+MLI18n::gi()->ML_QUICK_SELECT = 'Schnellauswahl';
 
 MLI18n::gi()->ML_DAWANDA_TEXT_NO_MATCHED_PRODUCTS = 'Es sind noch keine Produkte f&uuml;r DaWanda vorbereitet worden. Bevor Sie Produkte hier hochladen k&ouml;nnen, m&uuml;ssen Sie diese unter dem Reiter "Produkte vorbereiten" bearbeiten.<br>
         Falls Sie an der Stelle Artikel vermissen sollten, die Sie bereits vorbereitet haben, &uuml;berpr&uuml;fen Sie, ob diese ggf. auf Inaktiv gesetzt sind und Sie die Konfiguration entsprechend eingestellt haben.';
@@ -1037,9 +1046,9 @@ MLI18n::gi()->ML_RICARDO_PRODUCTS_NOT_SYNCRONIZED = 'Der Marktplatz verarbeitet 
 
 MLI18n::gi()->ML_HITMEISTER_TEXT_NO_MATCHED_PRODUCTS = 'Es sind noch keine Produkte f&uuml;r Kaufland.de vorbereitet worden. Bevor Sie Produkte hier hochladen k&ouml;nnen, m&uuml;ssen Sie diese unter dem Reiter "Produkte vorbereiten" bearbeiten.<br>
         Falls Sie an der Stelle Artikel vermissen sollten, die Sie bereits vorbereitet haben, &uuml;berpr&uuml;fen Sie, ob diese ggf. auf Inaktiv gesetzt sind und Sie die Konfiguration entsprechend eingestellt haben.';
-MLI18n::gi()->ML_HITMEISTER_LABEL_LAST_REPORT = 'Letzter Bericht von Kaufland.de';
+MLI18n::gi()->ML_HITMEISTER_LABEL_LAST_REPORT = 'Letzter Bericht von Kaufland';
 MLI18n::gi()->ML_HITMEISTER_TEXT_CHECKIN_DELAY = 'Bitte beachten Sie, dass es bis zu zwei Stunden dauern kann bis Einstell- und L&ouml;schvorg&auml;nge
-        vollst&auml;ndig von Kaufland.de verarbeitet werden.';
+        vollst&auml;ndig von Kaufland verarbeitet werden.';
 MLI18n::gi()->ML_HITMEISTER_PRODUCTS_NOT_SYNCRONIZED = 'Der Marktplatz verarbeitet nun ihre Daten und pr&uumlft auf inhaltliche Fehler. Bitte pr&uumlfen Sie nach ca. 30 Minuten den Reiter "Fehlerlog" auf eventuelles Feedback.';
 MLI18n::gi()->sMessageCannotLoadResource = 'CSS und JavaScript Dateien können nicht geladen werden. Bitte führen Sie ein <a style="text-decoration: underline;" onclick="jqml(\'a[data-ml-modal=#ml-modal_updatePlugin]\').trigger(\'click\')">magnalister-Update</a> durch, damit das Plugin richtig dargestellt wird.';
 MLI18n::gi()->ML_PRICEMINISTER_TEXT_CHECKIN_DELAY = 'Bitte beachten Sie, dass es bis zu zwei Stunden dauern kann bis Einstell- und L&ouml;schvorg&auml;nge
@@ -1059,6 +1068,7 @@ MLI18n::gi()->ML_LABEL_DONTSHOWAGAIN = 'Diesen Hinweis nicht mehr anzeigen';
 MLI18n::gi()->ML_ETSY_LABEL_LISTINGID = 'Etsy Artikel Nummer';
 MLI18n::gi()->ML_ETSY_TEXT_CHECKIN_DELAY = 'Bitte beachten Sie, dass es bis zu zehn Minuten dauern kann bis Einstell- und L&ouml;schvorg&auml;nge vollst&auml;ndig von Etsy verarbeitet werden.';
 MLI18n::gi()->ML_ETSY_BUTTON_SAVE_SHIPPING_TEMPLATE = 'Versandgruppe erstellen';
+MLI18n::gi()->ML_ETSY_BUTTON_SAVE_PROCESSING_TEMPLATE = 'Verarbeitungsprofil Erstellen';
 MLI18n::gi()->ML_ETSY_ERROR_CREATE_TOKEN_LINK_TEXT = 'Es konnte keine Verbindung zu Etsy aufgebaut werden. Bitte laden Sie die Seite erneut.<br><br>Sollte der Fehler wiederholt auftreten, setzen Sie sich mit dem magnalister-Support in Verbindung.';;
 MLI18n::gi()->ML_ETSY_ERROR_CREATE_TOKEN_LINK_HEADLINE = 'Token Link konnte nicht erzeugt werden';
 MLI18n::gi()->ML_ETSY_BUTTON_TOKEN_NEW = 'Token beantragen / &auml;ndern';
@@ -1079,6 +1089,10 @@ MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_INVENTORY_TEXT = 'Es werden nun alle verfü
 MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_INVENTORY_TITLE = 'Preis- und Lagerabgleich';
 MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_ProductIdentifier_TITLE = 'EAN- und MPN Synchronisation';
 MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_ProductIdentifier_TEXT = 'Es werden nun alle verfügbaren EAN und MPN vom Webshop zu eBay synchronisiert. Der Prozess dauert in der Regel 30-120 Minuten und läuft im Hintergrund.';
+
+MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_CacheAPICalls_TITLE = 'Cache API Calls';
+MLI18n::gi()->ML_MESSAGE_BEFORE_SYNC_CacheAPICalls_TEXT = 'To make it faster to show and use eBay setting in magnalister, the magnalister plugin cache setting of user eBay account and if these data is not up to data by clicking on this button you can get it newest data from eBay';
+
 
 // Currency Matching Popup Box
 MLI18n::gi()->ML_CHECKCURRENCY_POPUP_TITLE = 'Zustimmung zur automatischen Währungsumrechnung';

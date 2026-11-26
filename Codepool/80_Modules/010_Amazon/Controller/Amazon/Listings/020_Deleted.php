@@ -67,6 +67,13 @@ class ML_Amazon_Controller_Amazon_Listings_Deleted extends ML_Listings_Controlle
         }
     }
 
+    /**
+     * Amazon shows the deleted items of a date range without filter, so there is no search field
+     */
+    protected function isSearchable() {
+        return false;
+    }
+
     public function prepareData() {
         $this->aData = $this->getDeteltedItems();
     }
@@ -78,11 +85,10 @@ class ML_Amazon_Controller_Amazon_Listings_Deleted extends ML_Listings_Controlle
                 'Sorter' => null,
                 'Field' => 'ShopItemName',
             ),
-            'ASIN' => array(
-                'Label' => ML_AMAZON_LABEL_ASIN,
+            'SKU' => array(
+                'Label' => ML_LABEL_SKU,
                 'Sorter' => null,
-                'Getter' => 'getASINLink',
-                'Field' => null,
+                'Field' => 'SKU',
             ),
             'Price' => array(
                 'Label' => ML_AMAZON_LABEL_AMAZON_PRICE,

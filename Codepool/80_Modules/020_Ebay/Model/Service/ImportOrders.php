@@ -36,7 +36,7 @@ class ML_Ebay_Model_Service_ImportOrders extends ML_Modul_Model_Service_ImportOr
 //        }
 //    }
 
-    private $sBlackListedMailPrefix = 'blacklisted-';
+    protected $sBlackListedMailPrefix = 'blacklisted-';
 
     protected function getUpdateMode($aOrder) {
         $blUpdateMode =  parent::getUpdateMode($aOrder) || MLModule::gi()->getConfig('importonlypaid') === '1';

@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2020 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -23,41 +23,57 @@ class ML_ErrorLog_Model_Table_ErrorLog extends ML_Database_Model_Table_Abstract 
     protected $aFields = array (
         'id' => array (
 			'isKey' => true,
-            'Type' => 'int(10) unsigned', 'Null' => 'NO', 'Default' => NULL, 'Extra' => 'auto_increment', 'Comment'=>''
+            'Type' => 'int(10) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => NULL, 'Extra' => 'auto_increment', 'Comment'=>''
         ),
         'mpID' => array (
-            'Type' => 'int(8) unsigned', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'int(8) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment'=>''
         ),
         'BatchId' => array (
-            'Type' => 'int(11) unsigned', 'Null' => 'YES', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'int(11) unsigned', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'products_id' => array (
-            'Type' => 'int(11) unsigned', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'int(11) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment'=>''
         ),
         'products_model' => array (
-            'Type' => 'varchar(64)', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>''
         ),
         'dateadded' => array (
             'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
+        'ErrorCode' => array (
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+        ),
+        'ErrorType' => array (
+            'Type' => 'varchar(15)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=>'Fatal, Error, Warning or Notice, as the API error log shows it'
+        ),
         'errormessage' => array (
-            'Type' => 'text', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type'    => 'text',
+            'Null'    => self::IS_NULLABLE_NO,
+            'Default' => NULL,
+            'Extra'   => '',
+            'Comment' => ''
         ),
         'errorrecommendation' => array (
-            'Type' => 'text', 'Null' => 'YES', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'data' => array (
-            'Type' => 'longtext', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=>''
+            'Type'    => 'longtext',
+            'Null'    => self::IS_NULLABLE_NO,
+            'Default' => NULL,
+            'Extra'   => '',
+            'Comment' => ''
         ),
         'md5' => array(
-            'Type' => 'varchar(32)', 'Null' => 'NO', 'Default' => NULL, 'Extra' => '', 'Comment'=> 'search index'
+            'Type' => 'varchar(32)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment'=> 'search index'
         ),
     );
 	
     protected $aTableKeys = array(
         'PRIMARY' => array('Non_unique' => '0', 'Column_name' => 'id'),
         'search_md5' => array('Non_unique' => '1', 'Column_name' => 'md5'),
+        'idx_errorcode' => array('Non_unique' => '1', 'Column_name' => 'ErrorCode'),
+        'idx_mpid_type_date' => array('Non_unique' => '1', 'Column_name' => 'mpID, ErrorType, dateadded'),
     );
 
     public function addError($productId, $sku, $message, $data) {
@@ -73,11 +89,30 @@ class ML_ErrorLog_Model_Table_ErrorLog extends ML_Database_Model_Table_Abstract 
             $this->set('errormessage', $message);
             $this->set('dateadded', date('Y-m-d H:i:s'));
             $this->set('data', $data);
+            $this->set('ErrorType', self::getErrorTypeFromLevel($data));
             $this->save();
         } else {            
             $this->set('dateadded', date('Y-m-d H:i:s'));
+            $sErrorType = self::getErrorTypeFromLevel($data);
+            if ($sErrorType !== '') { // never wipe a type the entry already has
+                $this->set('ErrorType', $sErrorType);
+            }
             $this->save();
         }
+    }
+
+    /**
+     * Maps the ERRORLEVEL of an API error (FATAL, ERROR, WARNING, NOTICE) to the
+     * ErrorType the API error log stores (Fatal, Error, Warning, Notice).
+     *
+     * @param mixed $data error data, an API error array carries 'ERRORLEVEL'
+     * @return string empty when the data carries no level
+     */
+    public static function getErrorTypeFromLevel($data) {
+        if (is_array($data) && isset($data['ERRORLEVEL']) && is_string($data['ERRORLEVEL']) && $data['ERRORLEVEL'] !== '') {
+            return ucfirst(strtolower($data['ERRORLEVEL']));
+        }
+        return '';
     }
 
     public function addApiError($aError) {

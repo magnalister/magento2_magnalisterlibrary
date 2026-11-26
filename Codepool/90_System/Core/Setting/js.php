@@ -20,26 +20,28 @@
 if (ML::isInstalled()) {
     MLSettingRegistry::gi()->addJs(array(
         'debugFunctions.js',
-        'jquery-1.8.3.js',
+        'jquery-4.0.0.min.js',
+        'jquery-ui-1.14.2.custom.min.js',
+        'jquery-ui-i18n.js',
+        'jquery.timers-1.2.js',
+        'jquery.blockUI.js',
+        'jquery.ba-throttle-debounce.js',
         'jquery.noconflict.js',
         'magnalister.global.ajax.js',
         'magnalister.modal.js',
         'magnalister.translation.modal.js',
-        'jquery.timers-1.2.js',
         'magnalister_general.js',
-        'jquery.blockUI.js',
-        'jquery-ui-1.9.1.custom.js',
-        'jquery-ui-i18n.js',
-        'jquery.ba-throttle-debounce.js',
         'misc-old.js',
         'loading-timer.js',
         'close-message.js',
-        'magnalister.serializedform.js'
+        'magnalister.serializedform.js',
+        'magnalister.preparedtimestamp.js',
+        'magnalister.prepareform.recursive.ajax.js'
     ), false); // false to make sure all these items appear at the beginning of the list.
                // All other js files will depend on those loaded here.
 } else {
     MLSetting::gi()->add('aInstallJs',array(
-        'jquery-1.8.3.js',
+        'jquery-4.0.0.min.js',
         'jquery.noconflict.js',
         'magnalister.global.ajax.js',
         'magnalister.modal.js'

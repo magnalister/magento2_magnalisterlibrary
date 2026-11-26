@@ -73,25 +73,41 @@ class ML_Ebay_Helper_Model_Table_Ebay_ConfigData extends ML_Form_Helper_Model_Ta
     public function orderstatus_paidField(&$aField) {
         $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
     }
-    
+
     public function orderstatus_carrier_defaultField (&$aField) {
-        if (MLSetting::gi()->IVCarrierFreeTextFieldMatching) {//we don't release right now for all because of lot work about content and all detail
-            $aShopFreeTextFieldsAttributes = MLFormHelper::getShopInstance()->getOrderFreeTextFieldsAttributes();
-            $optGroups = array(
-                MLI18n::gi()->get('ebay_config_carrier_option_group_marketplace_carrier').':' => MLFormHelper::getModulInstance()->getCarrier()
-            );
-            if (!empty($aShopFreeTextFieldsAttributes)) {
-                $aShopFreeTextFieldsAttributes['optGroupClass'] = 'freetextfield';
-                $optGroups += array(
-                    MLI18n::gi()->get('ebay_config_carrier_option_group_shopfreetextfield_option_carrier').':' => $aShopFreeTextFieldsAttributes
-                );
-            }
-            $aField['values'] = $optGroups;
-        } else {
-            $aField['values'] = MLFormHelper::getModulInstance()->getCarrier();
-        }
+        $aField = $this->selectWithMatchingOptionsFromTypeValueGenerator(array(), $aField, 'carrier');
     }
-    
+
+    /**
+     * There is no field for "ship method" currently on cdiscount, so we use this field for carrier on cdiscount
+     *
+     * @param $field
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function orderstatus_carrier_matchingField(&$field) {
+        $field['i18n']['matching'] = array(
+            'titlesrc' => MLI18n::gi()->get('config_carrier_matching_title_marketplace_carrier'),
+            'titledst' => MLI18n::gi()->get('config_carrier_matching_title_shop_carrier')
+        );
+        $field['valuesdst'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+        $field['valuessrc'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+
+        $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
+        if (!empty($shopCarriers)) {
+            $field['valuesdst'] = $field['valuesdst'] + $shopCarriers;
+        }
+
+        // Pull Carriers from API
+        $marketplaceDeliveryModes = $this->callApi(array('ACTION' => 'GetCarriers'), 60);
+        $marketplaceDeliveryModes['UseShopValue'] = MLI18n::gi()->ebay_config_use_shop_value;
+        if (!empty($marketplaceDeliveryModes)) {
+            $field['valuessrc'] = $field['valuessrc'] + $marketplaceDeliveryModes;
+        }
+
+        return $field;
+    }
+
     public function inventorysync_priceField (&$aField) {
         $aField['values'] = MLI18n::gi()->get('ebay_configform_pricesync_values');
     }
@@ -157,10 +173,20 @@ class ML_Ebay_Helper_Model_Table_Ebay_ConfigData extends ML_Form_Helper_Model_Ta
         
     public function chinese_price_addKindField (&$aField) {
         $this->price_addKindField($aField);
+        $aField['values']['lump'] = MLI18n::gi()->get('ebay_configform_price_addkind_values__lump');
     }
     
     public function chinese_price_factorField (&$aField) {
         $this->price_factorField($aField);
+        $sKind = $this->getRequestField('chinese.price.addkind');
+        $sKind = $sKind === null ? MLModule::gi()->getConfig('chinese.price.addkind') : $sKind;
+        // pre-defined start price: eBay accepts only values >= 1
+        // non-numeric values already got an error from price_factorField()
+        if ($sKind === 'lump' && isset($aField['value']) && is_numeric($aField['value']) && (float)$aField['value'] < 1) {
+            $this->addError($aField, MLI18n::gi()->get('ebay_configform_price_lump_error'));
+            // addError() doesn't stop saving - save the minimum instead
+            $aField['value'] = '1.00';
+        }
     }
     
     public function chinese_price_signalField (&$aField) {
@@ -246,14 +272,9 @@ class ML_Ebay_Helper_Model_Table_Ebay_ConfigData extends ML_Form_Helper_Model_Ta
     public function productfield_tecdocktypeField(&$aField){
         $aField['values'] = MLFormHelper::getShopInstance()->getShopSystemAttributeList();
     }
-    public function ebayplusField (&$aField) {        
-        $aField['disabled'] = true;
-        $aSetting = MLModule::gi()->getEBayAccountSettings();
-        if(isset($aSetting['eBayPlus']) && $aSetting['eBayPlus'] == "true"){
-            $aField['disabled'] = false;
-        }
+    public function productfield_tecdocktypeconstraintsField(&$aField){
+        $aField['values'] = MLFormHelper::getShopInstance()->getShopSystemAttributeList();
     }
-    
     public function variationDimensionForPicturesField (&$aField) {
         if (MLShop::gi()->addonBooked('EbayPicturePack')) {
             $aField['type'] = 'select';

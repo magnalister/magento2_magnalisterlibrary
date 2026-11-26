@@ -15,6 +15,16 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+/**
+ * OUT OF USE. Ricardo switched its API off on 2026-09-01 and offered no replacement,
+ * so this module is dead code: it cannot talk to the marketplace any more, and no
+ * merchant can run it. It is kept for the time being so that existing installations
+ * still render their history instead of breaking.
+ *
+ * Therefore do not spend any work in 80_Modules/090_Ricardo. If a fix to shared code
+ * needs the same change in every marketplace module, skip this one and note it in the
+ * commit message. Nothing in here can be tested against the marketplace.
+ */
 class ML_Ricardo_Model_Modul extends ML_Modul_Model_Modul_Abstract {
 
     public function getMarketPlaceName($blIntern = true) {
@@ -78,6 +88,9 @@ class ML_Ricardo_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     }
 
     public function isAuthed($blResetCache = false) {
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            return true;
+        }
         if (parent::isAuthed($blResetCache)) {
             if ($this->tokenAvailable($blResetCache)) {
                 $expires = $this->getConfig('token.expires');
@@ -106,7 +119,7 @@ class ML_Ricardo_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $fTax = $this->getConfig('mwst');
             $fTax = $fTax === '' ? null : $fTax;
             $this->oPrice = MLPrice::factory();
-            $blSpecial = (boolean)$this->getConfig($this->oPrice->getSpecialPriceConfigKey());
+            $blSpecial = $this->getConfig($this->oPrice->getSpecialPriceConfigKey());
             $this->oPrice->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial, $fTax);
         }
         return $this->oPrice;
@@ -147,4 +160,13 @@ class ML_Ricardo_Model_Modul extends ML_Modul_Model_Modul_Abstract {
 
         return $bReturn;
     }
+
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'langs' => 'config_prepare',
+        );
+    }
+
 }

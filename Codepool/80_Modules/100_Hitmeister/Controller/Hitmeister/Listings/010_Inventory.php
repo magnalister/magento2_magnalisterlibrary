@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -34,8 +34,12 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
+
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
 
     public function prepareData() {
         $result = $this->getInventory();
@@ -47,23 +51,8 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
                     $item['MarketplaceTitle'] = $item['Title'];
                 }
 
-                $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
-
-                $item['Title'] = '&mdash;';
-                $item['editUrl'] = '';
-                $item['ShopQuantity'] = '&mdash;';
-                if ($oProduct->exists()) {
-                    $item['Title'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                    $item['ShopQuantity'] = $oProduct->getStock();
-                    try {
-                        $item['ShopPrice'] = $oProduct->getShopPrice();
-                    } catch (\Exception $ex) {
-                        //if the price is 0.00 in Shopware
-                        $item['ShopPrice'] = '&mdash;';
-                        MLMessage::gi()->addDebug($ex);
-                    }
-                }
+                // shop data comes by ajax, see addShopProductData()
+                $item['ShopDataSKU'] = $item['SKU'];
 
                 if (isset($item['ItemId']) && $item['SKU'] === $item['ItemId']) {
                     $item['SKU'] = '&mdash;';
@@ -71,6 +60,18 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
             }
             unset($result);
         }
+    }
+
+    /**
+     * Shop data (cached for all marketplaces), the shop title is shown in the field Title.
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = array_merge($item, $this->getShopProductData(trim($item['ShopDataSKU'])));
+        $item['Title'] = !empty($item['found']) ? $item['ShopTitle'] : '&mdash;';
+        return $item;
     }
 
     protected function getFields() {
@@ -81,12 +82,14 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
                 'Sorter' => 'sku',
                 'Getter' => 'getSku',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => null,
                 'Field' => 'Title',
+                'ShopData' => true,
             ),
             'MarketplaceTitle' => array(
                 'Label' => MLI18n::gi()->hitmeister_label_title,
@@ -99,6 +102,7 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
                 'Sorter' => null,
                 'Getter' => 'getLink',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'EAN' => array(
                 'Label' => $oI18n->ML_LABEL_EAN,
@@ -111,12 +115,14 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
                 'Label' => MLI18n::gi()->hitmeister_inventory_listing_quantity,
                 'Sorter' => 'quantity',
                 'Getter' => 'getQuantities',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'DateAdded' => array(
                 'Label' => $oI18n->ML_GENERIC_CHECKINDATE,
@@ -170,17 +176,28 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
             return '<td>&mdash;</td>';
         }
         $addStyle = ($item['Title'] === '&mdash;' && $item['SKU'] !== '&mdash;') ? 'color:#e31e1c;' : '';
+        $sUnitId = htmlspecialchars($item['UnitId'], ENT_QUOTES, 'UTF-8');
+        $sUrl = !empty($item['ProductUrl']) ? $item['ProductUrl'] : '';
+        if ($sUrl !== '' && !preg_match('#^https?://#i', $sUrl)) {
+            $sUrl = '';
+        }
+        if ($sUrl === '') {
+            return '<td><span style="'.$addStyle.'">'.$sUnitId.'</span></td>';
+        }
+        $sUrl = htmlspecialchars($sUrl, ENT_QUOTES, 'UTF-8');
         return '
         <td>
-            <a style=" '.$addStyle.'" href="'.$item['ProductUrl'].'" target="_blank">'.$item['UnitId'].'</a>
+            <a style="'.$addStyle.'" href="'.$sUrl.'" target="_blank" rel="noopener noreferrer">'.$sUnitId.'</a>
         </td>';
     }
 
     protected function getSku($item) {
         $addStyle = ($item['Title'] === '&mdash;' && $item['SKU'] !== '&mdash;') ? 'color:#e31e1c;' : '';
-        $html = '<td>'.$item['SKU'].'</td>';
+        $sSku = $item['SKU'];
+        $sDisplaySku = $this->highlightSkuSpaces($sSku);
+        $html = '<td>'.$sDisplaySku.'</td>';
         if (!empty($item['editUrl'])) {
-            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" style="' . $addStyle . '" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$item['SKU'].'</a></div></td>';
+            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" style="' . $addStyle . '" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$sDisplaySku.'</a></div></td>';
         }
 
         return $html;
@@ -214,9 +231,13 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
     }
 
     protected function postDelete() {
-        MagnaConnector::gi()->submitRequest(array(
-            'ACTION' => 'UploadItems'
-        ));
+        try {
+            MagnaConnector::gi()->submitRequest(array(
+                'ACTION' => 'UploadItems'
+            ));
+        } catch (\Exception $ex) {
+            MLMessage::gi()->addError($ex);
+        }
     }
 
     public function initAction() {
@@ -280,7 +301,7 @@ class ML_Hitmeister_Controller_Hitmeister_Listings_Inventory extends ML_Listings
             'ACTION' => 'ImportInventory'
             ));
 
-            MLModul::gi()->setConfig('inventory.import', time());
+            MLModule::gi()->setConfig('inventory.import', time());
             } catch (MagnaException $e) {
                 $result = array(
                     'STATUS' => 'ERROR'

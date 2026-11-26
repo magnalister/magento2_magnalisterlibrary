@@ -10,11 +10,11 @@
         <tr>
             <th colspan="5">
                 <div class="title">
-                    <span class="darker"><?= ML_LABEL_SHOP_TITLE ?>:</span>
+                    <span class="darker"><?= MLI18n::gi()->ML_LABEL_SHOP_TITLE ?>:</span>
                     <?= $aProduct['Title'] ?>&nbsp;&nbsp;
                     <span>
-                        [<span style="color: #000;"><?= ML_LABEL_ARTICLE_NUMBER ?></span>: <?= $aProduct['Model'] ?>,
-                        <span style="color: #000;"><?= ML_LABEL_SHOP_PRICE_BRUTTO ?></span>: <?= $aProduct['Price'] ?>]
+                        [<span style="color: #000;"><?= MLI18n::gi()->ML_LABEL_ARTICLE_NUMBER ?></span>: <?= $aProduct['Model'] ?>,
+                        <span style="color: #000;"><?= MLI18n::gi()->ML_LABEL_SHOP_PRICE_BRUTTO ?></span>: <?= $aProduct['Price'] ?>]
                     </span>
                 </div>
                 <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('matching') ?>[<?= $aProduct['Id'] ?>][title]"
@@ -30,13 +30,13 @@
                 <button type="button" value="0" name="<?php echo MLHttp::gi()->parseFormFieldName('action'); ?>[prepareaction]"
                         id="priceminister_prepare_match_manual_form_field_prepareaction" style="display: none"></button>
                 <div id="productDetails_<?= $aProduct['Id'] ?>" class="productDescBtn"
-                     title="<?= ML_LABEL_DETAILS ?>"><?= ML_LABEL_DETAILS ?></div>
+                     title="<?= MLI18n::gi()->ML_LABEL_DETAILS ?>"><?= MLI18n::gi()->ML_LABEL_DETAILS ?></div>
             </th>
         </tr>
         </tbody>
         <tbody class="headline">
         <tr>
-            <th class="input"><?= ML_LABEL_CHOOSE ?></th>
+            <th class="input"><?= MLI18n::gi()->ML_LABEL_CHOOSE ?></th>
             <th class="title"><?= MLI18n::gi()->priceminister_label_title ?></th>
             <th class="productGroup"><?= MLI18n::gi()->priceminister_category ?></th>
             <th class="asin"><?= MLI18n::gi()->priceminister_label_item_id ?></th>
@@ -78,7 +78,7 @@
             <td colspan="4"></td>
         </tr>
         <script type="text/javascript">/*<![CDATA[*/
-            (function () {
+            jqml(document).ready(function () {
                 var productDetailJson_<?= $aProduct['Id'] ?> = <?php echo $this->renderDetailView($aProduct); ?>,
 
                     appendFormFields = function (data) {
@@ -97,7 +97,7 @@
                 });
                 jqml('#newSearchGo_<?= $aProduct['Id'] ?>').click(function () {
                     newSearch = jqml('#newSearch_<?= $aProduct['Id'] ?>').val();
-                    if (jqml.trim(newSearch) != '') {
+                    if (String(newSearch ?? '').trim() != '') {
                         jqml.blockUI({message: blockUIMessage, css: blockUICSS});
                         jqml.ajax({
                             type: 'POST',
@@ -129,7 +129,7 @@
                 });
                 jqml('#newEANGo_<?= $aProduct['Id'] ?>').click(function () {
                     newEAN = jqml('#newEAN_<?= $aProduct['Id'] ?>').val();
-                    if (jqml.trim(newEAN) != '') {
+                    if (String(newEAN ?? '').trim() != '') {
                         jqml.blockUI({message: blockUIMessage, css: blockUICSS});
                         jqml.ajax({
                             type: 'POST',
@@ -162,7 +162,7 @@
 
                 jqml('#newPMpIdGo_<?= $aProduct['Id'] ?>').click(function () {
                     newSearch = jqml('#newPMpId_<?= $aProduct['Id'] ?>').val();
-                    if (jqml.trim(newSearch) != '') {
+                    if (String(newSearch ?? '').trim() != '') {
                         jqml.blockUI({message: blockUIMessage, css: blockUICSS});
                         jqml.ajax({
                             type: 'POST',
@@ -195,7 +195,7 @@
 
                 jqml('#newCatGo_<?= $aProduct['Id'] ?>').click(function () {
                     newSearch = jqml('#newCat_<?= $aProduct['Id'] ?>').val();
-                    if (jqml.trim(newSearch) != '') {
+                    if (String(newSearch ?? '').trim() != '') {
                         jqml.blockUI({message: blockUIMessage, css: blockUICSS});
                         jqml.ajax({
                             type: 'POST',
@@ -297,7 +297,7 @@
                 }
 
                 jqml('input:radio:checked').trigger('change');
-            })();
+            });
             /*]]>*/
         </script>
     </table>

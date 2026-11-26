@@ -62,7 +62,7 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function standardPriceField(&$aField) {
-        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
     }
 
     protected function brandField(&$aField) {
@@ -112,26 +112,89 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
                     $aField['value'][] = $sImage;
                 }
             }
+            $mainImage = $this->getField('mainImage', 'value');
+            if (!empty($mainImage)) {
+                if (($key = array_search($mainImage, $aField['value'])) !== false) {
+                    unset($aField['value'][$key]);
+                }
+                $aField['value'] = array_values($aField['value']);
+                // Add the element to the beginning
+                array_unshift($aField['value'], $mainImage);
+            }
         }
+    }
+
+
+    /**
+     * It can affect by product upload
+     *
+     * @param $aField
+     * @return void
+     */
+    protected function mainImageField(&$aField) {
+        $aImages = $aProductImages = $this->oProduct->getImages();
+        if ($this->oProduct->get('parentid') !== '0') {
+            $aImages = array_merge($aProductImages, $this->oProduct->getParent()->getImages());
+        }
+        reset($aImages);
+        foreach ($aImages as $sImage) {
+            try {
+                $aField['values'][$sImage] = MLImage::gi()->resizeImage($sImage, 'products', 80, 80);
+            } catch (Exception $oEx) {
+                MLMessage::gi()->addDebug($oEx);
+            }
+        }
+        $aField['value'] = $this->getFirstValue($aField, current($aImages));
+
     }
 
 
     protected function primaryCategoryNameField(&$aField) {
         $sCategoryID = $this->getField('primarycategory', 'value');
-        $oCat = MLDatabase::factory('Otto_CategoriesMarketplace');
-        $oCat->init(true)->set('categoryid', $sCategoryID);
-        $sCat = $oCat->get('categoryname');
 
-        $aField['value'] = $sCat;
+        // TICKET #610757 - cache category id → name per request.
+        // primaryCategoryNameField runs once per variant; for variant-heavy products
+        // all variants share the same master primarycategory, so the per-variant
+        // SELECT * FROM magnalister_otto_categories_marketplace WHERE categoryid = X
+        // is wasted work. Keyed by category id so a master with multiple categories
+        // still resolves each name once.
+        if (!array_key_exists($sCategoryID, self::$aCategoryNameCache)) {
+            $oCat = MLDatabase::factory('Otto_CategoriesMarketplace');
+            $oCat->init(true)->set('categoryid', $sCategoryID);
+            self::$aCategoryNameCache[$sCategoryID] = $oCat->get('categoryname');
+        }
+
+        $aField['value'] = self::$aCategoryNameCache[$sCategoryID];
     }
+
+    /**
+     * Per-request cache for {@see primaryCategoryNameField()}.
+     * Keyed by Otto category id; value is the marketplace-category display name.
+     *
+     * @see https://otrs.magnalister.com ticket #610757
+     * @var array<string, string|null>
+     */
+    private static $aCategoryNameCache = array();
     /**
      * This function is needed only for additem, and it has no meaning in preparation
      * @param $aField
      */
     public function vatField(&$aField) {
+        $aTaxClasses = MLModule::gi()->getConfig('vat.taxclass');
+        $aOttoCodes = MLModule::gi()->getConfig('vat.ottocode');
+        $aVatMatching = array();
         $taxClassId = $this->oProduct->getTaxClassId();
-        $taxConfiguration = MLModul::gi()->getConfig('vat');
-        $aField['value'] = $taxConfiguration[$taxClassId] ? $taxConfiguration[$taxClassId] : '';
+        if (is_array($aTaxClasses) && is_array($aOttoCodes)) {
+            foreach ($aTaxClasses as $index => $taxClass) {
+                if (isset($aOttoCodes[$index])) {
+                    $aVatMatching[$taxClass] = $aOttoCodes[$index];
+                }
+            }
+            $aField['value'] = isset($aVatMatching[$taxClassId]) ? ($aVatMatching[$taxClassId] ?: '') : '';
+        } else {//supporting old configuration
+            $taxConfiguration = MLModule::gi()->getConfig('vat');
+            $aField['value'] = (is_array($taxConfiguration) && isset($taxConfiguration[$taxClassId])) ? ($taxConfiguration[$taxClassId] ?: '') : '';
+        }
     }
 
     protected function manufacturerField(&$aField) {
@@ -167,25 +230,24 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function currencyField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('currency');
+        $aField['value'] = MLModule::gi()->getConfig('currency');
     }
 
     public function deliveryTypeField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField) !== null ? $this->getFirstValue($aField) : MLModul::gi()->getConfig('deliverytype');
+        $aField['value'] = $this->getFirstValue($aField) !== null ? $this->getFirstValue($aField) : MLModule::gi()->getConfig('deliverytype');
     }
 
     public function deliveryTimeField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField) !== null ? $this->getFirstValue($aField) : MLModul::gi()->getConfig('deliverytime');
-
-        if (!isset($aField['value']) || $aField['value'] === '0') {
-            $this->aErrors[] = 'ML_OTTO_ERROR_WRONG_DELIVERY_TIME';
-        }
+        $aField['value'] = $this->getFirstValue($aField) !== null ? $this->getFirstValue($aField) : MLModule::gi()->getConfig('deliverytime');
     }
 
     protected function MarketplaceAttributesField(&$aField) {
         $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
-        $storedAttributes = $this->getField('ShopVariation', 'value');
-        /** @var ML_Modul_Helper_Model_Service_AttributesMatching $attributesMatchingService */
+        /** @var ML_OTTO_Helper_Model_Service_AttributesMatching $attributesMatchingService */
+        $storedAttributes = $attributesMatchingService->withDefaultCategoryId(
+            $this->getField('ShopVariation', 'value'),
+            $this->getField('primarycategory', 'value')
+        );
         $aCatAttributes = $attributesMatchingService->mergeConvertedMatchingToNameValue(
             $storedAttributes,
             $this->oProduct,
@@ -204,7 +266,7 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
 
     /**
      * Casts the variable to boolean if it has 'true' or 'false' as string
-     * TODO Otto returns data type but this is not imported in v3 maybe later we can
+     * TODO OTTO returns data type but this is not imported in v3 maybe later we can
      * TODO import data type and validate and cast attributes based on data given from otto
      *
      * @param $variable
@@ -255,11 +317,16 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = $this->getFirstValue($aField, array());
     }
 
-    public function processingTimeField(&$aField) {
+    public function shippingprofileField(&$aField) {
+        $aField['values'] = MLModule::gi()->getShippingProfiles();
         $aField['value'] = $this->getFirstValue($aField);
     }
 
-    public function shippingTypeField(&$aField) {
+    public function processingTimeField(&$aField) {
+        $aField['values']['DEFAULT'] = MLI18n::gi()->get('ML_OTTO_PROCESSING_TIME_DEFAULT_VALUE');
+        for ($i = 1; $i < 100; $i++) {
+            $aField['values'][$i] = $i;
+        }
         $aField['value'] = $this->getFirstValue($aField);
     }
 

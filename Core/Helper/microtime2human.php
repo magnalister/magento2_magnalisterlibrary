@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -23,9 +23,14 @@
  */
 function microtime2human($time) {
     $str = '';
+    if ($time > (3600 * 24)) {
+        $hours = floor($time / (3600 * 24));
+        $str .= $hours . 'day';
+        $time -= $hours * (3600 * 24);
+    }
     if ($time > 3600) {
         $hours = floor($time / 3600);
-        $str .= $hours . 'h';
+        $str .= ' ' . $hours . 'h';
         $time -= $hours * 3600;
     }
     if ($time > 60) {

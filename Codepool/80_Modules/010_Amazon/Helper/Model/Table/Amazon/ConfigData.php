@@ -102,17 +102,24 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
         $aField['values'] = MLFormHelper::getModulInstance()->getShippingLocationValues();
     }
     
+    /**
+     * Handling time of the marketplace configuration: a fixed number of days, or a field the value
+     * is taken from per item in the shop.
+     *
+     * The product preparation offers the same list, so an item can be put on a shop field while the
+     * configuration holds a fixed value - see ML_Amazon_Model_Modul::getLeadtimeToShipValues().
+     *
+     * @param array $aField
+     * @return void
+     */
     public function leadtimetoshipField(&$aField) {
-        $aField['values']['-'] = MLI18n::gi()->get('ML_AMAZON_SHIPPING_TIME_DEFAULT_VALUE');
-        $aField['values']['0'] = MLI18n::gi()->get('ML_AMAZON_SHIPPING_TIME_SAMEDAY_VALUE');
-        for ($i = 1; $i < 31; $i++) {
-             $aField['values'][$i.''] = $i;
-        }
-        
+        $aField['values'] = MLModule::gi()->getLeadtimeToShipValues();
     }
+
     public function orderstatus_syncField (&$aField) {
         $aField['values'] = MLI18n::gi()->get('amazon_configform_orderstatus_sync_values');
     }
+
     public function stocksync_toMarketplaceField (&$aField) {
         $aField['values'] = MLI18n::gi()->get('amazon_configform_sync_values');
     }
@@ -230,8 +237,77 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
         $aField['values'] = $aField['i18n']['values'];
     }
 
+    /**
+     * Transforms the B2B Tax Code data for duplicate field display.
+     * Converts old matching format (key=>value pairs) to duplicate format (indexed arrays)
+     */
     public function b2b_tax_codeField(&$aField) {
-        $this->setTaxMatchingField($aField);
+        // Get current saved values for the subfields
+        $taxclassValues = MLModule::gi()->getConfig('b2b.tax_code.taxclass');
+        $amazoncodeValues = MLModule::gi()->getConfig('b2b.tax_code.amazoncode');
+
+        // If subfield values exist and are arrays, they're already in the right format
+        if (!empty($taxclassValues) && is_array($taxclassValues)) {
+            if (!empty($aField['subfields'])) {
+                if (isset($aField['subfields']['taxclass'])) {
+                    $aField['subfields']['taxclass']['value'] = $taxclassValues;
+                }
+                if (isset($aField['subfields']['amazoncode'])) {
+                    $aField['subfields']['amazoncode']['value'] = $amazoncodeValues;
+                }
+            }
+            return;
+        }
+
+        // Check for old matching type data format and convert it
+        $oldMatchingData = MLModule::gi()->getConfig('b2b.tax_code');
+        if (!empty($oldMatchingData) && is_array($oldMatchingData)) {
+            $taxclassArray = array();
+            $amazoncodeArray = array();
+            $index = 0;
+
+            foreach ($oldMatchingData as $shopTax => $amazonCode) {
+                if (!empty($shopTax) || !empty($amazonCode)) {
+                    $taxclassArray[$index] = (string)$shopTax;
+                    $amazoncodeArray[$index] = (string)$amazonCode;
+                    $index++;
+                }
+            }
+
+            // Set the transformed values on the subfields
+            if (!empty($aField['subfields'])) {
+                if (isset($aField['subfields']['taxclass'])) {
+                    $aField['subfields']['taxclass']['value'] = $taxclassArray;
+                }
+                if (isset($aField['subfields']['amazoncode'])) {
+                    $aField['subfields']['amazoncode']['value'] = $amazoncodeArray;
+                }
+            }
+        }
+    }
+
+    /**
+     * Populates the shop tax class dropdown for B2B Tax Code duplicate field
+     */
+    public function b2b_tax_code_taxclassField(&$aField) {
+        $shopTaxes = MLFormHelper::getShopInstance()->getTaxClasses();
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'));
+        if ($shopTaxes) {
+            foreach ($shopTaxes as $tax) {
+                $aField['values'][$tax['value']] = $tax['label'];
+            }
+        }
+    }
+
+    /**
+     * Populates the Amazon B2B tax code dropdown for B2B Tax Code duplicate field
+     */
+    public function b2b_tax_code_amazoncodeField(&$aField) {
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'))
+            + $this->callApi(array(
+                'ACTION' => 'GetB2BProductTaxCode',
+                'CATEGORY' => '',
+            ), 8*60*60);
     }
     
     public function b2b_tax_code_specificField(&$aField)
@@ -286,7 +362,7 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
             + $this->callApi(array(
                 'ACTION' => 'GetB2BProductTaxCode',
                 'CATEGORY' => $category,
-            ), 60);
+            ), 8*60*60);
     }
     
     public function itemConditionField(&$aField){
@@ -316,11 +392,12 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
      *
      * @param $options
      * @param $aField
-     * @param $matchType - carrier or shipmethod
+     * @param $matchType
+     * @param string $requestCarriers
      * @return mixed
      * @throws MLAbstract_Exception
      */
-    protected function selectWithMatchingOptionsFromTypeValueGenerator($options, $aField, $matchType) {
+    protected function selectWithMatchingOptionsFromTypeValueGenerator($options, $aField, $matchType, $requestCarriers = 'GetCarriers') {
         // list of available options
         if (empty($options)) {
             $options = array(
@@ -398,7 +475,7 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
     }
 
     public function orderstatus_shippedaddressField(&$field) {
-        $field['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $field['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
     }
 
     /**
@@ -447,7 +524,63 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
     }
 
     public function orderstatus_shippedaddress_countrycodeField(&$aField) {
-        $aField['values'] = MLModule::gi()->MfsGetConfigurationValues('Countries');
+        $oI18n = MLI18n::gi();
+        $aField['values'] = array('' => $oI18n->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'))
+            + MLModule::gi()->MfsGetConfigurationValues('Countries');
+        $aField['html-data']['amazon-reverse-charge-alert'] = htmlspecialchars(json_encode(array(
+            'title' => html_entity_decode($oI18n->get('amazon_config_orderimport__field__orderstatus.shippedaddress.countrycode__reversechargealerttitle'), ENT_QUOTES, 'UTF-8'),
+            'content' => $oI18n->get('amazon_config_orderimport__field__orderstatus.shippedaddress.countrycode__reversechargealert'),
+            'ok' => $oI18n->get('ML_BUTTON_LABEL_OK'),
+        )), ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
+     * Populates the shipping template dropdown with merchant shipping groups from Amazon.
+     * Shows enumName (display name) but stores enum key (ID) for API submission.
+     * Also handles migration of old display names to enum keys.
+     *
+     * @param array $aField
+     */
+    public function shipping_template_nameField(&$aField) {
+        $aShippingGroups = MLModule::gi()->getMerchantShippingGroups();
+
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'));
+
+        foreach ($aShippingGroups as $sKey => $sName) {
+            $aField['values'][$sKey] = $sName;
+        }
+
+        // Migration: Old duplicate config to single value - take only the default
+        if (isset($aField['value']) && is_array($aField['value'])) {
+            $aDefaultSettings = MLModule::gi()->getConfig('shipping.template');
+            $sDefaultValue = '';
+
+            if (is_array($aDefaultSettings)) {
+                foreach ($aDefaultSettings as $iKey => $aTemplate) {
+                    if (isset($aTemplate['default']) && $aTemplate['default'] == '1' && isset($aField['value'][$iKey])) {
+                        $sDefaultValue = $aField['value'][$iKey];
+                        break;
+                    }
+                }
+            }
+
+            // If no default found, take first non-empty value
+            if (empty($sDefaultValue)) {
+                foreach ($aField['value'] as $sVal) {
+                    if (!empty($sVal)) {
+                        $sDefaultValue = $sVal;
+                        break;
+                    }
+                }
+            }
+
+            $aField['value'] = $sDefaultValue;
+        }
+
+        // Map old display name or numeric index to enum key
+        if (!empty($aField['value']) && is_string($aField['value'])) {
+            $aField['value'] = MLModule::gi()->resolveShippingGroupKey($aField['value'], $aShippingGroups);
+        }
     }
 
     public function imagesizeField(&$aField) {
@@ -489,237 +622,5 @@ class ML_Amazon_Helper_Model_Table_Amazon_ConfigData extends ML_Form_Helper_Mode
         );
     }
 
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_address_countrycodeField(&$aField) {
-        $values = array();
-        foreach ($this->countryCodes as $code => $countryCode) {
-            $values[$code] = $countryCode;
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_returnlocation_address_countrycodeField(&$aField) {
-        // same logic
-        $this->bopis_array_address_countrycodeField($aField);
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_configuration_timezoneField(&$aField) {
-        $values = array();
-        foreach (MLModule::gi()->GetAmazonTimezones() as $timezone) {
-            $values[$timezone] = $timezone;
-        }
-        $aField['values'] = $values;
-    }
-
-    public function bopis_storesField(&$aField) {
-        $values = array();
-        $aStoreAliases = MLModule::gi()->getConfig('bopis.array.alias');
-        $values[''] = MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT');
-        if (!is_array($aStoreAliases)) {
-            $aStoreAliases = array();
-        }
-        foreach ($aStoreAliases as $key => $sStoreAlias) {
-            $values[$key] = $sStoreAlias;
-        }
-        $iStoreIndex = MLRequest::gi()->data('storeindex');
-        $aField['value'] = $iStoreIndex;
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_pickupchannel_inventoryholdperiod_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_configuration_handlingtime_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_pickupchannel_handlingtime_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_configuration_operationalconfiguration_throughputConfig_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_operationalconfiguration_throughputConfig_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_deliverychannel_operationalconfiguration_throughputConfig_timeUnitField(&$aField) {
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        $aField['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_array_capabilities_pickupchannel_operationalconfiguration_throughputConfig_timeUnitField(&$aField) {
-        $aField['values'] = $this->getTimeUnitValues();
-    }
-
-    private function getTimeUnitValues() {
-        $values = array();
-        foreach ($this->timeUnits as $timeUnit) {
-            $values[$timeUnit] = MLI18n::gi()->get('amazon_bopis.handling_time_'.$timeUnit);
-        }
-        return $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_orderstatus_updatesField(&$aField) {
-        $aField['values'] = array('Sync with Shop', 'Allocate manually');
-
-    }
-
-    public function bopis_orderstatus_readyForPickupField(&$field) {
-        $field['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
-        $field['values'] = array('' => MLI18n::gi()->get('ML_LABEL_DONT_USE')) + $field['values'];
-    }
-
-    public function bopis_orderstatus_pickedUpField(&$field) {
-        $field['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
-        $field['values'] = array('' => MLI18n::gi()->get('ML_LABEL_DONT_USE')) + $field['values'];
-    }
-
-    public function bopis_orderstatus_refundField(&$field) {
-        $field['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
-        $field['values'] = array('' => MLI18n::gi()->get('ML_LABEL_DONT_USE')) + $field['values'];
-    }
-
-    public function bopis_orderstatus_openField(&$field) {
-        $field['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
-    }
-
-    public function bopis_refund_reasonField(&$field) {
-        $field['values'] = array();
-        $values[''] =MLI18n::gi()->get('ML_LABEL_DONT_USE');
-        foreach ($this->refundReasons as $refundReason) {
-            $values[$refundReason] = MLI18n::gi()->get('amazon_bopis.refund.reason_'.$refundReason);
-        }
-        $field['values'] = $values;
-    }
-
-    /**
-     * Fetch currently active BOPIS-Stores from Amazon
-     * @param $aField
-     */
-    public function bopis_stockmanagement_storeField(&$aField) {
-        $aField['values'] = MLModule::gi()->GetBopisStores();
-    }
-
-    /**
-     * "bopis.stockmanagement.quantity.type" set values and translation
-     *
-     * @param $aField
-     * @return void
-     */
-    public function bopis_stockmanagement_quantity_typeField(&$aField) {
-        $pleaseSelect = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
-        $defaultStockSettings = MLSetting::gi()->getGlobal('configform_quantity_values');
-
-        foreach ($defaultStockSettings as &$setting) {
-            $setting['optGroupClass'] = 'defaultShopSettings';
-        }
-
-        //@ToDo
-        $shopExclusiveSettings = array();
-        if (false) {
-            $shopExclusiveSettings = array(
-                'warehouse1' => array(
-                    'title' => 'Use Stock of "Warehouse1"',
-                    'textoption' => 0,
-                ),
-                'warehouse2' => array(
-                    'title' => 'Use Stock of "Warehouse2"',
-                    'textoption' => 0,
-                )
-            );
-        }
-
-        $aField['values'] = $pleaseSelect + $defaultStockSettings + $shopExclusiveSettings;
-        if (MLI18n::gi()->isTranslationActive()) {
-            foreach ($aField['values'] as $key => &$value) {
-                $value['translationData'] = MLI18n::gi()->getTranslationData("configform_quantity_values_{$key}_title");
-            }
-        }
-    }
-
-    /**
-     * "bopis.stockmanagement.quantity.value" set value and validation
-     *
-     * @param $aField
-     * @return void
-     * @throws MLAbstract_Exception
-     */
-    public function bopis_stockmanagement_quantity_valueField(&$aField) {
-        $aField['value'] = isset($aField['value']) ? $aField['value'] : array(0);
-
-        if (is_array($aField['value'])) {
-            $configQuantityType = MLModule::gi()->getConfig('bopis.stockmanagement.quantity.type');
-            foreach ($aField['value'] as $key => $value) {
-                if ($configQuantityType != 'stock' && (string)((int)$value) != $value) {
-                    $this->addError($aField, MLI18n::gi()->get('configform_quantity_value_error'));
-                }
-            }
-        }
-    }
 
 }

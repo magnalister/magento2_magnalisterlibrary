@@ -21,6 +21,14 @@ MLI18n::gi()->add('formfields_otto', array(
         'label' => 'VAT',
         'hint' => ''
     ),
+    'vat.taxclass' => array(
+        'label' => 'Shop Tax Class',
+        'hint' => ''
+    ),
+    'vat.ottocode' => array(
+        'label' => 'Otto VAT Code',
+        'hint' => ''
+    ),
     'lang' => array(
         'label' => 'Language',
         'hint' => ''
@@ -29,15 +37,20 @@ MLI18n::gi()->add('formfields_otto', array(
         'label' => 'Image Size',
         'hint' => ''
     ),
+    'shippingprofile' => array(
+        'label' => 'Shipping Profile',
+    ),
     'delivery' => array(
-        'label' => 'Delivery'
+        'label' => 'Delivery',
+        'hint' =>'If "Adopt from shipping profile" is selected, the default processing time from the shipping profile is used. Otherwise, it is overridden and remains unchanged even if the shipping profile is modified. The processing time indicates how long the merchant needs to prepare an order for shipment.<br><br>
+                    Note: The processing time is specified in "business days." It describes the time from order approval to handover to the shipping provider. A "1" counts as same-day shipping (0 days) if processed before the cut-off time.'
     ),
-    'deliverytype' => array(
-        'label' => 'Delivery type'
-    ),
-    'deliverytime' => array(
-        'label' => 'Delivery time in days'
-    ),
+//    'deliverytype' => array(
+//        'label' => 'Delivery type'
+//    ),
+//    'deliverytime' => array(
+//        'label' => 'Delivery time in days'
+//    ),
     'provider' => array(
         'label' => 'Provider'
     ),
@@ -63,13 +76,22 @@ MLI18n::gi()->add('formfields_otto', array(
             ),
         )
     ),
+    'prepare_mainimage' => array(
+        'label' => 'Product Main Image<span class="bull">•</span>',
+        'help' => '<p>Select the image associated with your shop product to be used as the primary image for OTTO.</p>
+<p>Providing a main product image is mandatory for OTTO and must be submitted with a white background and no surrounding elements.</p>
+<p>If you choose the "Always use the latest from the web shop" option, the first image linked to your shop product will automatically be sent to OTTO.</p>
+<p>Please note, for any products already uploaded to OTTO, you\'ll need to re-upload them through magnalister to apply changes to the main product image.</p>',
+        'hint' => '',
+        'optional' => array(
+            'checkbox' => array(
+                'labelNegativ' => 'Always use the latest from the web shop',
+            ),
+        )
+    ),
     'processingtime' => array(
         'label' => 'Processing time in working days',
         'hint' => 'Enter here how many working days you need to process the order (from the receipt of the order to the dispatch of the goods).',
-    ),
-    'shippingtype' => array(
-        'label' => 'Shipping type',
-        'help' => 'Enter witch shipping type. Available values PARCEL and FORWARDER',
     ),
     'freightforwarding' => array(
         'label' => 'Lieferung per Spedition',
@@ -136,6 +158,10 @@ MLI18n::gi()->add('formfields_otto', array(
     'orderstatus.shippedaddress.status' => array(
         'label' => 'Order Status'
     ),
+    'orderstatus.shippedaddress.returnwarehouse' => array(
+        'label' => 'Return warehouse',
+        'firstoption' => 'As in the "Return warehouse" field'
+    ),
     'orderstatus.carrier' => array(
         'label' => 'Carrier',
         'help' => 'Pre-selected freight forwarder confirming shipment to OTTO.',
@@ -169,3 +195,13 @@ MLI18n::gi()->add('otto_prepare_form', array(
         ),
     ),
 ), false);
+
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__firstoption'} = 'OTTO default return warehouse is used';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__pleaseselect'} = 'Please select a return warehouse';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__label'} = 'Return warehouse';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__notloaded'} = 'Return warehouses could not be loaded';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__savedvalue'} = 'Saved return warehouse (list could not be loaded)';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__unknown'} = 'Selected return warehouse no longer exists at OTTO – please choose again';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__multiplewarning'} = 'OTTO: You have more than one return warehouse or return carrier. Please choose in the "Return warehouse" field which one magnalister sends when confirming a shipment. Without a choice, OTTO rejects shipment confirmations.';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__unknownwarning'} = 'OTTO: The selected return warehouse no longer exists at OTTO. Please choose a new one in the "Return warehouse" field, otherwise OTTO may reject shipment confirmations.';
+MLI18n::gi()->{'formfields_otto__orderstatus.returnwarehouse__help'} = '<p>The OTTO return warehouse magnalister sends when a shipment is confirmed. Return warehouses are created and managed in the OTTO partner portal (portal.otto.market). OTTO requires this once you have more than one return warehouse or more than one return carrier. You can choose a different return warehouse per ship-from location under "Confirm Shipping and \'From\' Address"; this field applies to all others.</p>';

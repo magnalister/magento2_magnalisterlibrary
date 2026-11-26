@@ -29,7 +29,6 @@ class ML_GoogleShopping_Model_Table_GoogleShopping_Prepare extends ML_Database_M
             'Type' => 'int(11)', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment'=>''
         ),
         'PreparedTS'   => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment'=>''
         ),
         'channel' => array(
@@ -63,19 +62,19 @@ class ML_GoogleShopping_Model_Table_GoogleShopping_Prepare extends ML_Database_M
             'Type' => 'enum(\'manual\',\'auto\',\'apply\')', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment'=>''
         ),
         'Primarycategory' => array(
-            'Type' => 'text', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment'=>''
         ),
         'PrimaryCategoryName' => array(
-            'Type' => 'text', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment'=>''
         ),
         'Image' => array(
-            'Type' => 'text', 'Null' => 'NO', 'Default' => null,'Extra' => '', 'Comment'=>''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null,'Extra' => '', 'Comment'=>''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'CustomAttributes' => array(
-            'Type' => 'text', 'Null' => 'NO', 'Default' => null, 'Extra' => '', 'Comment' => ''
+            'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
     );
 
@@ -156,27 +155,11 @@ class ML_GoogleShopping_Model_Table_GoogleShopping_Prepare extends ML_Database_M
     protected function insert() {
         if (!$this->allKeysExists()) {
             throw new Exception('not all keys are set'.$this->getMissingKeysInfo());
-        } else {
-            if ($this->sInsertCurrentTimeFieldName != '' && empty($this->aData[$this->sInsertCurrentTimeFieldName])) {
-
-                $this->set($this->sInsertCurrentTimeFieldName, date('Y-m-d H:i:s'));
-            }
-            $aData = array();
-            $aKeys = array_keys(array_change_key_case($this->aFields, CASE_LOWER));
-
-            //insert correct category name
-            $this->aData['primarycategoryname'] = $this->retrieveValidCategoryName();
-
-
-            foreach (array_keys($this->aData) as $sKey) {
-                if (in_array(strtolower($sKey), $aKeys)) {
-                    $aData[$sKey] = $this->aData[$sKey];
-                }
-            }
-
-            MLDatabase::getDbInstance()->insert($this->sTableName, $aData) ;
-            return $this;
         }
+        //insert correct category name
+        $this->aData['primarycategoryname'] = $this->retrieveValidCategoryName();
+        // parent supplies the prepared timestamp default and filters unknown fields
+        return parent::insert();
     }
 
     /**

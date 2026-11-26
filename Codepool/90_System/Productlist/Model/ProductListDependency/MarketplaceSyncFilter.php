@@ -12,7 +12,7 @@
  *
  *   -----------------------------------------------------------------------------
  *   @author magnalister
- *   @copyright 2010-2022 RedGecko GmbH -- http://www.redgecko.de
+ *   @copyright 2010-2026 RedGecko GmbH -- http://www.redgecko.de
  *   @license Released under the MIT License (Expat)
  *   -----------------------------------------------------------------------------
  */
@@ -24,6 +24,20 @@ MLFilesystem::gi()->loadClass('ProductList_Model_ProductListDependency_SelectFil
 class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract {
 
     protected $aFilterValues = null;
+
+    /**
+     * Allowed filter keys for this marketplace.
+     * Override in marketplace-specific subclass to allow more options (e.g. notTransferred, sync, expired).
+     * @var string[]
+     */
+    protected $aAllowedFilterKeys = array('all', 'notActive', 'active');
+
+    /**
+     * I18n translation key prefix for filter labels.
+     * Base class uses 'Simple' variant (2 options). Override to 'Productlist_Filter_aMarketplaceSync' for full 6-option set.
+     * @var string
+     */
+    protected $sFilterI18nKey = 'Productlist_Filter_aMarketplaceSyncSimple';
 
     protected $aConfig = array(
         'blPrepareMode' => true,
@@ -65,6 +79,9 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
      * @return string rendered HTML
      */
     public function renderFilter(ML_Core_Controller_Abstract $oController, $sFilterName) {
+        if (empty($this->aAllowedFilterKeys)) {
+            return '';
+        }
         return $oController->includeViewBuffered('widget_productlist_filter_select_marketplacesync_snippet', array(
             'aFilter' => array(
                 'name' => $sFilterName,
@@ -111,39 +128,19 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
         $sValue = $this->getFilterValue();
         if ($sValue !== 'all' && in_array($sValue, array_keys($this->getFilterValues()))) {
             $sProductTable = MLProduct::factory()->getTableName();
-            // get masterarticles which have prepared variants
+            $sIdentColumn = MLDatabase::factory('config')
+                ->set('mpid', 0)->set('mkey', 'general.keytype')
+                ->get('value') == 'pID' ? 'master.productsid' : 'master.productssku';
             $sSql = "
-                SELECT master.id
-                FROM `".$sProductTable."` master 
+                SELECT DISTINCT ".$sIdentColumn."
+                FROM `".$sProductTable."` master
                 INNER JOIN `".$sProductTable."` variant ON master.id = variant.parentid
                 LEFT JOIN `".MLDatabase::getMarketplaceSyncFilterTableInstance()->getTableName()."` mpStatus ON mpStatus.MagnalisterProductId = variant.id
-                    AND mpStatus.`MarketplaceId` = '".MLModule::gi()->getMarketPlaceId()."'"."
+                    AND mpStatus.`MarketplaceId` = '".MLModule::gi()->getMarketPlaceId()."'
                 WHERE ".$this->getFilterSql()." AND master.ParentId='0'
-                GROUP BY master.id
             ";
-            $aIds = MLDatabase::getDbInstance()->fetchArray($sSql, true);
-            //            if ($this->getConfig('blPrepareMode') && in_array(strtolower($sValue), array('notactive', 'nottransferred'))) {
-            //                // add all products which are not in preparetable
-            //                $aIds = array_merge($aIds, MlDatabase::getDbInstance()->fetchArray("
-            //                    SELECT p.id
-            //                        FROM magnalister_products p
-            //                        INNER JOIN magnalister_products v ON p.id=v.parentid
-            //                        WHERE
-            //                            p.parentid = 0
-            //                            AND v.id NOT IN (
-            //                                SELECT MagnalisterProductId
-            //                                FROM  `".MLDatabase::getMarketplaceSyncFilterTableInstance()->getTableName()."` mpStatus
-            //                                WHERE  mpStatus.`MarketplaceId` = '".MLModule::gi()->getMarketPlaceId()."'
-            //                            )
-            //                ", true));
-            //            }
-            $aIds = array_map('intval', $aIds);
             return array(
-                'in'    => MLDatabase::getDbInstance()->fetchArray("
-                    SELECT ".(MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.keytype')->get('value') == 'pID' ? 'productsid' : 'productssku')." 
-                    FROM ".$sProductTable." 
-                    WHERE id IN ('".implode("', '", array_unique($aIds))."')
-                ", true),
+                'in'    => MLDatabase::getDbInstance()->fetchArray($sSql, true),
                 'notIn' => null,
             );
         } else {
@@ -226,20 +223,20 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
      * @return boolean success
      */
     protected function stepDefaultNoCache(ML_Core_Controller_Widget_ProgressBar $oProgress, $sCacheName) {
-        //set all articles as deleted, after api-request they should be correct not-deleted-value<br />
+        // API call first — if it fails, DB state stays clean
+        $aRequest = $this->getInventoryOnlySkusRequest();
+        $oProgress->addLog('api: ' . $aRequest['ACTION'] . '(' . $aRequest['SUBSYSTEM'] . ': ' . $aRequest['MARKETPLACEID'] . ')');
+        $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
+        $aItems = empty($aResponse['DATA']) ? array() : $aResponse['DATA'];
+        // API succeeded — now safe to mark all as deleted; stepDefaultCache will restore active ones
         $sSql = "
             UPDATE ".MLDatabase::getMarketplaceSyncFilterTableInstance()->getTableName()."
-            SET deletedBy = 'notML' 
-            WHERE deletedBy = '' 
+            SET deletedBy = 'notML'
+            WHERE deletedBy = ''
             AND MarketplaceId = '".MLModule::gi()->getMarketPlaceId()."';
         ";
         $oProgress->addLog('sql: ' . $sSql);
         MLDatabase::getDbInstance()->query($sSql);
-        $aRequest = $this->getInventoryOnlySkusRequest();
-        $oProgress->addLog('api: ' . $aRequest['ACTION'] . '(' . $aRequest['SUBSYSTEM'] . ': ' . $aRequest['MARKETPLACEID'] . ')');
-        $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
-        //$aResponse = json_decode(file_get_contents(__DIR__.'/getOnlySKU.json'), true);//for test
-        $aItems = empty($aResponse['DATA']) ? array() : $aResponse['DATA'];
         MLCache::gi()->set($sCacheName, array('done' => array(), 'items' => $aItems), $this->iCacheLifeTime);
         $oProgress->setTotal(count($aItems))->setDone(0);
         return false;// ever false
@@ -351,7 +348,11 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
     protected function getFilterValues() {
         if ($this->aFilterValues === null) {
             $aFilter = array();
-            foreach (MLI18n::gi()->get('Productlist_Filter_aMarketplaceSync', array('marketplace' => MLModule::gi()->getMarketPlaceName(false))) as $sFilter => $sLabel) {
+            $valueList = $this->sortArrayBySuffix(MLI18n::gi()->get($this->sFilterI18nKey, array('marketplace' => MLModule::gi()->getMarketPlaceName(false))));
+            foreach ($valueList as $sFilter => $sLabel) {
+                if (!in_array($sFilter, $this->aAllowedFilterKeys)) {
+                    continue;
+                }
                 $aSteps = array();
                 if (in_array($sFilter, array('sync', 'expired'))) {
                     $aSteps = array('optimize', 'deleted', 'default');
@@ -377,11 +378,37 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
         return $this->aFilterValues;
     }
 
+    private function sortArrayBySuffix(array $data) {
+        $order = [
+            'all' => 1,
+            'notActive' => 2,
+            'notTransferred' => 3,
+            'active' => 4,
+            'sync' => 5,
+            'expired' => 6
+        ];
+
+        // Sort keys
+        uksort($data, function ($a, $b) use ($order) {
+            // Compare the order of the keys based on the $order list
+            // The value 999 ensures that if undefined values occur, they are placed at the end
+            $valueA = isset($order[$a]) ? $order[$a] : 999;
+            $valueB = isset($order[$b]) ? $order[$b] : 999;
+
+            return $valueA - $valueB;
+        });
+
+        return $data;
+    }
+
     /**
      * executes sync for marketplace status table
      * @return $this
      */
     public function callAjax() {
+        if (empty($this->aAllowedFilterKeys)) {
+            return parent::callAjax();
+        }
         $aSteps = explode(',', MLRequest::gi()->get('marketplacesyncfilter'));
         $aSteps = is_array($aSteps) ? $aSteps : array();
         /* @var $oProgress ML_Core_Controller_Widget_ProgressBar */
@@ -394,8 +421,9 @@ class ML_ProductList_Model_ProductListDependency_MarketplaceSyncFilter extends M
                     if ($this->{'step'.$sStep}($oProgress, $sCacheName)) {
                         array_shift($aSteps);
                     }
-                } catch (Exception $ex) {
-                    MLMessage::gi()->addDebug($ex);
+                } catch (\Throwable $ex) {
+                    MLMessage::gi()->addError($ex);
+                    $aSteps = array();
                 }
             } else {
                 array_shift($aSteps);

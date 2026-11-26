@@ -35,19 +35,17 @@ class ML_Hood_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
 
         # Ensure that $_MagnaSession contains needed data
         if (!isset($_MagnaSession) || !is_array($_MagnaSession)) {
-            $_MagnaSession = array('mpID' => MLModul::gi()->getMarketPlaceId(),
-                'currentPlatform' => MLModul::gi()->getMarketplaceName());
+            $_MagnaSession = array('mpID' => MLModule::gi()->getMarketPlaceId(),
+                                   'currentPlatform' => MLModule::gi()->getMarketplaceName());
         } else {
-            $_MagnaSession['mpID'] = MLModul::gi()->getMarketPlaceId();
-            $_MagnaSession['currentPlatform'] = MLModul::gi()->getMarketplaceName();
+            $_MagnaSession['mpID'] = MLModule::gi()->getMarketPlaceId();
+            $_MagnaSession['currentPlatform'] = MLModule::gi()->getMarketplaceName();
         }
 
-        parent::__construct(MLModul::gi()->getMarketPlaceId(), MLModul::gi()->getMarketplaceName(), 100);
-        $iConfigTimeout = MLModul::gi()->getConfig('updateitems.timeout');
+        parent::__construct(MLModule::gi()->getMarketPlaceId(), MLModule::gi()->getMarketplaceName(), 100);
+        $iConfigTimeout = MLModule::gi()->getConfig('updateitems.timeout');
         $this->timeouts['UpdateItems'] = $iConfigTimeout == null ? 1 : (int)$iConfigTimeout;
         $this->timeouts['GetInventory'] = 1200;
-
-        $this->startedAtTimestamp = time();
     }
 
     protected function getConfigKeys() {
@@ -337,49 +335,74 @@ class ML_Hood_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
                 'Variations' => array(),
             );
 
+            $aBrokenVariantSKUs = array();
             foreach ($aVariants as $oVariant) {
-                $aVariation = $oPrepareHelper
-                    ->setPrepareList(null)->setProduct($oVariant)
-                    ->getPrepareData($aDefine, 'value');
+                try {
+                    $aVariation = $oPrepareHelper
+                        ->setPrepareList(null)->setProduct($oVariant)
+                        ->getPrepareData($aDefine, 'value');
 
-                if (!$oVariant->exists() || ($this->config['StatusMode'] === 'true') && !$oVariant->isActive()) {
-                    $aVariation['Quantity'] = 0;
-                }
+                    if (!$oVariant->exists() || ($this->config['StatusMode'] === 'true') && !$oVariant->isActive()) {
+                        $aVariation['Quantity'] = 0;
+                    }
 
-                foreach ($aVariation['Variation'] as $sKey => $value) {
-                    $aVariation['Variation'][$sKey]['Name'] = $aVariation['Variation'][$sKey]['name'];
-                    $aVariation['Variation'][$sKey]['Value'] = $aVariation['Variation'][$sKey]['value'];
-                    unset($aVariation['Variation'][$sKey]['name']);
-                    unset($aVariation['Variation'][$sKey]['value']);
-                }
+                    foreach ($aVariation['Variation'] as $sKey => $value) {
+                        $aVariation['Variation'][$sKey]['Name'] = $aVariation['Variation'][$sKey]['name'];
+                        $aVariation['Variation'][$sKey]['Value'] = $aVariation['Variation'][$sKey]['value'];
+                        unset($aVariation['Variation'][$sKey]['name']);
+                        unset($aVariation['Variation'][$sKey]['value']);
+                    }
 
-                $aVariation['Price'] = (float)$aVariation['Price'];
+                    $aVariation['Price'] = (float)$aVariation['Price'];
 
-                if ($aVariation['ListingType'] == 'StoresFixedPrice') {
-                    $aVariation['ListingType'] = 'shopProduct';
-                } else if ($aVariation['ListingType'] == 'FixedPriceItem') {
-                    $aVariation['ListingType'] = 'buyItNow';
-                } else if ($aVariation['ListingType'] == 'Chinese') {
-                    $aVariation['ListingType'] = 'classic';
-                    $aVariation['StartPrice'] = (float)$aVariation['Price'];
-                }
+                    if ($aVariation['ListingType'] == 'StoresFixedPrice') {
+                        $aVariation['ListingType'] = 'shopProduct';
+                    } else if ($aVariation['ListingType'] == 'FixedPriceItem') {
+                        $aVariation['ListingType'] = 'buyItNow';
+                    } else if ($aVariation['ListingType'] == 'Chinese') {
+                        $aVariation['ListingType'] = 'classic';
+                        $aVariation['StartPrice'] = (float)$aVariation['Price'];
+                    }
 
-                // only handle product as variation when "usevariations" is enabled
-                if (MLModule::gi()->getConfig('usevariations') == '1') {
-                    $aMasterData['Variations'][] = $aVariation;
-                } elseif ($this->cItem['SKU'] == $aVariation['SKU']) { // only if current sku equals variation sku
-                    // Change the product data - so that they are threaded as a single product
-                    unset($aVariation['Variation']);
-                    $aMasterData['Variations'][] = $aVariation;
-                    break;
+                    // only handle product as variation when "usevariations" is enabled
+                    if (MLModule::gi()->getConfig('usevariations') == '1') {
+                        $aMasterData['Variations'][] = $aVariation;
+                    } elseif ($this->cItem['SKU'] == $aVariation['SKU']) { // only if current sku equals variation sku
+                        // Change the product data - so that they are threaded as a single product
+                        unset($aVariation['Variation']);
+                        $aMasterData['Variations'][] = $aVariation;
+                        break;
+                    }
+                } catch (\Exception $ex) {
+                    // Per-variant isolation: one broken variation must not cascade to sibling listings.
+                    // Record the broken SKU, skip it. If the current listing's own SKU is the broken one,
+                    // we throw after cache retrieval so only this listing fails.
+                    //
+                    // NOTE: We catch \Exception (not \Throwable) for PHP 5.6 compatibility — this module
+                    // runs across all shop systems, some of which still run on PHP 5.6.
+                    MLMessage::gi()->addDebug($ex);
+                    // Use MarketplaceIdentSku which is the shop-level product identifier (available even
+                    // when PrepareData failed, unlike getPrepareData's 'SKU' which is only populated
+                    // after successful preparation).
+                    $sBrokenSKU = $oVariant->get('MarketplaceIdentSku');
+                    if (!empty($sBrokenSKU)) {
+                        $aBrokenVariantSKUs[] = $sBrokenSKU;
+                    }
                 }
 
             }
+            $aMasterData['_BrokenVariantSKUs'] = $aBrokenVariantSKUs;
             $this->aMasterData[$this->cItem['AuctionId']] = $aMasterData;
 
         }
 
         $aReturn = $this->aMasterData[$this->cItem['AuctionId']];
+
+        // Per-variant isolation: if THIS listing's SKU failed preparation, abort only this listing.
+        if (!empty($aReturn['_BrokenVariantSKUs']) && in_array($this->cItem['SKU'], $aReturn['_BrokenVariantSKUs'], true)) {
+            throw new Exception('Variant preparation failed for SKU '.$this->cItem['SKU'].' — skipping this listing. See debug log for the underlying error.');
+        }
+        unset($aReturn['_BrokenVariantSKUs']);
 
         # Is it a variation?
         if (count($aReturn['Variations']) == 1 && $aReturn['Variations'][0]['Variation'] == array()) {//is master
@@ -469,12 +492,12 @@ class ML_Hood_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
     }
 
     protected function getStockConfig() {
-        return MLModul::gi()->getStockConfig();
+        return MLModule::gi()->getStockConfig();
     }
 
     protected function getPriceObject() {
         //$oProduct=$this->oProduct;// amazon dont need it
-        return MLModul::gi()->getPriceObject();
+        return MLModule::gi()->getPriceObject();
     }
 
 }

@@ -24,7 +24,7 @@ class ML_Hood_Controller_Hood_Prepare extends ML_Tabs_Controller_Widget_Tabs_Fil
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public static function getTabDefault() {

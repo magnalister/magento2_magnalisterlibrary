@@ -1,11 +1,11 @@
 <?php
 /**
- * 888888ba                 dP  .88888.                    dP                
- * 88    `8b                88 d8'   `88                   88                
- * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b. 
- * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88 
- * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88 
- * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P' 
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
  *
  *                          m a g n a l i s t e r
  *                                      boost your Online-Shop
@@ -18,7 +18,7 @@
  * -----------------------------------------------------------------------------
  */
 
-MLSetting::gi()->check24_prepare_form=array(
+MLSetting::gi()->check24_prepare_apply_form=array(
     'details' => array(
         'fields' => array(
             array(
@@ -75,15 +75,15 @@ MLSetting::gi()->check24_prepare_form=array(
             ),
             array(
                 'name' => 'installation_service',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'removal_old_item',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'removal_packaging',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'available_service_product_ids',
@@ -103,5 +103,45 @@ MLSetting::gi()->check24_prepare_form=array(
                 'type' => 'string',
             ),
         )
+    ),
+    'variationmatching' => array(
+        'type' => 'fieldcheck24',
+        'field' => array(
+            'i18n' => '',
+            'name' => 'variationmatching',
+        ),
     )
+);
+MLSetting::gi()->check24_prepare_variations = array(
+    'variationmatching' => array(
+        'type' => 'fieldcheck24',
+        'field' => array(
+            'i18n' => '',
+            'name' => 'variationmatching',
+        ),
+    ),
+    'action' => array(
+        'legend' => array(
+            'classes' => array(
+                '',
+            ),
+        ),
+        'row' => array(
+            'template' => 'action-row-row-row',
+        ),
+        'fields' => array(
+            array(
+                'name' => 'saveaction',
+                'value' => 'save',
+                'type' => 'submit',
+                'position' => 'right',
+            ),
+            array(
+                'name' => 'resetaction',
+                'value' => 'reset',
+                'type' => 'submit',
+                'position' => 'left',
+            ),
+        ),
+    ),
 );

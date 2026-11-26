@@ -20,6 +20,8 @@ MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_InventoryAbst
 
 class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controller_Widget_Listings_InventoryAbstract {
 
+    protected $blLoadShopDataByAjax = true;
+
     protected $aParameters = array('controller');
 
     public function __construct() {
@@ -39,12 +41,14 @@ class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controlle
                 'Sorter' => 'sku',
                 'Getter' => 'getSKU',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => 'getItemShopTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'MarketplaceTitle' => array(
                 'Label' => $oI18n->ML_LABEL_METRO_TITLE,
@@ -64,11 +68,19 @@ class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controlle
                 'Sorter' => 'NetPrice',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
-                'Label' => $this->__('ML_STOCK_SHOP_STOCK_METRO') . '<br />' . $this->__('ML_LAST_SYNC'),
+                'Label' => $this->__('ML_STOCK_SHOP_STOCK_METRO'),
                 'Sorter' => null,
                 'Getter' => 'getQuantities',
+                'Field' => null,
+                'ShopData' => true,
+            ),
+            'LastSync' => array(
+                'Label' => $this->__('ML_LAST_SYNC'),
+                'Sorter' => 'lastsync',
+                'Getter' => 'getLastSync',
                 'Field' => null,
             ),
             'DateAdded' => array(
@@ -120,6 +132,7 @@ class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controlle
 
     protected function manipulateSortParameter($aSort) {
         $aSort['itemtitle'] = 'ItemTitle';
+        $aSort['lastsync'] = 'DateUpdated';
         return $aSort;
     }
 
@@ -138,73 +151,68 @@ class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controlle
                 $item['Currency'] = 'EUR'; //always EUR for now
                 $item['DateAdded'] = strtotime($item['DateAdded']);
                 $item['LastSync'] = strtotime($item['DateUpdated']);
-
-                $oProduct = MLProduct::factory();
-
-                try {
-                    /* @var $oProduct ML_Shop_Model_Product_Abstract */
-                    if (
-                        !$oProduct->getByMarketplaceSKU($item['SKU'])->exists() && !$oProduct->getByMarketplaceSKU($item['SKU'], true)->exists()
-                    ) {
-                        throw new Exception;
-                    }
-                    $item['ProductsID'] = $oProduct->get('productsid');
-                    $item['ShopQuantity'] = $oProduct->getStock();
-                    $item['ShopPrice'] = $oProduct->getShopPrice();
-                    $item['ShopNetPrice'] = $oProduct->getShopPrice(false);
-                    $item['Tax'] = $oProduct->getTax();
-                    $item['ShopTitle'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                } catch (Exception $oExc) {
-                    $item['ShopQuantity'] = $item['ShopPrice'] = $item['ShopTitle'] = '&mdash;';
-                    $item['ProductsID'] = 0;
-                    $item['editUrl'] = '';
-                    $item['ShopPrice'] = '&mdash;';
-                    MLMessage::gi()->addDebug($oExc);
-                }
-                // determine shipping cost
-                try {
-                    /** @var ML_Metro_Helper_Model_Table_Metro_PrepareData $oPrepareHelper */
-                    $oPrepareHelper = MLHelper::gi('Model_Table_Metro_PrepareData');
-
-                    $oPrepareHelper
-                        ->setPrepareList(null)
-                        ->setProduct($oProduct)
-                        ->setMasterProduct($oProduct);
-
-                    $aPrepareData = $oPrepareHelper->getPrepareData(array(
-                        'ShippingCost' => array('optional' => array('active' => true)),
-                    ), 'value');
-                    $item['ShippingCost'] = $aPrepareData['ShippingCost'];
-
-                    // Shipping costs are not numeric or empty
-                    if (!is_numeric($item['ShippingCost'])) {
-                        throw new Exception();
-                    }
-
-                    // remove tax from ShippingCost to get NetShippingCost
-                    $item['NetShippingCost'] = round(((float)$item['ShippingCost'] / ((100 + (float)$item['Tax']) / 100)), 2);
-
-                } catch (Exception $oExcc) {
-                    $item['ShippingCost'] = 0.00;
-                    $item['NetShippingCost'] = 0.00;
-                }
             }
             unset($result);
         }
     }
 
+    /**
+     * Shop data (cached for all marketplaces) plus the METRO parts: net price, tax and the
+     * shipping cost from the preparation.
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = parent::addShopProductData($item);
+        if ($this->isShopDataPlaceholder($item['ShopPrice'])) {
+            // net price and shipping cost come from the shop product, too
+            $item['ShopNetPrice'] = $item['ShippingCost'] = $item['NetShippingCost'] = self::SHOPDATA_LOADING;
+            return $item;
+        }
+        $item['ShippingCost'] = 0.00;
+        $item['NetShippingCost'] = 0.00;
+        $oProduct = $this->getShopProductOfItem($item);
+        if ($oProduct === null) {
+            return $item;
+        }
+        try {
+            $item['ShopNetPrice'] = $oProduct->getShopPrice(false);
+            $item['Tax'] = $oProduct->getTax();
+
+            /** @var ML_Metro_Helper_Model_Table_Metro_PrepareData $oPrepareHelper */
+            $oPrepareHelper = MLHelper::gi('Model_Table_Metro_PrepareData');
+            $oPrepareHelper
+                ->setPrepareList(null)
+                ->setProduct($oProduct)
+                ->setMasterProduct($oProduct);
+            $aPrepareData = $oPrepareHelper->getPrepareData(array(
+                'ShippingCost' => array('optional' => array('active' => true)),
+            ), 'value');
+
+            // Shipping costs are not numeric or empty
+            if (is_numeric($aPrepareData['ShippingCost'])) {
+                $item['ShippingCost'] = $aPrepareData['ShippingCost'];
+                // remove tax from ShippingCost to get NetShippingCost
+                $item['NetShippingCost'] = round(((float)$item['ShippingCost'] / ((100 + (float)$item['Tax']) / 100)), 2);
+            }
+        } catch (Exception $oExc) {
+            MLMessage::gi()->addDebug($oExc);
+        }
+        return $item;
+    }
+
     protected function getItemPrice($item) {
-        $renderedShopPrice = (isset($item['Currency']) && isset($item['ShopPrice']) && 0 != $item['ShopPrice']) ? MLPrice::factory()->format($item['ShopPrice'], $item['Currency']) : '&mdash;';
+        $renderedShopPrice = $this->formatShopPrice($item, isset($item['Currency']) ? $item['Currency'] : null);
         $renderedMpPrice = ((isset($item['Currency']) && isset($item['Price']) && 0 != $item['Price'])
         ? MLPrice::factory()->format($item['Price'], $item['Currency'])
-          . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.MLPrice::factory()->format($item['ShippingCost'], $item['Currency']).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
+          . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.($this->isShopDataPlaceholder($item['ShippingCost']) ? $item['ShippingCost'] : MLPrice::factory()->format($item['ShippingCost'], $item['Currency'])).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
         : '&mdash;');
 
-        $renderedShopNetPrice = (isset($item['Currency']) && isset($item['ShopNetPrice']) && 0 != $item['ShopNetPrice']) ? MLPrice::factory()->format($item['ShopNetPrice'], $item['Currency']) : '&mdash;';
+        $renderedShopNetPrice = $this->formatShopPrice($item, isset($item['Currency']) ? $item['Currency'] : null, 'ShopNetPrice');
         $renderedMpNetPrice = ((isset($item['Currency']) && isset($item['NetPrice']) && 0 != $item['NetPrice'])
             ? MLPrice::factory()->format($item['NetPrice'], $item['Currency'])
-            . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.MLPrice::factory()->format($item['NetShippingCost'], $item['Currency']).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
+            . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.($this->isShopDataPlaceholder($item['NetShippingCost']) ? $item['NetShippingCost'] : MLPrice::factory()->format($item['NetShippingCost'], $item['Currency'])).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
             : '&mdash;');
 
         return '<td>'.$renderedShopPrice.' / '.$renderedMpPrice.'<br>'.$renderedShopNetPrice.' / '.$renderedMpNetPrice.'</td>';
@@ -216,10 +224,6 @@ class ML_Metro_Controller_Metro_Listings_Inventory extends ML_Listings_Controlle
 
     protected function getItemMetroTitle($item) {
         return '<td title="' . fixHTMLUTF8Entities($item['ItemTitle'], ENT_COMPAT) . '">' . $item['ItemTitle'] . '</td>';
-    }
-
-    protected function getQuantities($item) {
-        return '<td>' . $item['ShopQuantity'] . ' / ' . $item['Quantity'] . '<br />' . date("d.m.Y", $item['LastSync']) . ' &nbsp;&nbsp;<span class="small">' . date("H:i", $item['LastSync']) . '</span></td>';
     }
 
 

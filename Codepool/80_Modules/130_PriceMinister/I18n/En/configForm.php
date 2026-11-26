@@ -121,18 +121,7 @@ MLI18n::gi()->{'priceminister_config_price__field__exchangerate_update__help'} =
 MLI18n::gi()->{'priceminister_config_price__field__exchangerate_update__alert'} = '{#i18n:form_config_orderimport_exchangerate_update_alert#}';
 MLI18n::gi()->{'priceminister_config_sync__legend__sync'} = 'Synchronization of Stock';
 MLI18n::gi()->{'priceminister_config_sync__field__stocksync.tomarketplace__label'} = 'Stock Changes in the Shop';
-MLI18n::gi()->{'priceminister_config_sync__field__stocksync.tomarketplace__help'} = '<dl>
-            <dt>Automatic Synchronization via CronJob (recommended)</dt>
-                    <dd>Current PriceMinister stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours.
-</dd>
-                        
-                    </dl>
-                    <b>Note:</b> The settings in \'Configuration\' ,&rarr; ‘Article upload:preset’  &rarr; ‘Stock quantity’ will the taken into account.';
+MLI18n::gi()->{'priceminister_config_sync__field__stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
 MLI18n::gi()->{'priceminister_config_sync__field__stocksync.frommarketplace__label'} = 'Stock Changes on PriceMinister';
 MLI18n::gi()->{'priceminister_config_sync__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on PriceMinister, the Shop inventory will be reduced by 3.<br /><br />
 <strong>Important:</strong>This function will only work if you have Order Imports activated!';

@@ -22,8 +22,65 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
 
     protected $numberOfMaxAdditionalAttributes = self::UNLIMITED_ADDITIONAL_ATTRIBUTES;
 
+    /**
+     * The shared prepare flow processes the selection in pages of
+     * iPrepareProductsLimit (default 5, see PrepareAbstract) and builds the
+     * VerifyAddItems request from the current page only - plus it sends that
+     * request for the first page alone. Selection rows are VARIANTS, so on a
+     * variation product the verify only ever saw the first five variants and
+     * reported the preparation as fine for everything behind them. The upload
+     * then sends the whole matrix and runs into errors the verify was supposed
+     * to catch (eBay rejected 54 variants of ORNAMIN M815-1v1 after the verify
+     * of its first five had passed).
+     *
+     * Raising the page size to the number of variations eBay accepts in one
+     * listing makes every variant of a master fit into the first page, so the
+     * verify covers the same matrix the upload will send - without touching the
+     * shared abstract the other marketplaces use.
+     *
+     * The shop-level iMaxVariantCount is the cap on what can be uploaded at all
+     * and defaults to PHP_INT_MAX (only Cdiscount overrides it), so it must be
+     * capped here: an uncapped max() disables paging entirely and a bulk prepare
+     * of many masters (this form extends the multi-select ProductList selection)
+     * would process the whole selection in a single recursive-ajax request -
+     * timeout risk.
+     *
+     * The cap is deliberately above eBay's own limit of 250 variations per
+     * fixed-price listing. A master with more than that must reach the verify in
+     * full, because then eBay answers with the error for too many variations -
+     * which is exactly what the verify is there to report. Capping at 250 would
+     * cut the matrix down to a size eBay accepts, the verify would pass and the
+     * upload would fail afterwards.
+     */
+    const PREPARE_PAGE_VARIANT_CAP = 384;
+
     public function __construct() {
+        // before parent::__construct(): that is where the select list is read with
+        // this limit
+        $iMaxVariantCount = (int)MLSetting::gi()->get('iMaxVariantCount');
+        $this->iPrepareProductsLimit = max(
+            $this->iPrepareProductsLimit,
+            min($iMaxVariantCount, self::PREPARE_PAGE_VARIANT_CAP)
+        );
+
         parent::__construct();
+
+        // Load React bundle and styles for eBay variations
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css')
+        );
+
+        // Load unified React override for form submission
+        // This integrates React save logic before form submission
+        MLSettingRegistry::gi()->addJs(array(
+                'magnalister.react.prepareform.recursive.ajax.js'
+            )
+        );
+
         if ($this->oSelectList->getCountTotal() == 1 && $this->oProduct->get('parentid') != 0) {
             $this->oProduct = $this->oProduct->getParent();
             $this->oPrepareHelper->setProduct($this->oProduct);
@@ -73,71 +130,109 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
         }
     }
 
+    /**
+     * eBay override: Skip attribute matching loop (React handles it)
+     *
+     * This override replaces the parent's full triggerBeforeFinalizePrepareAction method.
+     * Instead of processing the entire attribute matching loop,
+     * we only execute the general logic methods and then perform eBay-specific verification.
+     *
+     * Attribute matching is now handled entirely by the React component (AmazonVariations.tsx)
+     * which saves data via AJAX (reactActionSaveAttributeMatching in base class).
+     */
     protected function triggerBeforeFinalizePrepareAction() {
         $oPreparedProduct = current($this->oPrepareList->getList());
-        if (is_object($oPreparedProduct)) {
-
-            $variationMatchingIsValid = parent::triggerBeforeFinalizePrepareAction();
-
-            // Do not run eBay validation if AM is not valid
-            if (!$variationMatchingIsValid) {
-                return false;
-            }
-
-            // Remove old attributes
-            $this->oPrepareList->set('primarycategoryattributes', '');
-            $this->oPrepareList->set('secondarycategoryattributes', '');
-
-            $iParentId = null;
-            foreach ($this->oPrepareList->getList() as $oVariant) {
-                $sProductsId = $oVariant->get($this->oPrepareHelper->getPrepareTableProductsIdField());
-                $oProduct = MLProduct::factory()->set('id', $sProductsId);
-                if ($iParentId !== null && ($iParentId != $oProduct->get('parentid') || !MLDatabase::factory('ebay_categories')->set('categoryid', $oVariant->get('PrimaryCategory'))->variationsEnabled())) {
-                    break;
-                }
-                $oProductList = MLProductList::gi('generic')->addVariant($oProduct);
-                $iParentId = $oProduct->get('parentid');
-            }
-
-            $oService = MLService::getAddItemsInstance()->setValidationMode(true)->setProductList($oProductList);
-            /* @var $oService ML_Ebay_Model_Service_AddItems */
-            try {
-                $oService->execute();
-            } catch (Exception $oEx) {
-                if ($oEx->getCode() === 1605109425) {
-                    $this->oPrepareList->set('verified', 'ERROR');
-                    MLMessage::gi()->addError(MLI18n::gi()->get('ebay_prepare_verfiyproduct_error_1605109425', array('sku' => $oProduct->getSku())), null, false);
-                    return false;
-                }
-//            echo $oEx->getMessage();
-            }
-
-            $aResponse = $oService->getResponse();
-            if ($oService->haveError()) {
-                $ErrorCode = '';
-                foreach ($aResponse['RESPONSEDATA'][0]['ERRORS'] as $aErr) {
-                    if ($aErr['ERRORLEVEL'] == 'Error') {
-                        $ErrorCode = $aErr['ERRORCODE'];
-                        break;
-                    }
-                }
-                if ($ErrorCode == '21920000') {
-                    $this->oPrepareList->set('productRequired', 'true');
-                }
-                $this->oPrepareList->set('verified', 'ERROR');
-            } else {
-                $this->oPrepareList->set('verified', 'OK');
-            }
-            // if we have only 1 Item, and we've got EPID from API, we can store it
-            if (count($this->oPrepareList->getList()) === 1 && isset($aResponse['RESPONSEDATA'][0]['DATA']['EPID'])) {
-                $this->oPrepareList->set('epid', $aResponse['RESPONSEDATA'][0]['DATA']['EPID'])
-                        ->set('productRequired', 'true');
-            }
-            return !$oService->haveError(); // Redirect if service have no error and variation matching is valid
-        } else {
+        if (!is_object($oPreparedProduct)) {
             MLMessage::gi()->addDebug("One of products is not existed , please try again");
             return false;
         }
+
+        $aActions = $this->getRequest($this->sActionPrefix);
+        $savePrepare = $aActions['prepareaction'] === '1';
+        $this->oPrepareList->set('preparetype', $this->getSelectionNameValue());
+        $this->setPreparedStatus(true);
+
+        // Step 1: Check for prepare errors (general logic)
+        if ($this->processPrepareErrorsCheck($savePrepare)) {
+            return false;
+        }
+
+        $aMatching = $this->getRequestField();
+
+        // Step 2: Process variation theme data (general logic)
+        $variationThemeData = $this->processVariationThemeData($aMatching);
+        $submittedVariationThemeCode = $variationThemeData['submittedVariationThemeCode'];
+
+        // Step 3: Validate category identifier (general logic)
+        $sIdentifier = $this->validateAndGetCategoryIdentifier($aMatching);
+        if ($sIdentifier === false) {
+            return false;
+        }
+
+        $sCustomIdentifier = $this->getCustomIdentifier();
+
+        // eBay-specific: React component handles all attribute matching
+        // We skip the entire attribute matching loop from base class
+        // and instead only process general validations
+
+        $aErrors = array();
+
+        // Step 4: Process general validations (general logic)
+        // Note: Since React handles attribute matching, we don't count matched attributes here
+        // Just pass 0 for numberOfMatchedAdditionalAttributes to skip that validation
+        $this->processGeneralValidations(
+            $savePrepare,
+            0, // numberOfMatchedAdditionalAttributes - not applicable for React-based matching
+            $this->getNumberOfMaxAdditionalAttributes(),
+            $submittedVariationThemeCode,
+            $aErrors
+        );
+
+        // Step 5: Finalize preparation (general logic)
+        // Note: We pass null for $oVariantMatching to skip saveToAttributesMatchingTable
+        // because React already saved via AJAX
+        $blReturn = $this->finalizePreparation(
+            $savePrepare,
+            $aErrors,
+            null, // Don't save to AttributesMatchingTable - React handles saves
+            $sIdentifier,
+            $sCustomIdentifier,
+            $aMatching
+        );
+
+        // eBay-specific: Remove old attributes and verify
+        $this->oPrepareList->set('primarycategoryattributes', '');
+        $this->oPrepareList->set('secondarycategoryattributes', '');
+
+        $oService = $this->verifyItemByMarketplace();
+        $hasVerificationError = $oService->haveError();
+        $blReturn = $blReturn && !$hasVerificationError;
+
+        if ($blReturn && $savePrepare) {
+            $message = MLI18n::gi()->{'prepareSavedSuccess'};
+            // Generate Upload (Checkin) page URL
+            $uploadUrl = $this->getCurrentUrl();
+            $uploadUrl = str_replace('_prepare_apply_form', '_checkin', $uploadUrl);
+            // Replace link placeholder with actual URL
+            $messageWithLink = str_replace('{#link#}', $uploadUrl, $message);
+            MLMessage::gi()->addSuccess($messageWithLink, '', false);
+        }
+
+        return $blReturn;
+    }
+
+    /**
+     * ShopVariation in new approach will be saved via ajax and react.
+     * We DON'T need to load/set it here because the prepare table save() already handles preservation.
+     *
+     * @param array $shopVariation Parameter from request (empty since React already saved)
+     * @param string $category
+     */
+    protected function saveShopVariationAndPrimaryCategory($shopVariation, $category) {
+        $oPrepareTable = MLDatabase::getPrepareTableInstance();
+
+        // Just set primary category - React handles ShopVariation saves
+        $this->oPrepareList->set($oPrepareTable->getPrimaryCategoryFieldName(), $category);
     }
 
     public function triggerAfterField(&$aField, $parentCall = false) {
@@ -217,7 +312,9 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
                     }
 
                     if ($aValue) {
-                        $aFieldName = strtolower(pack('H*', $aNames[2]));
+                        $sRawKey = (string)$aNames[2];
+                        $bIsHex = ctype_xdigit($sRawKey) && (strlen($sRawKey) % 2 === 0);
+                        $aFieldName = strtolower($bIsHex ? pack('H*', $sRawKey) : $sRawKey);
                         foreach ($aValue as $sKey => &$aMatch) {
                             $sKeyReplacedDot = str_replace('.', '!dot!', $sKey);
                             if (strtolower($sKey) === $aFieldName || strtolower($sKeyReplacedDot) === $aFieldName) {
@@ -286,7 +383,7 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
     }
 
     protected function titleField(&$aField) {
-        $aField['default'] = $this->oPrepareHelper->replaceTitle(MLModule::gi()->getConfig('template.name'));
+        #$aField['value'] = $this->oPrepareHelper->replaceTitle(MLModule::gi()->getConfig('template.name'));
         $aField['type'] = 'string';
         $aField['maxlength'] = 80;
     }
@@ -302,7 +399,8 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
             if(method_exists($this->oPrepareHelper, $sMethodName.'Main')){
                 $sMethodName .= 'Main';
             }
-            $aSubField['default'] = $this->oPrepareHelper->{$sMethodName}(MLModule::gi()->getConfig($aSubField['default']));
+            unset($aSubField['default']);
+            // $aSubField['default'] = $this->oPrepareHelper->{$sMethodName}(MLModule::gi()->getConfig($aSubField['default']));
         }
         unset($aSubField);
         if (MLModule::gi()->getConfig('template.mobile.active') != 'true') {
@@ -411,7 +509,7 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
     }
 
     protected function strikePriceField(&$aField) {
-        $aField['type'] = 'select';
+        $aField['type'] = 'ebay_strikeprice';// select, hidden for auctions
         $aField['autooptional'] = false; // ändert nix wg multi
         $aField['values'] = array('false' => MLI18n::gi()->form_type_optional_select__false, 'true' => MLI18n::gi()->form_type_optional_select__true);
         $aField['default'] = (MLModule::gi()->getConfig('strikeprice.active') == 1) ? 'true' : 'false';
@@ -445,25 +543,14 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
         $aField['type'] = 'bool';
     }
 
+    protected function autoPayField(&$aField) {
+        $aField['type'] = 'bool';
+    }
+
     protected function bestOfferEnabledField(&$aField) {
         $aField['type'] = 'bool';
     }
 
-    protected function ebayPlusField(&$aField) {
-        $aField['type'] = 'bool';
-        $aField['autooptional'] = false;
-        $aField['disabled'] = true;
-
-        $aSetting = MLModule::gi()->getEBayAccountSettings();
-        if (isset($aSetting['eBayPlus']) && $aSetting['eBayPlus'] == "true") {
-            $aField['disabled'] = false;
-        }
-        if (isset($aField['value']) && $aField['value'] === "true") {
-            $aField['value'] = true;
-        } else {
-            $aField['value'] = false;
-        }
-    }
 
     protected function pictureUrlField(&$aField) {
         if (MLModule::gi()->getConfig('picturepack')) {
@@ -601,12 +688,17 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
     }
 
     protected function variationMatchingField(&$aField) {
-        $aField['ajax'] = array(
-            'selector' => '.variationMatchingSelector .input select',
-            'trigger' => 'change',
-            'field' => array(
-                'type' => 'switch',
-            ),
+        parent::variationMatchingField($aField);
+        // eBay-specific: Override selector to include both primary and secondary category selectors
+        if (isset($aField['ajax']['selector'])) {
+            $aField['ajax']['selector'] = '.variationMatchingSelector .input select';
+        }
+    }
+
+    protected function getVariationGroup() {
+        return MLFormHelper::getPrepareAMCommonInstance()->getVariationGroup(
+            $this->oPrepareHelper->getField('PrimaryCategory', 'value'),
+            $this->getField('attributename', 'value')
         );
     }
 
@@ -617,7 +709,11 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
                 foreach ($mParent['variationgroups'] as &$aCategory) {
                     $aPackedAttributes = array();
                     foreach ($aCategory as $sAttributeKey => $aAttributeValue) {
-                        $aPackedAttributes[pack('H*', $sAttributeKey)] = $aAttributeValue;
+                        // Legacy PHP forms send hex-encoded keys; React component sends plain text.
+                        $sRawKey = (string)$sAttributeKey;
+                        $bIsHex = ctype_xdigit($sRawKey) && (strlen($sRawKey) % 2 === 0);
+                        $sDecodedKey = $bIsHex ? pack('H*', $sRawKey) : $sRawKey;
+                        $aPackedAttributes[$sDecodedKey] = $aAttributeValue;
                     }
                     $aCategory = $aPackedAttributes;
                 }
@@ -638,7 +734,8 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
                 if (strpos($aAjaxData['method'], 'variationgroups') !== false) {
                     $unpackedKey = explode('.', $aAjaxData['method']);
                     $unpackedKey = $unpackedKey[2];
-                    $packedKey = pack('H*', $unpackedKey);
+                    $bIsHex = ctype_xdigit((string)$unpackedKey) && (strlen((string)$unpackedKey) % 2 === 0);
+                    $packedKey = $bIsHex ? pack('H*', $unpackedKey) : $unpackedKey;
                     $packedKey = str_replace('.', '!dot!', $packedKey);
 
                     $aAjaxData['method'] = str_replace($unpackedKey, $packedKey, $aAjaxData['method']);
@@ -681,7 +778,7 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
             }
         } catch (Exception $oEx) {
             MLMessage::gi()->addDebug($oEx);
-            MLMessage::gi()->addError($oEx->getMessage());
+            MLMessage::gi()->addError($oEx->getMessage(), null, false);
         }
     }
 
@@ -691,7 +788,7 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
     }
 
     protected function dispatchTimeMaxField(&$aField) {
-        $aField['default'] = $this->oPrepareHelper->getFromConfig($aField['realname']);
+//        $aField['default'] = $this->oPrepareHelper->getFromConfig($aField['realname']);
         $aField['values'] = MLI18n::gi()->ebay_configform_prepare_dispatchtimemax_values;
         $this->getSellerProfileHelper()->manipulateFieldForSellerProfile($aField, $this->getField('shippingSellerProfile'), 'shipping');
     }
@@ -802,7 +899,7 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
             $requestParams['DATA']['SecondaryCategoryID'] = $secondaryCategory;
         }
 
-        return MagnaConnector::gi()->submitRequest($requestParams);
+        return MagnaConnector::gi()->submitRequestCached($requestParams, 60 * 60 * 8);
     }
 
     /**
@@ -1181,4 +1278,19 @@ class ML_Ebay_Controller_Ebay_Prepare_Apply_Form extends ML_Form_Controller_Widg
         }
         parent::render();
     }
+
+    /**
+     * @param Exception $oEx
+     * @param $oProduct ML_Shop_Model_Product_Abstract
+     * @param $oService ML_Ebay_Model_Service_AddItems
+     * @return void
+     * @throws MLAbstract_Exception
+     */
+    protected function handleMarketplaceSpecificError($oEx, $oProduct, $oService) {
+        if ($oEx->getCode() === 1605109425) {
+            $oService->addError($oEx->getMessage());
+            MLMessage::gi()->addError(MLI18n::gi()->get('ebay_prepare_verfiyproduct_error_1605109425', array('sku' => $oProduct->getSku())), null, false);
+        }
+    }
+
 }

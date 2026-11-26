@@ -34,20 +34,12 @@ MLSetting::gi()->add('formgroups_metro__account', array(
             'type' => 'password',
             'savevalue' => '__saved__',
         ),
-        'shippingdestination' => array(
-            'i18n' => '{#i18n:formfields_metro__shippingdestination#}',
-            'name' => 'shippingdestination',
-            'type' => 'select',
-            'values' => array(
-                'DE_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_GERMANY#}',
-                'ES_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_SPAIN#}',
-                'IT_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_ITALY#}',
-                'PT_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_PORTUGAL#}',
-                'NL_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_NETHERLANDS#}',
-                'FR_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_FRANCE#}',
-            ),
-            'default' => 'DE_MAIN',
-        ),
+    ),
+));
+
+MLSetting::gi()->add('formgroups_metro__country', array(
+    'legend' => array('i18n' => '{#i18n:formgroups_metro__country#}',),
+    'fields' => array(
         'shippingorigin' => array(
             'i18n' => '{#i18n:formfields_metro__shippingorigin#}',
             'name' => 'shippingorigin',
@@ -62,7 +54,21 @@ MLSetting::gi()->add('formgroups_metro__account', array(
             ),
             'default' => 'DE_MAIN',
         ),
-    ),
+        'shippingdestination' => array(
+            'i18n' => '{#i18n:formfields_metro__shippingdestination#}',
+            'name' => 'shippingdestination',
+            'type' => 'select',
+            'values' => array(
+                'DE_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_GERMANY#}',
+                'ES_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_SPAIN#}',
+                'IT_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_ITALY#}',
+                'PT_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_PORTUGAL#}',
+                'NL_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_NETHERLANDS#}',
+                'FR_MAIN' => 'METRO MARKETS {#i18n:ML_COUNTRY_FRANCE#}',
+            ),
+            'default' => 'DE_MAIN',
+        ),
+    )
 ));
 
 MLSetting::gi()->add('formgroups_metro__prepare', array(
@@ -131,6 +137,14 @@ MLSetting::gi()->add('formgroups_metro__upload', array(
         'lang' => '{#setting:formfields__lang#}',
     ),
 ));
+MLSetting::gi()->add('formgroups_metro__mwst', array(
+    'legend' => array('i18n' => '{#i18n:formgroups__mwst#}'),
+    'fields' => array(
+        'mwst.fallback'        => '{#setting:formfields__mwst.fallback#}',
+        'mwst.frommarketplace' => '{#setting:formfields_metro__mwst.frommarketplace#}',
+    ),
+));
+
 MLSetting::gi()->add('formgroups_metro__orderstatus', array(
     'legend' => array('i18n' => '{#i18n:formgroups_metro__orderstatus#}'),
     'fields' => array(
@@ -154,6 +168,7 @@ MLSetting::gi()->add('formgroups_metro__prepare_details', array(
             'Title' => '{#setting:formfields_metro__prepare_title#}',
             'Shortdescription' => '{#setting:formfields_metro__prepare_shortdescription#}',
             'Description' => '{#setting:formfields_metro__prepare_description#}',
+            'MainImage' => '{#setting:formfields_metro__prepare_mainimage#}',
             'Image' => '{#setting:formfields_metro__prepare_image#}',
             'GTIN' => '{#setting:formfields_metro__prepare_gtin#}',
             'Manufacturer' => '{#setting:formfields_metro__prepare_manufacturer#}',

@@ -1,6 +1,53 @@
 <?php
 
-
+MLI18n::gi()->{'hood_config_producttemplate_content'} = '<style>
+ul.magna_properties_list {
+    margin: 0 0 20px 0;
+    list-style: none;
+    padding: 0;
+    display: inline-block;
+    width: 100%
+}
+ul.magna_properties_list li {
+    border-bottom: none;
+    width: 100%;
+    height: 20px;
+    padding: 6px 5px;
+    float: left;
+    list-style: none;
+}
+ul.magna_properties_list li.odd {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+ul.magna_properties_list li span.magna_property_name {
+    display: block;
+    float: left;
+    margin-right: 10px;
+    font-weight: bold;
+    color: #000;
+    line-height: 20px;
+    text-align: left;
+    font-size: 12px;
+    width: 50%;
+}
+ul.magna_properties_list li span.magna_property_value {
+    color: #666;
+    line-height: 20px;
+    text-align: left;
+    font-size: 12px;
+    width: 50%;
+}
+</style>
+<p>#TITLE#</p>
+<p>#ARTNR#</p>
+<p>#SHORTDESCRIPTION#</p>
+<p>#PICTURE1#</p>
+<p>#PICTURE2#</p>
+<p>#PICTURE3#</p>
+<p>#DESCRIPTION#</p>
+<p>#MOBILEDESCRIPTION#</p>
+<div>#PROPERTIES#</div>';
+MLI18n::gi()->{'hood_config_producttemplate__field__template.name__label'} = 'Plantilla del nombre del producto';
 MLI18n::gi()->{'hood_config_producttemplate__field__template.content__hint'} = '        Lista de marcadores de posición disponibles para la descripción del producto:
         <dl>
             <dt>#TITLE#</dt><dd>Nombre del producto (título)</dd>
@@ -22,54 +69,6 @@ MLI18n::gi()->{'hood_config_producttemplate__field__template.content__hint'} = '
         </dl>';
 MLI18n::gi()->{'hood_config_producttemplate__field__template.name__help'} = '<dl>
 						<dt>Nombre del producto en la campana</dt>
-							<dd>Configuración para el nombre del producto en el capó.
+							<dd>Configuración para el nombre del producto en Hood.
 							El marcador de posición <b>#TITLE#</b> se sustituye automáticamente por el nombre del producto de la tienda.</dd>
 			</dl>';
-MLI18n::gi()->{'hood_config_producttemplate_content'} = '<style>
-ul.magna_properties_list {
-    margin: 0 0 20px 0;
-    list-style: none;
-    padding: 0;
-    display: inline-block;
-    anchura: 100%
-}
-ul.magna_properties_list li {
-    border-bottom: none;
-    anchura: 100%;
-    altura: 20px;
-    padding: 6px 5px;
-    float: left;
-    list-style: none;
-}
-ul.magna_properties_list li.odd {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-ul.magna_properties_list li span.magna_property_name {
-    display: block;
-    float: left;
-    margin-right: 10px;
-    font-weight: bold;
-    color: #000;
-    altura de línea: 20px;
-    text-align: left;
-    font-size: 12px;
-    anchura: 50%;
-}
-ul.magna_properties_list li span.magna_property_value {
-    color: #666;
-    altura de línea: 20px;
-    text-align: left;
-    font-size: 12px;
-    anchura: 50%;
-}
-</style>
-<p>#TITULO#</p>
-<p>#ARTNR#</p>
-<p>#SHORTDESCRIPTION#</p>
-<p>#Imagen1#</p>
-<p>#Imagen2#</p>
-<p>#Imagen3#</p>
-<p>#DESCRIPCIÓN#</p>
-<p>#DescripciónMóvil#</p>
-<div>#PROPIEDADES#</div>';
-MLI18n::gi()->{'hood_config_producttemplate__field__template.name__label'} = 'Plantilla del nombre del producto';

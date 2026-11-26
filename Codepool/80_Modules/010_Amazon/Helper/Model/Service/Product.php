@@ -71,6 +71,7 @@ class ML_Amazon_Helper_Model_Service_Product {
 
     public function setProduct(ML_Shop_Model_Product_Abstract $oProduct) {
         $this->oProduct = $oProduct;
+        $this->oPrepareDataHelper->setMasterProduct($oProduct);
         $this->aVariants = array();
         $this->sPrepareType = '';
         $this->aData = null;
@@ -90,41 +91,18 @@ class ML_Amazon_Helper_Model_Service_Product {
                 $this->oPrepare->init()->set('productsid', $oVariant->get('id'));
                 $this->setPrepareType($this->oPrepare->get('preparetype'));
                 $this->oCurrentProduct = $oVariant;
-                if ($this->sPrepareType == 'apply') {
+                $this->oPrepareDataHelper->setProduct($oVariant);
+                if ($this->sPrepareType === 'apply') {
                     $aVariantData = array();
                     $aVariantData['Variation'] = $this->getVariation();
                     if ($this->variationShouldBeExcluded($aVariantData['Variation'])) {
                         continue;
                     }
-                    foreach (array(
-                                 'SKU',
-                                 'Price',
-                                 'BusinessFeature',
-                                 'BusinessPrice',
-                                 'ProductTaxCode',
-                                 'QuantityPriceType',
-                                 'QuantityLowerBound1',
-                                 'QuantityPrice1',
-                                 'QuantityLowerBound2',
-                                 'QuantityPrice2',
-                                 'QuantityLowerBound3',
-                                 'QuantityPrice3',
-                                 'QuantityLowerBound4',
-                                 'QuantityPrice4',
-                                 'QuantityLowerBound5',
-                                 'QuantityPrice5',
-                                 'Currency',
-                                 'Quantity',
-                                 'EAN',
-                                 'Attributes',
-                                 'ShippingTime',
-                                 'ManufacturerPartNumber',
-                                 'Images',
-                                 'BasePrice',
-                                 'Weight',
-                                 'variation_theme',
-                                 'BopisStores',
-                             ) as $sField) {
+                    foreach ($this->getApplyVariationFields() as $sField) {
+                        if($this->mandatoryAttributeMode && $sField === 'Attributes') {
+                            $aVariantData[$sField] = array();
+                            continue;
+                        }
                         $aVariantData[$sField] = $this->{'get'.$sField}();
                     }
                     foreach (array('BasePrice', 'Weight') as $sKey) {
@@ -132,6 +110,7 @@ class ML_Amazon_Helper_Model_Service_Product {
                             unset($aVariantData[$sKey]);
                         }
                     }
+                    $this->unsetUnknownShippingTime($aVariantData);
 
                     $this->checkBusinessFeature($aVariantData);
 
@@ -151,83 +130,23 @@ class ML_Amazon_Helper_Model_Service_Product {
                     $aApplyVariantsData[] = $aVariantData;
                 } else {//match
                     $aVariant = array();
-                    foreach (array(
-                                 'Id',/*use as index in additem */
-                                 'SKU',
-                                 'ASIN',
-                                 'ConditionType',
-                                 'ConditionNote',
-                                 'Price',
-                                 'BusinessFeature',
-                                 'BusinessPrice',
-                                 'ProductTaxCode',
-                                 'QuantityPriceType',
-                                 'QuantityLowerBound1',
-                                 'QuantityPrice1',
-                                 'QuantityLowerBound2',
-                                 'QuantityPrice2',
-                                 'QuantityLowerBound3',
-                                 'QuantityPrice3',
-                                 'QuantityLowerBound4',
-                                 'QuantityPrice4',
-                                 'QuantityLowerBound5',
-                                 'QuantityPrice5',
-                                 'Quantity',
-                                 'WillShipInternationally',
-                                 'MerchantShippingGroupName',
-                                 'ShippingTime',
-                                 'variation_theme',
-                                 'BopisStores',
-                             ) as $sField) {
+                    foreach ($this->getMatchVariationFields() as $sField) {
                         $aVariant[$sField] = $this->{'get'.$sField}();
                     }
+                    $this->unsetUnknownShippingTime($aVariant);
 
                     $this->checkBusinessFeature($aVariant);
 
                     $aData[] = $aVariant;
                 }
             }
-            if ($this->sPrepareType == 'apply') {//add master
+            if ($this->sPrepareType === 'apply') {//add master
                 $this->oCurrentProduct = $this->oProduct;
-                //                $this->oPrepare->init()->set('productsid',$this->oProduct->get('id'));
-                foreach (array(
-                             'SKU',
-                             'Price',
-                             'BusinessFeature',
-                             'BusinessPrice',
-                             'ProductTaxCode',
-                             'QuantityPriceType',
-                             'QuantityLowerBound1',
-                             'QuantityPrice1',
-                             'QuantityLowerBound2',
-                             'QuantityPrice2',
-                             'QuantityLowerBound3',
-                             'QuantityPrice3',
-                             'QuantityLowerBound4',
-                             'QuantityPrice4',
-                             'QuantityLowerBound5',
-                             'QuantityPrice5',
-                             'Quantity',
-                             'ConditionType',
-                             'ConditionNote',
-                             'MainCategory',
-                             'ProductType',
-                             'BrowseNodes',
-                             'ItemTitle',
-                             'Manufacturer',
-                             'Brand',
-                             'ManufacturerPartNumber',
-                             'EAN',
-                             'Images',
-                             'BulletPoints',
-                             'Description',
-                             'Keywords',
-                             'Attributes',
-                             'BasePrice',
-                             'Weight',
-                             'ShippingTime',
-                             'variation_theme',
-                         ) as $sField) {
+                foreach ($this->getApplyMasterProductFields() as $sField) {
+                    if ($this->mandatoryAttributeMode && $sField === 'Attributes') {
+                        $aVariantData[$sField] = array();
+                        continue;
+                    }
                     if (method_exists($this, 'getmaster'.$sField)) {
                         $aData[$sField] = $this->{'getmaster'.$sField}($aApplyVariantsData);
                     } else {
@@ -239,6 +158,7 @@ class ML_Amazon_Helper_Model_Service_Product {
                         unset($aData[$sKey]);
                     }
                 }
+                $this->unsetUnknownShippingTime($aData);
 
                 $this->checkBusinessFeature($aData);
 
@@ -277,9 +197,19 @@ class ML_Amazon_Helper_Model_Service_Product {
                 unset($aData['Attributes']['ProductType']);
             }
 
+            // For match-prepare with single product, return the product directly instead of array
+            if ($this->sPrepareType !== 'apply' && count($aData) === 1 && isset($aData[0])) {
+                $aData = $aData[0];
+            }
+
             $this->aData = $aData;
         }
         return $this->aData;
+    }
+
+    protected $mandatoryAttributeMode = false;
+    public function setMandatoryAttributeMode($mandatoryAttributeMode) {
+        $this->mandatoryAttributeMode = $mandatoryAttributeMode;
     }
 
     protected function getMasterEan($aVariants) {
@@ -331,7 +261,8 @@ class ML_Amazon_Helper_Model_Service_Product {
     }
 
     protected function getMainCategory() {
-        return $this->oPrepare->get('maincategory');
+        $mainCategory = $this->oPrepareDataHelper->getPrepareData(['MainCategory'],'value');
+        return $mainCategory['MainCategory'];
     }
 
     protected function getProductType() {
@@ -353,22 +284,13 @@ class ML_Amazon_Helper_Model_Service_Product {
         return '';
     }
 
+    /**
+     * Retrieves the browse nodes from the preparation object.
+     *
+     * @return mixed The browse nodes data obtained from the preparation object.
+     */
     protected function getBrowseNodes() {
-        $sMainCategory = $this->getMainCategory();
-        $aBrowseNodes = $this->oPrepare->get('BrowseNodes');
-        $aBrowseNodesNew = isset($aBrowseNodes[$sMainCategory]) ? $aBrowseNodes[$sMainCategory] : null;
-        $aBrowseNodesNew = isset($aBrowseNodes) && !isset($aBrowseNodesNew) ? $aBrowseNodes : $aBrowseNodesNew;
-
-        if (!isset($aBrowseNodesNew)) {
-            $aBrowseNodesNew = array('null', 'null');
-        }
-
-        foreach ($aBrowseNodesNew as &$sBrowseNode) {
-            $sBrowseNode = (strpos($sBrowseNode, '__') === false) ? $sBrowseNode : substr($sBrowseNode, 0, strpos($sBrowseNode, '__'));
-            unset($sBrowseNode);
-        }
-
-        return $aBrowseNodesNew;
+        return $this->oPrepare->get('BrowseNodes');
     }
 
     protected function getItemTitle() {
@@ -429,41 +351,75 @@ class ML_Amazon_Helper_Model_Service_Product {
             $mKeywords = implode(' ', $mKeywords);
         }
         $sProductKeywords = $this->oCurrentProduct->getMetaKeywords();
+        if ($sProductKeywords === null) {
+            $sProductKeywords = '';
+        }
         $aKeywordsFromDB = substr($sProductKeywords, 0, strpos(wordwrap($sProductKeywords, 1000, "\n", true)."\n", "\n"));
 
         $mKeywords = isset($mKeywords) ? $mKeywords : $aKeywordsFromDB;
         return isset($mKeywords) ? $mKeywords : '';
     }
 
-    protected function getAttributes() {
-            /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
-            $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
+    protected function getMerchantShippingGroupName() {
+        $sPreparedTemplateKey = $this->oPrepare->get('shippingtemplate');
+        $sShippingGroupKey = null;
 
-            $aCatAttributes = $attributesMatchingService->mergeConvertedMatchingToNameValue(
-                $this->oPrepare->get('ShopVariation'),
-                $this->oCurrentProduct,
-                $this->oProduct//If a value is matched only for main variant, this matching will be used for not matched variant in the product as default
-            );
+        if ($sPreparedTemplateKey !== null && $sPreparedTemplateKey !== '') {
+            $sShippingGroupKey = MLModule::gi()->resolveShippingGroupKey($sPreparedTemplateKey);
+        }
 
-        $sPreparedTemplate = $this->oPrepare->get('shippingtemplate');
-        $aTemplateName = MLModule::gi()->getConfig('shipping.template.name');
+        // Fallback to config default if prepare value was empty
+        if ($sPreparedTemplateKey === null || $sPreparedTemplateKey === '') {
+            $mConfigValue = MLModule::gi()->getConfig('shipping.template.name');
 
-        $sTemplateName = null;
-        if($sPreparedTemplate !== null && is_array($aTemplateName) && isset($aTemplateName[$sPreparedTemplate])){
-            $sTemplateName = $aTemplateName[$sPreparedTemplate];
-        }else if(is_array($aTemplateName)){
-            $aDefaultTemplateName = MLModule::gi()->getConfig('shipping.template');
-            foreach ($aDefaultTemplateName as $sKey => $sTemplate){
-                if($sTemplate['default'] == '1'){
-                    $sTemplateName = $aTemplateName[$sKey];
+            // Old format: array with duplicate field values
+            if (is_array($mConfigValue)) {
+                $aDefaultSettings = MLModule::gi()->getConfig('shipping.template');
+                if (is_array($aDefaultSettings)) {
+                    foreach ($aDefaultSettings as $iKey => $aTemplate) {
+                        if (isset($aTemplate['default']) && $aTemplate['default'] == '1' && isset($mConfigValue[$iKey])) {
+                            $mConfigValue = $mConfigValue[$iKey];
+                            break;
+                        }
+                    }
+                }
+                // If still array (no default found), take first non-empty value
+                if (is_array($mConfigValue)) {
+                    foreach ($mConfigValue as $sVal) {
+                        if (!empty($sVal)) {
+                            $mConfigValue = $sVal;
+                            break;
+                        }
+                    }
                 }
             }
-        }
-        if($sTemplateName !== null ){
-            if(!is_array($aCatAttributes)){
-               $aCatAttributes = array();
+
+            if (!empty($mConfigValue) && is_string($mConfigValue)) {
+                $sShippingGroupKey = MLModule::gi()->resolveShippingGroupKey($mConfigValue);
             }
-            $aCatAttributes['MerchantShippingGroupName'] = $sTemplateName;
+        }
+
+        return $sShippingGroupKey !== null ? $sShippingGroupKey : '';
+    }
+
+    protected function getAttributes() {
+        if ($this->sPrepareType !== 'apply') {
+            return array();
+        }
+        /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
+        $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
+        $aCatAttributes = $attributesMatchingService->mergeConvertedMatchingToNameValue(
+            $this->oPrepare->get('ShopVariation'),
+            $this->oCurrentProduct,
+            $this->oProduct//If a value is matched only for main variant, this matching will be used for not matched variant in the product as default
+        );
+
+        $sShippingGroupKey = $this->getMerchantShippingGroupName();
+        if (!empty($sShippingGroupKey)) {
+            if (!is_array($aCatAttributes)) {
+                $aCatAttributes = array();
+            }
+            $aCatAttributes['merchant_shipping_group__value'] = $sShippingGroupKey;
         }
 
         return $aCatAttributes;
@@ -493,11 +449,11 @@ class ML_Amazon_Helper_Model_Service_Product {
     }
 
     protected function getBrand() {
-        $sBrand = $this->oPrepare->get('Brand');
+        $sBrand = $this->oPrepare->get('Brand');//amazon_prepare table
         if (empty($sBrand)) {
-            $sBrand = $this->oCurrentProduct->getManufacturer();//get from product directly
+            $sBrand = $this->oCurrentProduct->getManufacturer();//get from product directly from shop
         }
-        return isset($sBrand) ? $sBrand : $this->getManufacturer();
+        return !empty($sBrand) ? $sBrand : $this->getManufacturer();
     }
 
     protected function getManufacturerPartNumber() {
@@ -521,7 +477,11 @@ class ML_Amazon_Helper_Model_Service_Product {
 
     protected function setPrepareType($sPrepareType) {
         if ($this->sPrepareType == '') {
-            $this->sPrepareType = $sPrepareType;
+            if ($sPrepareType === null) {
+                $this->sPrepareType = 'apply';
+            }else{
+                $this->sPrepareType = $sPrepareType;
+            }
         } elseif (
             (in_array($this->sPrepareType, array('auto', 'manual')) && !in_array($sPrepareType, array('auto', 'manual')))
             ||
@@ -556,11 +516,17 @@ class ML_Amazon_Helper_Model_Service_Product {
             return 'false';
         }
 
-        return $this->getB2BSetting('b2bactive', 'false');
+        return $this->getB2BSetting('b2bactive', $value);
     }
 
     protected function getB2BSellTo() {
-        return $this->getB2BSetting('b2bsellto', 'b2b_b2c');
+        $default = MLDatabase::factory('preparedefaults')->getValue('b2bsellto');
+        // fallback, if nothing is set in prepare defaults
+        if (!$default) {
+            $default = 'b2b_b2c';
+        }
+
+        return $this->getB2BSetting('b2bsellto', $default);
     }
 
     protected function getBusinessFeature() {
@@ -578,7 +544,20 @@ class ML_Amazon_Helper_Model_Service_Product {
     }
 
     protected function getBusinessPrice() {
-        $dPrice = $this->oCurrentProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject('b2b'));
+        // When B2B is inactive the BusinessPrice value is discarded later in
+        // checkBusinessFeature(), so computing it is pointless. Worse, the b2b
+        // price group may legitimately have a 0 price, which makes
+        // getSuggestedMarketplacePrice() throw and break the whole prepare/upload.
+        // Short-circuit to the standard price instead of relying on the catch below.
+        if ($this->getB2BActive() !== 'true') {
+            return $this->getPrice();
+        }
+        try {
+            $dPrice = $this->oCurrentProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject('b2b'));
+        } catch (Exception $oEx) {
+            // B2B is active but its price config is missing — fall back to standard price
+            $dPrice = null;
+        }
 
         if (!isset($dPrice) || empty($dPrice) || $dPrice < 0) {
             $dPrice = $this->getPrice();
@@ -592,7 +571,15 @@ class ML_Amazon_Helper_Model_Service_Product {
         $category = $this->getMainCategory();
         $categorySpecificCategory = MLModule::gi()->getConfig('b2b.tax_code_category');
         $aProductTaxCodeMatching = null;
-        if (is_array($categorySpecificCategory) && $category) {
+        $aTaxClasses = MLModule::gi()->getConfig('b2b.tax_code.taxclass');
+        $aAmazonCodes = MLModule::gi()->getConfig('b2b.tax_code.amazoncode');
+        if (is_array($aTaxClasses) && is_array($aAmazonCodes)) {
+            foreach ($aTaxClasses as $index => $taxClass) {
+                if (isset($aAmazonCodes[$index])) {
+                    $aProductTaxCodeMatching[$taxClass] = $aAmazonCodes[$index];
+                }
+            }
+        }else if (is_array($categorySpecificCategory) && $category) {
             $key = array_search($category, $categorySpecificCategory);
             if ($key !== false) {
                 $categorySpecificTaxMatching = MLModule::gi()->getConfig('b2b.tax_code_specific');
@@ -663,6 +650,11 @@ class ML_Amazon_Helper_Model_Service_Product {
         $value = $this->oPrepare->get($key);
         if (!isset($value) || $value === null) {
             $value = $this->oMarketplace->getConfig($key);
+        }
+
+        // the configuration stores the input as it is, e.g. "11,5"
+        if (is_string($value)) {
+            $value = str_replace(',', '.', trim($value));
         }
 
         if (empty($value)) {
@@ -777,18 +769,10 @@ class ML_Amazon_Helper_Model_Service_Product {
         $aOut = array();
         $iSize = $this->getImageSize();
         foreach ($aImages as $mKey => $mValue) {
-            if(is_string($mKey) && is_bool($mValue)){//old format
-                if(!$mValue){//if it is not selected in preparation
-                    continue;
-                }
-                $sImage = $mKey;
-            } else {
                 if($mValue === 'false') {//if it is not selected in preparation
                     continue;
                 }
                 $sImage = $mValue;
-            }
-
             try {
                 $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
                 $aOut[] = $aImage['url'];
@@ -817,47 +801,153 @@ class ML_Amazon_Helper_Model_Service_Product {
     }
 
     /**
-     * @return mixed|null
+     * Return Prepared Variation Images
+     * @return array
      */
-    protected function getMerchantShippingGroupName() {
-        $mShippingTemplate = null;
-
-        $aTemplateName = MLModule::gi()->getConfig('shipping.template.name');
-
-        if ($this->oPrepare->get('ShippingTemplate') !== null) {
-            $mShippingTemplate = $aTemplateName[$this->oPrepare->get('ShippingTemplate')];
-        } else {
-            $aTemplates = MLModule::gi()->getConfig('shipping.template');
-            foreach ($aTemplates as $iKey => $aValue) {
-                if ($aValue['default'] == '1') {
-                    $mShippingTemplate = $aTemplateName[$iKey];
-                    break;
+    protected function getVariationsImages() {
+        $ImageCollector = array();
+        //Get Variation product Images
+        $aImages = $this->oCurrentProduct->getImages();
+        //Check if Variation product Images is empty get the Master(Parent) product Images
+        $aImages = isset($aImages) ? $aImages : $this->oCurrentProduct->getParent()->getImages();
+        if ($this->oCurrentProduct->get('ParentId') !== '0')//Variation images should be checked with preparation images
+        {
+            if ($this->oPrepare->get('Images') != null)//to avoid to run the foreach there is no usage of $PreparedImageList variable that is filled by master product picture
+            {
+                foreach ($aImages as $imageItem) {
+                    if (in_array($imageItem, $this->oPrepare->get('Images'))) {
+                        $ImageCollector[] = $imageItem;
+                    }
                 }
+            }else{
+                $ImageCollector =$aImages;
             }
         }
+        $aOut = array();
+        $iSize = $this->getImageSize();
+        // Generate Images on magnalister folder
+        foreach ($ImageCollector as $mKey => $mValue) {
+                if($mValue === 'false') {//if it is not selected in preparation
+                    continue;
+                }
+                $sImage = $mValue;
+            try {
+                $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
+                $aOut[] = $aImage['url'];
 
-        return $mShippingTemplate;
+            } catch (Exception $oExc) {
+                MLMessage::gi()->addDebug($oExc);
+            }
+        }
+        return $aOut;
+    }
+
+
+    /**
+     * Return Variation Product images plus Prepared Master product Images that not assigned to any Variation
+     * @return array
+     */
+    protected function getExclusivImagesNotExistInAnyVariations() {
+        if ($this->oPrepare->get('Images') != null) {
+            $PreparedImageList = $this->oPrepare->get('Images');
+        } else {
+            $PreparedImageList = $this->oCurrentProduct->getParent()->getImages();
+        }
+        $oAllVariation = $this->aVariants;
+        $aAllVariationImages = array();
+        //Collect all the variation products images
+        foreach ($oAllVariation as $item) {
+            $aAllVariationImages = array_merge($aAllVariationImages, $item->getImages());
+        }
+        // Get the Prepared Master product Images that not assigned to any Variation
+        $aExclusivImagesNotExistInAnyVariations = array_diff($PreparedImageList, $aAllVariationImages);
+        $aOut = array();
+        $iSize = $this->getImageSize();
+        // Generate Images om magnalister folder
+        foreach ($aExclusivImagesNotExistInAnyVariations as $mKey => $mValue) {
+                if($mValue === 'false') {//if it is not selected in preparation
+                    continue;
+                }
+                $sImage = $mValue;
+            try {
+                $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
+                $aOut[] = $aImage['url'];
+
+            } catch (Exception $oExc) {
+                MLMessage::gi()->addDebug($oExc);
+            }
+        }
+        return $aOut;
+    }
+
+    protected function getPreparedImages() {
+
+        $aOut = array();
+        $iSize = $this->getImageSize();
+        //Get Variation images
+        $aVariationsImages = $this->getVariationsImages();
+        // Get the Prepared Master product Images that not assigned to any Variation
+        $aExclusivImagesNotExistInAnyVariations = $this->getExclusivImagesNotExistInAnyVariations();
+        foreach ($this->oCurrentProduct->getImages() as $sImage) {
+            try {
+                $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
+                //Check Current variation images is exist in prepared variation images
+                if (in_array($aImage['url'], $aVariationsImages)) {
+                    $aOut[] = $aImage['url'];
+                }
+            } catch (Exception $oExc) {
+                MLMessage::gi()->addDebug($oExc);
+            }
+        }
+        //Adding Prepared Master product Images that not assigned to any Variation to Variation images
+        $aOut =array_merge($aOut,$aExclusivImagesNotExistInAnyVariations);
+        return $aOut;
     }
 
     /**
-     * Shipping Time: use from config, leave empty or an int value (starting from 0)
+     * Shipping Time: product preparation, marketplace configuration, or empty (leave the handling
+     * time to amazon).
+     *
+     * Both settings hold the same kinds of value - a fixed number of days or a shop product field
+     * the value is read from per item - so both are resolved the same way, see
+     * ML_Amazon_Model_Modul::resolveLeadtimeToShip(). The product preparation of the item wins;
+     * only when it carries no handling time of its own does the configuration apply.
      *
      * @return array|mixed|string|null
      */
     protected function getShippingTime() {
-        $mShippingTime = $this->oPrepare->get('shippingtime');
-        if ($mShippingTime === 'config' || $mShippingTime === null) {
-            $mShippingTime = $this->oMarketplace->getConfig('leadtimetoship');
-        } else {
-            $mShippingTime = $this->oPrepare->get('shippingtime');
+        $iProductId = $this->oCurrentProduct === null ? 0 : $this->oCurrentProduct->get('id');
+        $mShippingTime = $this->oMarketplace->resolveLeadtimeToShip(
+            $this->oPrepare->get('shippingtime'),
+            $iProductId,
+            $this->oCurrentProduct
+        );
+        if ($mShippingTime !== null) {
+            return $mShippingTime;
         }
 
-        // use amazon value
-        if ($mShippingTime == '-') {
-            $mShippingTime = '';
-        }
+        // nothing in the product preparation: fall back to the marketplace configuration,
+        // the same source the inventory sync uses
+        return $this->oMarketplace->getLeadtimeToShipFromConfig($iProductId, $this->oCurrentProduct);
+    }
 
-        return $mShippingTime;
+    /**
+     * Removes an unknown handling time from an item of the request.
+     *
+     * getShippingTime() returns '' when magnalister knows no handling time for the item. Submitting
+     * that empty value makes the marketplace fall back to the default handling time of the seller
+     * account and overwrites what the merchant maintains there, so the field is left out of the
+     * request entirely - the same way the inventory sync does it.
+     *
+     * @param array $aItem
+     * @return void
+     */
+    protected function unsetUnknownShippingTime(&$aItem) {
+        if (array_key_exists('ShippingTime', $aItem)
+            && !is_numeric($aItem['ShippingTime'])
+        ) {
+            unset($aItem['ShippingTime']);
+        }
     }
 
     protected function getAsin() {
@@ -899,10 +989,6 @@ class ML_Amazon_Helper_Model_Service_Product {
         }
     }
 
-    protected function getBopisStores() {
-        return $this->oPrepare->get('bopisstores');
-    }
-    
     protected function getId() {
         return $this->oCurrentProduct->get('id');
     }
@@ -944,9 +1030,18 @@ class ML_Amazon_Helper_Model_Service_Product {
         }
     }
 
+    /**
+     * Upload-time counterpart of ML_Amazon_Helper_Model_Table_Amazon_PrepareData::stringToArray().
+     * Both must read the same configured separator, otherwise the bullet points shown in the
+     * prepare form differ from the ones actually submitted to Amazon.
+     *
+     * @param string|null $sString
+     * @param int $iCount
+     * @param int $iMaxChars
+     * @return array
+     */
     protected function stringToArray($sString,$iCount,$iMaxChars){
-        $aArray = explode(',', $sString);
-        array_walk($aArray, array($this, 'trim'));
+        $aArray = MLHelper::gi('String')->splitShopTextByConfiguredSeparator($sString);
         $aOut = array_slice($aArray, 0, $iCount);
         foreach ($aOut as $sKey => $sBullet) {
             $aOut[$sKey] = trim($sBullet);
@@ -958,11 +1053,6 @@ class ML_Amazon_Helper_Model_Service_Product {
         return $aOut;
     }
 
-    /**
-     * check if there is any notmatch value in matched value
-     * @param array $aVariation
-     * @return bool
-     */
     protected function variationShouldBeExcluded(array $aVariation) {
         $blReturn = false;
         foreach ($aVariation as $aValue) {
@@ -984,6 +1074,109 @@ class ML_Amazon_Helper_Model_Service_Product {
             $aVariant['Images'] = array_unique(array_merge($aVariant['Images'], $aVariationImages));
         }
         return $aApplyVariantsData;
+    }
+
+    protected function getApplyVariationFields() {
+        return array(
+            'SKU',
+            'Price',
+            'BusinessFeature',
+            'BusinessPrice',
+            'ProductTaxCode',
+            'QuantityPriceType',
+            'QuantityLowerBound1',
+            'QuantityPrice1',
+            'QuantityLowerBound2',
+            'QuantityPrice2',
+            'QuantityLowerBound3',
+            'QuantityPrice3',
+            'QuantityLowerBound4',
+            'QuantityPrice4',
+            'QuantityLowerBound5',
+            'QuantityPrice5',
+            'Currency',
+            'Quantity',
+            'EAN',
+            'Attributes',
+            'ShippingTime',
+            'ManufacturerPartNumber',
+            'Images',
+            'PreparedImages',
+            'BasePrice',
+            'Weight',
+            'variation_theme',
+        );
+    }
+
+    protected function getMatchVariationFields() {
+        return array(
+            'Id',/*use as index in additem */
+            'SKU',
+            'ASIN',
+            'ConditionType',
+            'ConditionNote',
+            'Price',
+            'BusinessFeature',
+            'BusinessPrice',
+            'ProductTaxCode',
+            'QuantityPriceType',
+            'QuantityLowerBound1',
+            'QuantityPrice1',
+            'QuantityLowerBound2',
+            'QuantityPrice2',
+            'QuantityLowerBound3',
+            'QuantityPrice3',
+            'QuantityLowerBound4',
+            'QuantityPrice4',
+            'QuantityLowerBound5',
+            'QuantityPrice5',
+            'Quantity',
+            'WillShipInternationally',
+            'MerchantShippingGroupName',
+            'ShippingTime',
+            'variation_theme',
+        );
+    }
+
+    protected function getApplyMasterProductFields() {
+        return array(
+            'SKU',
+            'Price',
+            'BusinessFeature',
+            'BusinessPrice',
+            'ProductTaxCode',
+            'QuantityPriceType',
+            'QuantityLowerBound1',
+            'QuantityPrice1',
+            'QuantityLowerBound2',
+            'QuantityPrice2',
+            'QuantityLowerBound3',
+            'QuantityPrice3',
+            'QuantityLowerBound4',
+            'QuantityPrice4',
+            'QuantityLowerBound5',
+            'QuantityPrice5',
+            'Quantity',
+            'ConditionType',
+            'ConditionNote',
+            'MainCategory',
+            'ProductType',
+            'BrowseNodes',
+            'ItemTitle',
+            'Manufacturer',
+            'Brand',
+            'ManufacturerPartNumber',
+            'EAN',
+            'Images',
+            'BulletPoints',
+            'Description', /** @see self::getDescription() */
+            'Keywords', /** @see self::getKeywords() */
+            'Attributes', /** @see self::getAttributes() */
+            'BasePrice',
+            'Weight',
+            'ShippingTime',
+            'variation_theme',
+        );
     }
 
 }

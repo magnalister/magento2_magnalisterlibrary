@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -29,6 +29,7 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
      * @var array $aLocalTestOrders form orders tools_testorders (no api requests)
      */
     protected $aLocalTestOrders = null;
+    protected $blHasNext = false;
 
     public function __construct() {
         $iOrderImportTimeLimit = 60 * 2; // 2 minutes per module
@@ -48,6 +49,8 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
         try {
             if ($this->isMutex()) {
                 $this->getOrders();
+            } else {
+                MLHelper::gi('stream')->stream('Order import skipped - locked by another process');
             }
         } catch (Exception $oEx) {
             echo $oEx->getMessage();
@@ -56,44 +59,111 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
         return $this;
     }
 
-    protected function isMutex() {
-        $oCache = MLShop::gi()->getCacheObject();
-        $sLock = get_class($this) . '.lock';
-        if (!$oCache->exists($sLock)) {
-            usleep(rand(200, 800));
-            if (!$oCache->exists($sLock)) {
-                $sRandom = '';
-                if (function_exists('random_bytes') && function_exists('bin2hex')) {
-                    try {
-                        $sRandom = bin2hex(random_bytes(32));
-                    } catch (Exception $oEx) {
-                    }
-                }
-                if (empty($sRandom) && function_exists('openssl_random_pseudo_bytes') && function_exists('bin2hex')) {
-                    $sRandom = bin2hex(openssl_random_pseudo_bytes(32));
-                }
-                if (empty($sRandom)) {
-                    $sRandom = uniqid('', true);
-                }
-                $this->iMutexId = $sRandom;
-                $oCache->set($sLock, $this->iMutexId, 1200);
-                $aMicroSeconds = array("100000", '200000', '300000', '400000', '500000', '600000', '700000', '800000', '900000', '1000000');
-                $randIndex = array_rand($aMicroSeconds);
-                $rand = $aMicroSeconds[$randIndex];
-                usleep($rand);
+    /**
+     * Generates a random unique identifier string using various methods for randomness.
+     * Falls back to less secure methods if necessary and includes process-specific details.
+     *
+     * @return string A random, unique identifier string
+     */
+    private function generateRandomUniqueId() {
+        $sRandom = '';
+        if (function_exists('random_bytes') && function_exists('bin2hex')) {
+            try {
+                $sRandom = bin2hex(random_bytes(32));
+            } catch (Exception $oEx) {
+                // Fallback if random_bytes fails
             }
         }
-        return $oCache->get($sLock) == $this->iMutexId;
+        if (empty($sRandom) && function_exists('openssl_random_pseudo_bytes') && function_exists('bin2hex')) {
+            $sRandom = bin2hex(openssl_random_pseudo_bytes(32));
+        }
+        if (empty($sRandom)) {
+            $sRandom = uniqid('', true);
+        }
+
+        // add process-specific details if available
+        if (function_exists('getmypid')) {
+            $sRandom .= '_' . getmypid();
+        }
+        $sRandom .= '_' . microtime(true);
+
+        return $sRandom;
     }
 
-    protected function cleanMutex() {
-        if ($this->isMutex()) {
-            $oCache = MLShop::gi()->getCacheObject();
-            $sLock = get_class($this) . '.lock';
-            $oCache->delete($sLock);
+    /**
+     * Attempts to acquire a mutex lock to ensure that a particular process or
+     * task runs exclusively. The locking process uses a cache mechanism and
+     * retries with exponential backoff if necessary.
+     *
+     * @return bool True if the lock is successfully acquired, false otherwise.
+     */
+    protected function isMutex() {
+        $oCache = MLShop::gi()->getCacheObject();
+        $sLock = get_class($this).'.lock';
+
+        if ($this->iMutexId === null) {
+            $this->iMutexId = $this->generateRandomUniqueId();
         }
-        return $this;
+
+        // Try to acquire lock with limited attempts
+        $maxAttempts = 3;
+        $attempts = 0;
+        $lockAcquired = false;
+
+        while ($attempts < $maxAttempts) {
+            // Check if lock exists
+            if (!$oCache->exists($sLock)) {
+                // No lock exists, try to set our lock
+                $oCache->set($sLock, $this->iMutexId, 1200); // Set lock with 20 minute timeout
+
+                // Wait a little to give other processes a chance to set their locks
+                usleep(mt_rand(50000, 100000)); // 50-100ms
+            }
+
+            // Verify we got the lock
+            try {
+                $currentLock = $oCache->get($sLock);
+                if ($currentLock === $this->iMutexId) {
+                    $lockAcquired = true;
+                    break; // Exit the loop if we acquired the lock
+                }
+            } catch (Exception $oEx) {
+                // Cache might be disabled or other error
+            }
+
+            // Wait with increasing backoff before next attempt
+            $attempts++;
+            // Exponential backoff with jitter
+            $waitTime = (100 * pow(2, $attempts)) + mt_rand(10, 50);
+            usleep($waitTime * 1000);
+        }
+
+        return $lockAcquired;
     }
+
+    /**
+     * Clears the mutex lock if it belongs to the current process.
+     *
+     * @return bool True if the lock was successfully deleted, false otherwise.
+     */
+    protected function cleanMutex() {
+        $oCache = MLShop::gi()->getCacheObject();
+        $sLock = get_class($this) . '.lock';
+
+        try {
+            // Only delete the lock if it belongs to this process
+            $currentLock = $oCache->get($sLock);
+            if ($currentLock === $this->iMutexId) {
+                $oCache->delete($sLock);
+                return true;
+            }
+        } catch (Exception $oEx) {
+            // Cache might be disabled or other error
+        }
+
+        return false;
+    }
+
 
     /**
      * It returns number order item or position that are imported in shop-system
@@ -220,6 +290,10 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
         return $iCount;
     }
 
+    public function hasNext() {
+        return $this->blHasNext;
+    }
+
     protected function getOrders() {
         MLHelper::gi('stream')->stream('Getting orders from magnalister-server');
         if (MLSetting::gi()->blDev && MLRequest::gi()->data('begin') !== null) {
@@ -273,7 +347,10 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
                         echo print_m($aRequest);
                     }
                     $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
-                    if (!isset($aResponse['HASNEXT']) || !$aResponse['HASNEXT'] || MLRequest::gi()->data('OrderCount')) {
+                    if (!isset($aResponse['HASNEXT']) || !$aResponse['HASNEXT']) {
+                        $aRequest = null;
+                    } elseif (MLRequest::gi()->data('OrderCount')) {
+                        $this->blHasNext = true;
                         $aRequest = null;
                     } else {
                         $aRequest['OFFSET']['START'] += $aRequest['OFFSET']['COUNT'];
@@ -293,8 +370,14 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
                 }
                 $this->updateExchangeRate();
                 if ($this->isMutex()) {
-                    $this->doOrders();
-                    $this->acknowledgeOrders();
+                    // Acknowledge completed groups before a slow shop can time out
+                    // while processing the rest of the fetched orders.
+                    foreach (array_chunk($this->aOrders, 5, true) as $aOrderBatch) {
+                        $this->aOrders = $aOrderBatch;
+                        $this->aOrdersList = array();
+                        $this->doOrders();
+                        $this->acknowledgeOrders();
+                    }
                 }
             } catch (MagnaException $oEx) {
                 $aRequest = null;
@@ -382,6 +465,7 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
                         ->set('logo', null)//reset oder-logo when order is updated
                     ;
                 }
+                // In this method the order will be created with the shop integration
                 $this->aOrders[$iOrder] = $oOrder->shopOrderByMagnaOrderData($aOrder);
                 $oOrder
                     ->set('mpid', MLModule::gi()->getMarketPlaceId())
@@ -418,12 +502,40 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
                 $this->aOrdersList[$iOrder] = $oEx->getShopOrder();
             } catch (Exception $oEx) {
                 $sInfo = $oEx->getMessage();
-                MLLog::gi()->add(MLSetting::gi()->get('sCurrentOrderImportLogFileName'), array(
+                $aLogData = array(
                     'MOrderId'  => MLSetting::gi()->get('sCurrentOrderImportMarketplaceOrderId'),
                     'PHP'       => get_class($this).'::'.__METHOD__.'('.__LINE__.')',
                     'Exception' => $sInfo,
-                    'Backtrace' => $oEx->getTraceAsString(),
-                ));
+                    'ExceptionClass' => get_class($oEx),
+                    'Backtrace' => '<pre>'.$oEx->getFile().':'.$oEx->getLine()."\n"
+                        .$oEx->getTraceAsString().'</pre>',
+                );
+                if (method_exists($oEx, 'getPrevious') && $oEx->getPrevious() !== null) {
+                    $oPrev = $oEx->getPrevious();
+                    $aLogData['PreviousException'] = $oPrev->getMessage();
+                    $aLogData['PreviousExceptionClass'] = get_class($oPrev);
+                }
+                MLLog::gi()->add(MLSetting::gi()->get('sCurrentOrderImportLogFileName'), $aLogData);
+                MLHelper::gi('stream')->stream('Exception: '.$sInfo);
+                MLMessage::gi()->addDebug($oEx); // exception like when one currency doesn't exit in shop is shown by a warning message
+                unset($this->aOrders[$iOrder]);
+            } catch (Throwable $oEx) {
+                $sInfo = $oEx->getMessage();
+                $aLogData = array(
+                    'MOrderId'  => MLSetting::gi()->get('sCurrentOrderImportMarketplaceOrderId'),
+                    'PHP'       => get_class($this).'::'.__METHOD__.'('.__LINE__.')',
+                    'Throwable-Exception' => $sInfo,
+                    'ExceptionClass' => get_class($oEx),
+                    'Backtrace' => '<pre>'.$oEx->getFile().':'.$oEx->getLine()."\n"
+                        .$oEx->getTraceAsString().'</pre>',
+                );
+                if (method_exists($oEx, 'getPrevious') && $oEx->getPrevious() !== null) {
+                    $oPrev = $oEx->getPrevious();
+                    $aLogData['PreviousException'] = $oPrev->getMessage();
+                    $aLogData['PreviousExceptionClass'] = get_class($oPrev);
+                }
+                MLLog::gi()->add(MLSetting::gi()->get('sCurrentOrderImportLogFileName'), $aLogData);
+                MLHelper::gi('stream')->stream('Throwable-Exception: '.$sInfo);
                 MLMessage::gi()->addDebug($oEx); // exception like when one currency doesn't exit in shop is shown by a warning message
                 unset($this->aOrders[$iOrder]);
             }

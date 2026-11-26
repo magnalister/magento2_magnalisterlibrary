@@ -265,3 +265,207 @@ function str_replace (search, replace, subject, count) {
     }
     return sa ? s : s[0];
 }
+
+(function ($) {
+    /** Keep custom tooltips outside clipped containers, with one active tooltip per document. */
+    class MLTooltipController {
+        constructor() {
+            this.trigger = null;
+            this.$tooltip = null;
+            this.describedElements = [];
+            this.hideTimer = null;
+            this.observer = null;
+            this.tooltipId = 'ml-custom-tooltip-active';
+            this.showFromEvent = this.showFromEvent.bind(this);
+            this.scheduleHide = this.scheduleHide.bind(this);
+            this.cancelHide = this.cancelHide.bind(this);
+            this.position = this.position.bind(this);
+            this.onScroll = this.onScroll.bind(this);
+            this.onMutation = this.onMutation.bind(this);
+            this.onKeyDown = this.onKeyDown.bind(this);
+            this.hide = this.hide.bind(this);
+            this.prepareInfoTriggers = this.prepareInfoTriggers.bind(this);
+            $(document)
+                .on('mouseenter.mlTooltip focusin.mlTooltip', '[data-ml-tooltip], .ml-info-tooltip', this.showFromEvent)
+                .on('mouseleave.mlTooltip focusout.mlTooltip', '[data-ml-tooltip], .ml-info-tooltip', this.scheduleHide)
+                .on('dialogclose.mlTooltip', this.hide)
+                .on('ajaxComplete.mlTooltip', this.prepareInfoTriggers);
+            $(this.prepareInfoTriggers);
+        }
+
+        /** Existing information icons also need to be reachable with the keyboard. */
+        prepareInfoTriggers() {
+            $('.ml-info-tooltip:not([tabindex])').attr('tabindex', '0');
+        }
+
+        /** Delegation supports both initial fields and fields inserted by an Ajax response. */
+        showFromEvent(event) {
+            const trigger = event.currentTarget;
+            this.cancelHide();
+            if (this.trigger === trigger) {
+                this.describe(document.activeElement);
+                return;
+            }
+            const $trigger = $(trigger);
+            const content = $trigger.attr('data-ml-tooltip') || $trigger.children('.ml-info-tooltip-text').html();
+            if (!content) {
+                return;
+            }
+            this.hide();
+            this.trigger = trigger;
+            this.$tooltip = $('<div class="ml-tooltip" role="tooltip"><div class="ml-tooltip-arrow"></div><div class="ml-tooltip-content"></div></div>')
+                .attr('id', this.tooltipId)
+                .css('visibility', 'hidden')
+                .appendTo(document.body);
+            this.$tooltip.find('.ml-tooltip-content').html(content);
+            this.$tooltip.on('mouseenter focusin', this.cancelHide).on('mouseleave focusout', this.scheduleHide);
+            this.describe(trigger);
+            this.describe(document.activeElement);
+            this.position();
+            if (!this.trigger) {
+                return;
+            }
+            window.addEventListener('scroll', this.onScroll, true);
+            window.addEventListener('resize', this.position);
+            window.addEventListener('keydown', this.onKeyDown, true);
+            this.observer = new MutationObserver(this.onMutation);
+            this.observer.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden']});
+        }
+
+        /** Preserve existing descriptions on both a wrapper and its focused input. */
+        describe(element) {
+            if (!this.trigger || !element || (element !== this.trigger && !this.trigger.contains(element)) || this.describedElements.indexOf(element) !== -1) {
+                return;
+            }
+            const ids = ($(element).attr('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            if (ids.indexOf(this.tooltipId) === -1) {
+                ids.push(this.tooltipId);
+            }
+            $(element).attr('aria-describedby', ids.join(' '));
+            this.describedElements.push(element);
+        }
+
+        /** Reject detached, hidden or fully clipped anchors, including scrollable dialog content. */
+        isTriggerVisible() {
+            if (!this.trigger || !document.documentElement.contains(this.trigger) || !$(this.trigger).is(':visible')) {
+                return false;
+            }
+            const rect = this.trigger.getBoundingClientRect();
+            let left = Math.max(0, rect.left), right = Math.min(window.innerWidth, rect.right);
+            let top = Math.max(0, rect.top), bottom = Math.min(window.innerHeight, rect.bottom);
+            for (let parent = this.trigger; parent && parent !== document.body; parent = parent.parentElement) {
+                const style = window.getComputedStyle(parent);
+                if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+                    return false;
+                }
+                if (parent === this.trigger) {
+                    continue;
+                }
+                const bounds = parent.getBoundingClientRect();
+                if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
+                    left = Math.max(left, bounds.left);
+                    right = Math.min(right, bounds.right);
+                }
+                if (/(auto|scroll|hidden|clip)/.test(style.overflowY)) {
+                    top = Math.max(top, bounds.top);
+                    bottom = Math.min(bottom, bounds.bottom);
+                }
+            }
+            return right > left && bottom > top;
+        }
+
+        /** Fit the box to the current frame and choose the side with enough vertical space. */
+        position() {
+            if (!this.$tooltip || !this.isTriggerVisible()) {
+                this.hide();
+                return;
+            }
+            const margin = 12, gap = 10;
+            const rect = this.trigger.getBoundingClientRect();
+            const $content = this.$tooltip.find('.ml-tooltip-content');
+            $content.css('max-height', Math.max(0, window.innerHeight - 2 * margin));
+            let height = this.$tooltip.outerHeight();
+            const below = window.innerHeight - margin - rect.bottom - gap;
+            const above = rect.top - margin - gap;
+            const placement = height > below && above > below ? 'top' : 'bottom';
+            $content.css('max-height', Math.max(0, placement === 'top' ? above : below));
+            height = this.$tooltip.outerHeight();
+            const width = this.$tooltip.outerWidth();
+            const center = (rect.left + rect.right) / 2;
+            const left = Math.max(margin, Math.min(center - width / 2, window.innerWidth - margin - width));
+            const top = Math.max(margin, Math.min(placement === 'top' ? rect.top - gap - height : rect.bottom + gap, window.innerHeight - margin - height));
+            this.$tooltip.attr('data-placement', placement).css({left: left, top: top, visibility: 'visible'});
+            this.$tooltip.find('.ml-tooltip-arrow').css('left', Math.max(12, Math.min(width - 12, center - left)));
+        }
+
+        /** Follow scrolling ancestors without disturbing a scroll inside a long tooltip. */
+        onScroll(event) {
+            if (!this.$tooltip || !this.$tooltip[0].contains(event.target)) {
+                this.position();
+            }
+        }
+
+        /** Follow layout changes, but ignore our own positioning writes to avoid a feedback loop. */
+        onMutation(records) {
+            if (this.$tooltip && records.some(record => !this.$tooltip[0].contains(record.target))) {
+                this.position();
+            }
+        }
+
+        /** A short grace period lets the pointer cross the gap to selectable text and links. */
+        scheduleHide() {
+            this.cancelHide();
+            this.hideTimer = window.setTimeout(() => {
+                this.hideTimer = null;
+                if (this.trigger && ($(this.trigger).is(':hover') || this.trigger.contains(document.activeElement) || this.$tooltip.is(':hover') || this.$tooltip[0].contains(document.activeElement))) {
+                    return;
+                }
+                this.hide();
+            }, 150);
+        }
+
+        /** Cancel pending dismissal when focus or the pointer returns. */
+        cancelHide() {
+            if (this.hideTimer !== null) {
+                window.clearTimeout(this.hideTimer);
+                this.hideTimer = null;
+            }
+        }
+
+        /** Dismiss the tooltip before an enclosing dialog handles the same Escape key. */
+        onKeyDown(event) {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                this.hide();
+            }
+        }
+
+        /** Release every resource owned by the currently displayed tooltip. */
+        hide() {
+            this.cancelHide();
+            window.removeEventListener('scroll', this.onScroll, true);
+            window.removeEventListener('resize', this.position);
+            window.removeEventListener('keydown', this.onKeyDown, true);
+            if (this.observer) {
+                this.observer.disconnect();
+                this.observer = null;
+            }
+            this.describedElements.forEach(element => {
+                const ids = ($(element).attr('aria-describedby') || '').split(/\s+/).filter(id => id && id !== this.tooltipId);
+                if (ids.length) {
+                    $(element).attr('aria-describedby', ids.join(' '));
+                } else {
+                    $(element).removeAttr('aria-describedby');
+                }
+            });
+            this.describedElements = [];
+            if (this.$tooltip) {
+                this.$tooltip.remove();
+                this.$tooltip = null;
+            }
+            this.trigger = null;
+        }
+    }
+
+    new MLTooltipController();
+})(jqml);

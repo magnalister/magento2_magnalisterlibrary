@@ -45,7 +45,7 @@ if (MLHttp::gi()->isAjax()) {
                          ) { //string ?>
                             <?php if ($sName === 'sShowToolsMenu' || $sName === 'sTranslationLanguage') {
                                 $aValues = $sName === 'sTranslationLanguage' ? MLI18n::gi()->getPossibleLanguages() :
-                                    array('', 'time', 'settings', 'sql', 'api', 'config', 'request', 'messages', 'session', 'tree');
+                                    array('', 'time', 'settings', 'sql', 'api', 'shopify-api', 'shopwarecloud-api', 'image', 'config', 'request', 'ajax', 'messages', 'session', 'tree');
                                 ?>
                                 <select style="width:100%;" onchange="jqml(this).closest('form').submit()" id="<?php echo $sName ?>" name="<?php echo MLHttp::gi()->parseFormFieldName('setting['.$sName.']') ?>">
                                     <?php foreach ($aValues as $sOptionValue) { ?>

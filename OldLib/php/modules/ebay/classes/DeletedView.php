@@ -19,7 +19,9 @@
 if (!defined('_ML_INSTALLED'))
     throw new Exception('Direct Access to this location is not allowed.');
 
-class DeletedView extends ML_Core_Controller_Abstract{
+MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_ListingAbstract');
+
+class DeletedView extends ML_Listings_Controller_Widget_Listings_ListingAbstract {
 	protected $marketplace;
 
 	protected $settings = array();
@@ -48,6 +50,7 @@ class DeletedView extends ML_Core_Controller_Abstract{
 		), $settings);
                 $this->magnasession = &$_MagnaSession;
 		$this->magnaShopSession = &$_MagnaShopSession;
+		$this->settings['itemLimit'] = $this->initItemLimit($this->settings['itemLimit']);
 
 		if (array_key_exists('tfSearch', $aPost) && !empty($aPost['tfSearch'])) {
 			$this->search = $aPost['tfSearch'];
@@ -147,6 +150,10 @@ class DeletedView extends ML_Core_Controller_Abstract{
 	    }
 	}
 	
+	protected function isSearchable() {
+		return true;
+	}
+
 	protected function postDelete() { /* Nix :-) */ }
 	
 	private function initDeletedView() {
@@ -317,6 +324,7 @@ class DeletedView extends ML_Core_Controller_Abstract{
 		}
 		#echo print_m($this->renderableData, 'renderInventoryTable: $this->renderableData');
 
+		$html .= $this->includeViewBuffered('widget_listings_misc_filter');
 		$html .= $this->includeViewBuffered('widget_listings_misc_pagination');
                 
 		if (!empty($this->renderableData)) {
@@ -332,9 +340,9 @@ class DeletedView extends ML_Core_Controller_Abstract{
 <script type="text/javascript">/*<![CDATA[*/
 jqml(document).ready(function() {
 	jqml('#selectAll').click(function() {
-		state = jqml(this).attr('checked');
+		var state = jqml(this).prop('checked');
 		jqml('#ebayinventory input[type="checkbox"]:not([disabled])').each(function() {
-			jqml(this).attr('checked', state);
+			jqml(this).prop('checked', state);
 		});
 	});
 });
@@ -384,9 +392,7 @@ jqml(document).ready(function() {
 				<tbody><tr><td>
 					<table><tbody><tr>
 						<td class="firstChild"></td>
-						<td><label for="tfSearch">'.$this->__('ML_LABEL_SEARCH').':</label>
-							<input id="tfSearch" name="'.MLHttp::gi()->parseFormFieldName('tfSearch').'" type="text" value="'.fixHTMLUTF8Entities($this->search, ENT_COMPAT).'"/>
-							<input type="submit" class="button" value="'.$this->__('ML_BUTTON_LABEL_GO').'" name="'.MLHttp::gi()->parseFormFieldName('search_go').'" /></td>
+						<td></td>
 						<td class="lastChild">'.$right.'</td>
 					</tr></tbody></table>
 				</td></tr></tbody>

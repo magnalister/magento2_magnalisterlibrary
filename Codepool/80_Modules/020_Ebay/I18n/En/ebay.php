@@ -21,6 +21,7 @@
 MLI18n::gi()->{'sModuleNameEbay'} = 'eBay';
 MLI18n::gi()->{'sEbayNoInternationalShipping'} = 'No shipping abroad';
 MLI18n::gi()->{'sEbayProductIdentifierSyncButton'} = 'Synchronization of EAN and MPN to eBay';
+MLI18n::gi()->{'sEbayCacheAPICalls'} = 'Refresh API magnalister Calls Cache';
 MLI18n::gi()->{'sEbaySyncButtonDisableIfno'} = 'This functionality is not yet available.';
 MLI18n::gi()->{'sEbayDefaultValueText'} = 'default';
 MLI18n::gi()->{'ML_EBAY_N_PENDING_UPDATES_TITLE_ITEMS'} = 'Price and Stock Synchronization';
@@ -32,3 +33,4 @@ MLI18n::gi()->{'eBaySalesRecordNumber'} = 'Sales Record Number';
 MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Click on this <a href="%s">link</a> to process the (partial) order refund via the eBay Seller Hub.';
 MLI18n::gi()->ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE = 'eBay does not support base prices for variants.<br>Since the base price is different on your variants, we have removed the base prices for the item (SKU: {#SKU#}).';
 MLI18n::gi()->ML_EBAY_IMPORT_CATEGORIES = 'eBay Category Import';
+MLI18n::gi()->ML_EBAY_TAX_BY_EBAY = 'Tax/VAT handled by eBay';

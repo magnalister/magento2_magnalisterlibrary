@@ -60,7 +60,7 @@ $sI18nPrefix = 'ML_' . ucfirst($sMpName) . '_';
     <div class="spacer"></div>
 </form>
 <?php if($this->getDownloadLink() !== null){ ?>
-<script type="text/javascript">//<![CDATA[
+<script type="text/javascript">/*<![CDATA[*/
     (function ($) {
         jqml(document).ready(function () {
             var eModal = jqml('<div title="<?php echo MLI18n::gi()->get('ML_Amazon_Shippinglabel_Download_Title') ?>"><?php echo MLI18n::gi()->get('ML_Amazon_Shippinglabel_Overview_Popup_Afterconfirm_Infocontent') ?><a class="ml-downloadshippinglabel" target="_blank" href="<?php echo $this->getDownloadLink() ?>"></a></div>');
@@ -88,5 +88,5 @@ $sI18nPrefix = 'ML_' . ucfirst($sMpName) . '_';
             });
         });
     })(jqml);
-    //]]></script>
+    /*]]>*/</script>
 <?php }

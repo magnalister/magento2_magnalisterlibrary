@@ -13,7 +13,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -23,38 +23,100 @@ $oModul = MLModule::gi();
 $oModulHelper = MLFormHelper::getModulInstance();
 //    $oShop=  MLShop::gi();
 $aRequest = $this->getRequest('amazonProperties');
-$sPreparedTs = isset($aRequest['preparedts']) ? $aRequest['preparedts'] : date('Y-m-d H:i:s');
 $iShipping = isset($aRequest['shipping']) ? $aRequest['shipping'] : (isset($aPreparedData['WillShipInternationally']) ? $aPreparedData['WillShipInternationally'] : $oModul->getConfig('internationalshipping'));
-$sCondition = isset($aRequest['conditiontype']) ? $aRequest['conditiontype'] : (isset($aPreparedData) ? $aPreparedData['ConditionType'] : $oModul->getConfig('itemcondition'));
-$sNote = isset($aRequest['ConditionNote']) ? $aRequest['ConditionNote'] : (isset($aPreparedData) && isset($aPreparedData['ConditionNote']) ? $aPreparedData['ConditionNote'] : '');
-$iShippingTime = isset($aPreparedData['ShippingTime'])
+$sCondition = isset($aRequest['conditiontype']) ? $aRequest['conditiontype'] : (isset($aPreparedData['ConditionType']) ? $aPreparedData['ConditionType'] : $oModul->getConfig('itemcondition'));
+$sNote = isset($aRequest['ConditionNote']) ? $aRequest['ConditionNote'] : (isset($aPreparedData['ConditionNote']) ? $aPreparedData['ConditionNote'] : '');
+// Id of the item this mask is about. It is only part of the prepared data when the item was
+// prepared through matching; an item prepared through 'apply' carries the master fields instead,
+// which hold no Id, see ML_Amazon_Helper_Model_Service_Product::getData(). Without a fallback the
+// stored handling time would stay unread and the select would name a handling time that is not
+// the one being submitted, so the selection this mask is built from answers for the id - the same
+// source getCurrentProduct() picks the product from.
+$mCurrentProductId = null;
+if (!empty($aPreparedData['Id'])) {
+    $mCurrentProductId = $aPreparedData['Id'];
+} elseif (!empty($aPreparedData)) {// null means several master products, then no single item applies
+    $aMatchSelection = MLDatabase::factory('selection')->set('selectionname', 'match')->getList()->getList();
+    if (!empty($aMatchSelection)) {
+        $mCurrentProductId = current($aMatchSelection)->get('pid');
+    }
+}
+// the handling time the item carries itself, not the one resolved from the configuration: the
+// field is left out of the item whenever magnalister knows no handling time for it, see
+// ML_Amazon_Helper_Model_Service_Product::unsetUnknownShippingTime(), so reading it from the
+// prepared data would show (and on save store) the configuration value instead of the
+// 'Default processing time (Amazon)' the merchant selected.
+$mShippingTime = !empty($mCurrentProductId)
     ? $this->getPrepareProductHelper()
         ->getTableModel()
         ->init()
-        ->set('productsid', $aPreparedData['Id'])
+        ->set('productsid', $mCurrentProductId)
         ->get('shippingtime')
-    : MLModule::gi()->getConfig('leadtimetoship');
-$bB2bActive = isset($aRequest['B2BActive']) ? $aRequest['B2BActive'] : (isset($aPreparedData) && isset($aPreparedData['B2BActive']) ? $aPreparedData['B2BActive'] : MLDatabase::factory('preparedefaults')->getValue('b2bactive'));
+    : null;
+// Same decision and same mechanism as in the bulk preparation, see
+// ML_Amazon_Controller_Amazon_Prepare_Apply_Form::shippingTimeField(): the checkbox decides whether
+// the item carries a handling time of its own, and the select holds the values it can carry - the
+// same values the marketplace configuration offers, so this item can be put on a shop field while
+// the configuration keeps a fixed number of days.
+// 'config' is the marker installations wrote before the checkbox covered this state and counts as
+// 'no own handling time' here, the same way NULL does.
+$blShippingTimeFromConfig = $mShippingTime === null || $mShippingTime === '' || $mShippingTime === 'config';
+$sShippingTime = (string)($blShippingTimeFromConfig
+    // the greyed out select names the configured setting
+    ? MLModule::gi()->getLeadtimeToShipPrepareDefault()
+    : $mShippingTime);
+$aShippingTimeValues = MLModule::gi()->getLeadtimeToShipValues();
+$bB2bActive = isset($aRequest['B2BActive']) ? $aRequest['B2BActive'] : (isset($aPreparedData['B2BActive']) ? $aPreparedData['B2BActive'] : MLDatabase::factory('preparedefaults')->getValue('b2bactive'));
 
 // Merchant Shipping Group Support
-$aTemplates = MLModule::gi()->getConfig('shipping.template');
-$aTemplateName = MLModule::gi()->getConfig('shipping.template.name');
+$aShippingGroups = MLModule::gi()->getMerchantShippingGroups();
+$sPreparedTemplate = '';
 
-$sPreparedTemplate = isset($aPreparedData) && isset($aPreparedData['ShippingTemplate']) ? $aTemplateName[$aPreparedData['ShippingTemplate']] : '';
-
-$aMSGValues = array();
-foreach ($aTemplates as $iKey => $aValue) {
-    if ($aValue['default'] == '1' && empty($sPreparedTemplate)) {
-        $sPreparedTemplate = $aTemplateName[$iKey];
+if (isset($aPreparedData['ShippingTemplate']) && $aPreparedData['ShippingTemplate'] !== '') {
+    $sResolvedKey = MLModule::gi()->resolveShippingGroupKey($aPreparedData['ShippingTemplate'], $aShippingGroups);
+    if ($sResolvedKey !== null && isset($aShippingGroups[$sResolvedKey])) {
+        $sPreparedTemplate = $sResolvedKey;
     }
-    $aMSGValues[$iKey] = $aTemplateName[$iKey];
 }
+
+// If no prepared value, use config default
+if (empty($sPreparedTemplate)) {
+    $mConfigDefault = MLModule::gi()->getConfig('shipping.template.name');
+    if (is_array($mConfigDefault)) {
+        $aDefaultSettings = MLModule::gi()->getConfig('shipping.template');
+        $sConfigDefault = '';
+        if (is_array($aDefaultSettings)) {
+            foreach ($aDefaultSettings as $iKey => $aTemplate) {
+                if (isset($aTemplate['default']) && $aTemplate['default'] == '1' && isset($mConfigDefault[$iKey])) {
+                    $sConfigDefault = $mConfigDefault[$iKey];
+                    break;
+                }
+            }
+        }
+        if (empty($sConfigDefault)) {
+            foreach ($mConfigDefault as $sVal) {
+                if (!empty($sVal)) {
+                    $sConfigDefault = $sVal;
+                    break;
+                }
+            }
+        }
+        $mConfigDefault = $sConfigDefault;
+    }
+    if (!empty($mConfigDefault) && is_string($mConfigDefault)) {
+        $sResolvedDefault = MLModule::gi()->resolveShippingGroupKey($mConfigDefault, $aShippingGroups);
+        if ($sResolvedDefault !== null && isset($aShippingGroups[$sResolvedDefault])) {
+            $sPreparedTemplate = $sResolvedDefault;
+        }
+    }
+}
+
+$aMSGValues = $aShippingGroups;
 
 $shopData = MLShop::gi()->getShopInfo();
 
 ?>
 <div class="clear"></div>
-<input  type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('amazonProperties[preparedts]'); ?>" value="<?php echo $sPreparedTs; ?>" />
 <table class="amazon_properties amazon_properties2">
     <thead><tr><th colspan="2"><?php echo $this->__('ML_GENERIC_PRODUCTDETAILS'); ?></th></tr></thead>
     <tbody>
@@ -80,14 +142,53 @@ $shopData = MLShop::gi()->getShopInfo();
     <tr>
         <td class="label"><?php echo $this->__('ML_AMAZON_SHIPPING_TIME'); ?></td>
         <td class="options">
-            <select name="<?php echo MLHttp::gi()->parseFormFieldName('amazonProperties[ShippingTime]') ?>">
-                <option <?php echo($iShippingTime == '-' ? 'selected="selected" ' : '') ?> value="-"><?php echo $this->__('ML_AMAZON_SHIPPING_TIME_DEFAULT_VALUE'); ?></option>
-                <option <?php echo($iShippingTime == 'config' || $iShippingTime == null ? 'selected="selected" ' : '') ?> value="config"><?php echo $this->__('ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_CONFIGURATION'); ?></option>
-                <option <?php echo($iShippingTime == '0' ? 'selected="selected" ' : '') ?> value="0"><?php echo $this->__('ML_AMAZON_SHIPPING_TIME_SAMEDAY_VALUE'); ?></option>
-                <?php for ($i = 1; $i < 31; $i++) { ?>
-                    <option <?php echo($iShippingTime == $i ? 'selected="selected" ' : '') ?>value="<?php echo $i ?>"><?php echo $i ?></option>
-                <?php } ?>
-            </select>
+            <div class="optional">
+                <div class="ml-field-flex-align-center">
+                    <input id="shippingtime_useconfig" type="checkbox" class="optional" <?php echo $blShippingTimeFromConfig ? 'checked="checked"' : '' ?>>
+                    <label style="color:black;" for="shippingtime_useconfig"><?php echo $this->__('amazon_prepare_apply_form__field__shippingtime__optional__checkbox__labelNegativ'); ?></label>
+                </div>
+                <?php /* the select stays visible and is only greyed out and disabled while the
+                         configuration applies, the way the optional widget of every other form
+                         shows it (magnalister.form.optional.css: opacity .2, display inherit).
+                         That widget is bound to .magnalisterForm, which this mask is not part of,
+                         so the same look is spelled out here. */ ?>
+                <span class="optional <?php echo $blShippingTimeFromConfig ? 'hidden' : 'visible' ?>" id="shippingtime_field">
+                    <select id="shippingtime_select"<?php echo $blShippingTimeFromConfig ? ' disabled="disabled"' : '' ?>>
+                        <?php foreach ($aShippingTimeValues as $sValue => $sLabel) { ?>
+                            <option <?php echo($sShippingTime === (string)$sValue ? 'selected="selected" ' : '') ?>value="<?php echo htmlspecialchars((string)$sValue, ENT_QUOTES, 'UTF-8') ?>"><?php echo htmlspecialchars((string)$sLabel, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php } ?>
+                    </select>
+                </span>
+            </div>
+            <?php /* an empty value means 'take it from the configuration' and is stored as NULL,
+                     the same state the checkbox of the bulk preparation writes */ ?>
+            <input type="hidden" id="shippingtime" name="<?php echo MLHttp::gi()->parseFormFieldName('amazonProperties[ShippingTime]') ?>" value="<?php echo htmlspecialchars($blShippingTimeFromConfig ? '' : $sShippingTime, ENT_QUOTES, 'UTF-8'); ?>">
+            <style type="text/css">
+                #shippingtime_field.hidden { opacity: .2; display: inherit; }
+                #shippingtime_field.visible { opacity: 1; }
+            </style>
+            <script type="text/javascript">
+                (function ($) {
+                    $(document).ready(function () {
+                        var $useConfig = $('#shippingtime_useconfig'),
+                            $field = $('#shippingtime_field'),
+                            $select = $('#shippingtime_select'),
+                            $value = $('#shippingtime');
+
+                        function syncShippingTime() {
+                            var blFromConfig = $useConfig.is(':checked');
+                            // greyed out and unusable instead of hidden, so the merchant always
+                            // sees which handling time is going to be submitted
+                            $field.toggleClass('hidden', blFromConfig).toggleClass('visible', !blFromConfig);
+                            $select.prop('disabled', blFromConfig);
+                            $value.val(blFromConfig ? '' : $select.val());
+                        }
+
+                        $useConfig.on('change', syncShippingTime);
+                        $select.on('change', syncShippingTime);
+                    });
+                })(jqml);
+            </script>
         </td>
     </tr>
     <tr>
@@ -118,27 +219,7 @@ $shopData = MLShop::gi()->getShopInfo();
             <td class="options">
                 <select name="<?php echo MLHttp::gi()->parseFormFieldName('amazonProperties[ShippingTemplate]') ?>">
                     <?php foreach($aMSGValues as $iKey => $MSGValue) { ?>
-                        <option <?php echo($MSGValue == $sPreparedTemplate ? 'selected="selected" ' : '') ?>value="<?php echo $iKey ?>"><?php echo $MSGValue ?></option>
-                    <?php } ?>
-                </select>
-            </td>
-        </tr>
-    <?php } ?>
-    <?php if ($shopData['DATA']['IsBopisPilot'] === 'yes') {
-        $bopisStores = MLModule::gi()->GetBopisStores();
-        $preparedStores = isset($aPreparedData['BopisStores']) ? $aPreparedData['BopisStores'] : array();
-        if (!empty($preparedStores)) {
-            if (is_string($preparedStores)) {
-                $preparedStores = explode(',', $preparedStores);
-            }
-        }
-        ?>
-        <tr class="last">
-            <td class="label"><?php echo $this->__('ML_AMAZON_BOPIS_STORES'); ?></td>
-            <td class="options">
-                <select name="<?php echo MLHttp::gi()->parseFormFieldName('amazonProperties[BopisStores]') ?>" multiple="multiple" size="12" style="width: 100%; height: 100%">
-                    <?php foreach($bopisStores as $storeId => $store) { ?>
-                        <option <?php echo(in_array($storeId, $preparedStores) ? 'selected="selected" ' : '') ?>value="<?php echo $storeId ?>"><?php echo $store ?></option>
+                        <option <?php echo($iKey == $sPreparedTemplate ? 'selected="selected" ' : '') ?>value="<?php echo $iKey ?>"><?php echo $MSGValue ?></option>
                     <?php } ?>
                 </select>
             </td>

@@ -17,6 +17,15 @@
  */
 
 class ML_Cdiscount_Model_Modul extends ML_Modul_Model_Modul_Abstract {
+    public function __construct()
+    {
+        parent::__construct();
+        MagnaConnector::gi()->setAddRequestsProps(array(
+            'SUBSYSTEM' => 'Octopia',
+            'SALESCHANNEL'=> $this->getMarketPlaceName(),
+            'MARKETPLACEID' => $this->getMarketPlaceId()
+        ));
+    }
 
     public function getMarketPlaceName($blIntern = true) {
         return $blIntern ? 'cdiscount' : MLI18n::gi()->get('sModuleNameCdiscount');
@@ -45,7 +54,7 @@ class ML_Cdiscount_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             'value' => $this->getConfig('quantity.value')
         );
     }
-    
+
     /**
      * @return array('configKeyName'=>array('api'=>'apiKeyName', 'value'=>'currentSantizedValue'))
      */
@@ -75,5 +84,37 @@ class ML_Cdiscount_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             return array();
         }
     }
-    
+
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'lang' => 'config_prepare',
+        );
+    }
+
+    /**
+     * Retrieve SellerId from Octopia if not set.
+     *
+     * @param bool $blResetCache
+     * @return bool
+     */
+    public function isAuthed($blResetCache = false)
+    {
+        if (null === $this->getConfig('sellerid')) {
+            try {
+                $response = MagnaConnector::gi()->submitRequest(['ACTION' => 'IsAuthed']);
+
+                if (!empty($response['DATA']['SellerId'])) {
+                    $this->setConfig('sellerid', $response['DATA']['SellerId']);
+                } else {
+                    $this->setConfig('sellerid', '');
+                }
+            } catch (MagnaException $oEx) {
+                $this->setConfig('sellerid', '');
+            } catch (Exception $oEx) {}
+        }
+
+        return parent::isAuthed($blResetCache);
+    }
 }

@@ -3,3 +3,4 @@
 
 MLI18n::gi()->{'sModuleNameCheck24'} = 'CHECK24';
 MLI18n::gi()->{'check24_inventory_listing_status'} = 'Status';
+MLI18n::gi()->ML_CHECK24_ERROR_MISSING_FIELD = 'The %s field is a mandatory field and must not be empty.';

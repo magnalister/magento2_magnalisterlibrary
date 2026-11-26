@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -22,6 +22,12 @@ class ML_PriceMinister_Controller_PriceMinister_Prepare_Match_Manual extends ML_
     protected $aParameters = array('controller');
     protected $aMPAttributes;
     protected $missingCategories;
+    /**
+     * @var ML_PriceMinister_Helper_Model_Table_PriceMinister_PrepareData $oPrepareHelper
+     */
+    protected $oPrepareHelper = null;
+    /** @var ML_Database_Model_Table_Abstract|null set while applying matched columns (OTRS 615886) */
+    protected $oCurrentPrepared = null;
 
     public function construct() {
         parent::construct();
@@ -635,7 +641,7 @@ class ML_PriceMinister_Controller_PriceMinister_Prepare_Match_Manual extends ML_
                 }
                 if (method_exists($this->oPrepareList->getModel(), 'getPreparedTimestampFieldName')) {
                     // one request = one timestamp, needed for filtering in productlists
-                    $this->oPrepareList->set($this->oPrepareList->getModel()->getPreparedTimestampFieldName(), date('Y-m-d H:i:s'));
+                    MLHelper::gi('PreparedTimestamp')->applyTo($this->oPrepareList);
                 }
 
                 $this->oPrepareList->save();

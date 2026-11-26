@@ -149,9 +149,9 @@ MLI18n::gi()->{'mercadolivre_config_sync__field__stocksync.tomarketplace__help'}
                     Uma sincronização manual pode ser iniciada clicando-se no botão correspondente no topo da página do magnalister
                     (à esquerda da formiga).<br><br>
                     Adicionalmente, uma sincronização de estoque também pode ser disparada através de um CronJob (a partir da tarifa
-                    Flat - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
+                    Enterprise - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
                     <i>{#setting:sSyncInventoryUrl#}</i><br>
-                    Disparos de CronJobs por clientes fora da tarifa Flat ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
+                    Disparos de CronJobs por clientes fora da tarifa Enterprise ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
                     <b>Observação:</b> as configurações definidas em "Configuração" &rarr; "Configuração de Envio" &rarr;
                     "Quantidade em Estoque" são respeitadas.  
                 </p>
@@ -184,9 +184,9 @@ MLI18n::gi()->{'mercadolivre_config_orderimport__field__orderstatus.sync__help'}
                         Você pode também clicar no botão correspondente no topo da página do magnalister (à esquerda da formiga), para
                         enviar a situação do pedido imediatamente.<br/><br/>
                         Adicionalmente, uma sincronização das situações dos pedidos pode também ser disparada através de um CronJob (a
-                        partir da tarifa Flat - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
+                        partir da tarifa Enterprise - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
                         <i>{#setting:sSyncOrderStatusUrl#}</i><br/><br/>
-                       Disparos de CronJobs por clientes fora da tarifa Flat ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
+                       Disparos de CronJobs por clientes fora da tarifa Enterprise ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
                        </dd>
                     </dl>
             ';
@@ -211,9 +211,9 @@ MLI18n::gi()->{'mercadolivre_config_orderimport__field__importactive__help'} = '
                 Uma importação manual pode ser iniciada clicando-se no botão correspondente no topo da página do magnalister
                 (à esquerda da formiga).<br><br>
                 Adicionalmente, uma importação dos pedidos também pode ser disparada através de um CronJob (a partir da tarifa
-                Flat - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
+                Enterprise - com intervalo mínimo de 15 minutos). Para isto, siga o seguinte link para a sua loja: <br>                   
                 <i>{#setting:sImportOrdersUrl#}</i><br>
-                Disparos de CronJobs por clientes fora da tarifa Flat ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
+                Disparos de CronJobs por clientes fora da tarifa Enterprise ou com intervalos inferiores a 15 minutos são bloqueados.<br><br>
 ';
 MLI18n::gi()->{'mercadolivre_config_orderimport__field__import__label'} = '';
 MLI18n::gi()->{'mercadolivre_config_orderimport__field__preimport.start__label'} = 'começando em';

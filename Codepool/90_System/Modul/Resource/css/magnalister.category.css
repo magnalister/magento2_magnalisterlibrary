@@ -39,6 +39,7 @@ table.ml-catMatch td ul.ml-js-catMatch-tree {
 	overflow: auto;
 	padding: 7px 0 0 16px;
 	margin: 0 0 -2px 0;
+	list-style: none;
 	overflow: auto;
 }
 table.ml-catMatch ul.ml-js-catMatch-branch {

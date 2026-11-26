@@ -19,6 +19,22 @@
 class ML_Form_Helper_Controller_Widget_Form_PrepareAMCommon {
 
     /**
+     * Enable custom matching only when the backend supplies a custom definition.
+     * This preserves both legacy additional-attribute slots and API-defined slots.
+     *
+     * @param array $aMarketplaceAttributes
+     * @return bool
+     */
+    public function hasCustomAttributeDefinitions($aMarketplaceAttributes) {
+        foreach ($aMarketplaceAttributes as $aAttribute) {
+            if (isset($aAttribute['custom']) && $aAttribute['custom'] === true) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      *
      * @param string $sAttributeCode
      * @return array
@@ -140,5 +156,113 @@ class ML_Form_Helper_Controller_Widget_Form_PrepareAMCommon {
      */
     public function getManipulateMarketplaceAttributeValues($values) {
         return $values;
+    }
+
+    /**
+     * @param $aMatchedAttributes
+     * @return mixed
+     * @throws MLAbstract_Exception
+     */
+    public function validateMatchedAttributes($aMatchedAttributes) {
+        return null;
+    }
+
+    /**
+     * @return array
+     * e.g.
+     * {
+     *     "Variations": {
+     *        "a_2": {
+     *           "name": "Color",
+     *           "type": "select"
+     *        },
+     *        "a_1": {
+     *            "name": "Size",
+     *            "type": "select"
+     *         },
+     *         "optGroupClass": "variation"
+     *     },
+     *     "Product default fields": {
+     *         "condition": {
+     *             "name": "Condition",
+     *             "type": "select"
+     *         },
+     *         "description": {
+     *             "name": "Description",
+     *             "type": "text"
+     *         },
+     *         "optGroupClass": "default"
+     *     },
+     *     "Properties": {
+     *         "f_1": {
+     *             "name": "Composition",
+     *             "type": "selectAndText"
+     *         },
+     *         "f_2": {
+     *             "name": "Property",
+     *             "type": "selectAndText"
+     *         },
+     *         "optGroupClass": "property"
+     *     }
+     * }
+     */
+    public function getSortedShopAttributes() {
+        $attributeGroups = MLFormHelper::getShopInstance()->getGroupedAttributesForMatching();
+        foreach ($attributeGroups as &$attributeGroup) {
+            if (is_array($attributeGroup)) {
+                // Filter out non-array items from the subarray
+                $onlyArrays = array_filter($attributeGroup, 'is_array');
+
+                if (!empty($onlyArrays)) {
+                    // Sort only the associative arrays
+                    array_multisort(array_column($onlyArrays, 'name'), SORT_ASC, $onlyArrays);
+
+                    // Merge sorted arrays back with the non-array items
+                    $nonArrays = array_filter($attributeGroup, function ($item) {
+                        return !is_array($item);
+                    });
+                    $attributeGroup = array_merge($nonArrays, $onlyArrays);
+                }
+            }
+        }
+        return $attributeGroups;
+    }
+
+    /**
+     * @param $variationGroup
+     * @param $attributeName
+     * @return int|mixed|string|null
+     */
+    public function getVariationGroup($variationGroup, $attributeName) {
+        if (is_array($variationGroup)) {
+            reset($variationGroup);
+            $variationGroup = key($variationGroup);
+        }
+        if ($attributeName !== null) {
+            $variationGroup = $attributeName;
+        }
+
+        if (strpos($variationGroup, ':') !== false) {
+            $variationGroup = explode(':', $variationGroup);
+            $variationGroup = $variationGroup[0];
+        }
+        return $variationGroup;
+    }
+
+    function initializeShopAttributeSelections($aShopAttributes) {
+        $aShopCustomAttributes = $aShopAttributes;
+        $aShopCustomAttributes['']=$aShopAttributes[''] =MLI18n::gi()->form_select_option_firstoption;
+// Add additional options to shop attributes
+        $marketplaceName = MLModule::gi()->getMarketPlaceName();
+        $aShopAttributes[MLI18n::gi()->get('attributes_matching_additional_options')] = array(
+            'freetext'        => array('name' => MLI18n::gi()->get($marketplaceName . '_prepare_variations_free_text')),
+            'attribute_value' => array('name' => MLI18n::gi()->get($marketplaceName . '_prepare_variations_choose_mp_value')),
+            'optGroupClass'   => 'additionalOptions'
+        );
+        $aShopCustomAttributes[MLI18n::gi()->get('attributes_matching_additional_options')] = array(
+            'freetext'      => array('name' => MLI18n::gi()->get($marketplaceName . '_prepare_variations_free_text')),
+            'optGroupClass' => 'additionalOptions'
+        );
+        return array($aShopCustomAttributes ,$aShopAttributes);
     }
 }

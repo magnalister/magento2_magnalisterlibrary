@@ -19,6 +19,20 @@
 MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selection');
 class ML_Otto_Controller_Otto_Prepare_Apply extends ML_Productlist_Controller_Widget_ProductList_Selection {
 
+    /**
+     * The category attributes and the category independent attributes are matched and stored
+     * apart, so each group gets its own reset option.
+     *
+     * @var array
+     */
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+        'reset_category_attributes' => 'ShopVariation',
+        'reset_category_independent_attributes' => 'CategoryIndependentShopVariation',
+    );
+
     public static function getTabTitle() {
         return MLI18n::gi()->get('otto_prepare_apply');
     }

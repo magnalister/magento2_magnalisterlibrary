@@ -7,7 +7,7 @@ class ML_Metro_Controller_Metro_Prepare extends ML_Tabs_Controller_Widget_Tabs_F
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public static function getTabDefault() {

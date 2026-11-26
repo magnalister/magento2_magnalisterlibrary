@@ -11,9 +11,13 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
+ */
+
+/**
+ * @var $aFieldset
  */
 
 if (!class_exists('ML', false))
@@ -48,6 +52,18 @@ if (!class_exists('ML', false))
                 <label for="<?php echo $aField['subFieldsContainer']['id'] ?>"><?php echo $aField['subFieldsContainer']['i18n']['label'] ?></label>
                 <?php if (isset($aField['subFieldsContainer']['requiredField']) && $aField['subFieldsContainer']['requiredField'] === true) { ?>
                     <span>•</span>
+                <?php }
+                if (isset($aField['subFieldsContainer']['editableNameInput'])) {
+                    $editableInput = $aField['subFieldsContainer']['editableNameInput'];
+                    ?>
+                    <div style="margin-top:4px;">
+                        <input type="text"
+                               name="<?php echo MLHTTP::gi()->parseFormFieldName($editableInput['name']); ?>"
+                               id="<?php echo $editableInput['id'] ?>"
+                               value="<?php echo htmlspecialchars($editableInput['value'], ENT_QUOTES, 'UTF-8') ?>"
+                               placeholder="<?php echo MLI18n::gi()->get(MLModule::gi()->getMarketPlaceName() . '_prepare_variations_custom_attribute_name_placeholder') ?>"
+                               style="width:100%;box-sizing:border-box;" />
+                    </div>
                 <?php }
             } ?>
             </th>

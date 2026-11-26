@@ -23,6 +23,9 @@ class ML_Core_Helper_Remote {
     protected $aCURLStatus = array();
     protected $blIterativeRequest = true;
 
+    /** cURL errors caused by the certificate check: peer verification, CA cert, CA file, issuer */
+    protected static $aCertificateErrors = array(51, 60, 77, 83);
+
     /**
      * Creates the class
      */
@@ -90,6 +93,50 @@ class ML_Core_Helper_Remote {
         return $this->aCURLStatus['UseCurl'];
     }
     
+    /**
+     * Whether TLS certificates are verified. It is switched off for the rest of the session after the
+     * first certificate error, so a shop with an outdated CA store keeps working.
+     * @return bool
+     */
+    public function isSslVerifyEnabled() {
+        return MLSession::gi()->get('ML_SslVerifyDisabled') !== true;
+    }
+
+    /**
+     * @param int $iErrno curl_errno()
+     * @return bool
+     */
+    public function isCertificateError($iErrno) {
+        return in_array((int)$iErrno, self::$aCertificateErrors, true);
+    }
+
+    /**
+     * Switches TLS verification off for this session and logs why.
+     * @param string $sUrl
+     * @param string $sError curl_error()
+     * @return void
+     */
+    public function disableSslVerify($sUrl, $sError) {
+        MLSession::gi()->set('ML_SslVerifyDisabled', true);
+        $aUrl = parse_url($sUrl);
+        MLLog::gi()->add('SslVerify', array(
+            'Host' => isset($aUrl['host']) ? $aUrl['host'] : '',
+            'Error' => $sError,
+            'Message' => 'TLS certificate check failed, request repeated without certificate check for this session',
+        ));
+    }
+
+    /**
+     * Sets the certificate check of a cURL handle according to isSslVerifyEnabled().
+     * @param resource|CurlHandle $ch
+     * @return void
+     */
+    public function setSslVerifyOptions($ch) {
+        $blVerify = $this->isSslVerifyEnabled();
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $blVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $blVerify ? 2 : 0);
+    }
+
     /**
      * Get a remote file using the php native file wrapper functions.
      * @param string $path
@@ -164,12 +211,13 @@ class ML_Core_Helper_Remote {
             )    
         ) {
             $path = str_replace('http://', 'https://', $path);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+            $blHttps = true;
+            $this->setSslVerifyOptions($ch);
             if (defined('MAGNA_CURLOPT_SSLVERSION')) {
                 curl_setopt($ch, CURLOPT_SSLVERSION, MAGNA_CURLOPT_SSLVERSION);
             }
         } else {
+            $blHttps = false;
             $path = str_replace('https://', 'http://', $path);
         }
         
@@ -193,6 +241,12 @@ class ML_Core_Helper_Remote {
             }
             $return = curl_exec($ch);
             $next_try = true;
+            if ($blHttps && $this->isSslVerifyEnabled() && $this->isCertificateError(curl_errno($ch))) {
+                $this->disableSslVerify($path, curl_error($ch));
+                $this->setSslVerifyOptions($ch);
+                $next_try = false;
+                $return = curl_exec($ch);
+            }
         } while ($this->blIterativeRequest && curl_errno($ch) && (time() < $timeout_ts));
         
         if (curl_errno($ch) == CURLE_OPERATION_TIMEOUTED) {
@@ -211,7 +265,12 @@ class ML_Core_Helper_Remote {
             $this->setCURLStatus('ForceCurl');
         }
         
-        curl_close($ch);
+        // Since PHP 8.0, curl_close() does nothing: the cURL handle is an object and gets freed automatically
+        // once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5),
+        // and on PHP 7.x and older it still runs. PHP_VERSION_ID exists since PHP 5.2.7.
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch);
+        }
         
         return $return;
     }

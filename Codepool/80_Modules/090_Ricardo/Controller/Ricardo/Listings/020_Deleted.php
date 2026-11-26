@@ -29,6 +29,6 @@ class ML_Ricardo_Controller_Ricardo_Listings_Deleted extends ML_Listings_Control
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

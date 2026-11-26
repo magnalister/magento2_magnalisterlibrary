@@ -45,8 +45,15 @@ class ML_Productlist_Model_ProductList_Generic extends ML_Productlist_Model_Prod
     }
 
     public function getStatistic() {
-        throw new Exception('Method `'.__method__.'` not implemented.');
-        
+        // The generic (hand-built) list is always a single, complete batch, so the
+        // per-page count equals the total count. Returning equal counts satisfies the
+        // "list not finished" guard in
+        // ML_Modul_Model_Service_AddItems_Abstract::addItems() (line ~214), which is
+        // reached by the prepare-form VerifyAddItems flow that runs on a Generic list.
+        // Previously this threw "not implemented", which — although caught upstream —
+        // corrupted the debug-mode AJAX response (JSON Encoding Error) on prepare save.
+        $iCount = count($this->getMasterIds());
+        return array('iCountPerPage' => $iCount, 'iCountTotal' => $iCount);
     }
 
     public function setFilters($aFilter) {

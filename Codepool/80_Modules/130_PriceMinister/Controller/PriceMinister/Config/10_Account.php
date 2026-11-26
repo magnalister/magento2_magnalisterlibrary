@@ -26,4 +26,8 @@ class ML_PriceMinister_Controller_PriceMinister_Config_Account extends ML_Form_C
     {
         return MLI18n::gi()->get('priceminister_config_account_title');
     }
+
+    public static function getTabActive() {
+        return self::calcConfigTabActive(__class__, true);
+    }
 }

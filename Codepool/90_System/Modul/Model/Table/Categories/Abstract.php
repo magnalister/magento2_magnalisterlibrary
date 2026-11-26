@@ -49,6 +49,10 @@ abstract class ML_Modul_Model_Table_Categories_Abstract extends ML_Database_Mode
     );
 
     public function save(){
+        // MySQL strict mode: cast empty string to 0 for Selectable (tinyint column)
+        if (array_key_exists('selectable', $this->aData) && $this->aData['selectable'] === '') {
+            $this->set('selectable', 0);
+        }
         $this->set('expires', date('Y-m-d H:i:s', time() + self::iExpiresLiveTime));
         return parent::save();
     }

@@ -20,8 +20,130 @@ MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_ConfigData_Abstract');
 
 class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Table_ConfigData_Abstract {
 
+    public function shippingprofileField(&$aField) {
+        $aField['values'] = MLModule::gi()->getShippingProfiles();
+    }
+
+    /**
+     * OTTO return warehouse sent on ship-confirm (value = returnAddressCarrierId). Deliberately not a
+     * required config key: that would make isConfigured() false and stop the order import. OTTO needs the
+     * id once the seller has more than one return warehouse or carrier, so that case only warns here.
+     * Rows of orderstatus.shippedaddress can override it per ship-from location.
+     *
+     * @param array $aField
+     */
+    public function orderstatus_returnwarehouseField(&$aField) {
+        $sI18nPrefix = 'formfields_otto__orderstatus.returnwarehouse__';
+        $sValue = (isset($aField['value']) && is_string($aField['value'])) ? $aField['value'] : '';
+        $aOptions = $this->getReturnWarehouseOptions();
+
+        if (empty($aOptions)) {
+            // list could not be loaded (OTTO unreachable or scope missing): claim nothing and keep a stored value
+            $aField['values'] = array('' => MLI18n::gi()->get($sI18nPrefix.'notloaded'));
+            if ($sValue !== '') {
+                $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'savedvalue');
+            }
+            return;
+        }
+
+        $sFirstOption = count($aOptions) > 1 ? 'pleaseselect' : 'firstoption';
+        $aField['values'] = array('' => MLI18n::gi()->get($sI18nPrefix.$sFirstOption)) + $aOptions;
+
+        $sWarning = null;
+        if ($sValue !== '' && !isset($aOptions[$sValue])) {
+            // stored warehouse was deleted in the OTTO partner portal
+            $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'unknown');
+            $aField['disableditems'] = array($sValue);
+            $sWarning = 'unknownwarning';
+        } elseif ($sValue === '' && count($aOptions) > 1 && !$this->allShippedAddressesHaveReturnWarehouse()) {
+            $sWarning = 'multiplewarning';
+        }
+        if ($sWarning !== null) {
+            $aField['cssclasses'][] = 'ml-error';
+            MLMessage::gi()->addWarn(MLI18n::gi()->get($sI18nPrefix.$sWarning));
+        }
+    }
+
+    /**
+     * Return warehouse per ship-from row of orderstatus.shippedaddress; empty = the global orderstatus.returnwarehouse.
+     *
+     * @param array $aField
+     */
+    public function orderstatus_shippedaddress_returnwarehouseField(&$aField) {
+        $sI18nPrefix = 'formfields_otto__orderstatus.returnwarehouse__';
+        $aOptions = $this->getReturnWarehouseOptions();
+        $aField['values'] = array('' => MLI18n::gi()->get('formfields_otto__orderstatus.shippedaddress.returnwarehouse__firstoption')) + $aOptions;
+
+        // one stored value per row
+        foreach ((isset($aField['value']) && is_array($aField['value'])) ? $aField['value'] : array() as $sValue) {
+            if (!is_string($sValue) || $sValue === '' || isset($aField['values'][$sValue])) {
+                continue;
+            }
+            if (empty($aOptions)) {
+                // list could not be loaded: keep the stored value
+                $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'savedvalue');
+            } else {
+                // stored warehouse was deleted in the OTTO partner portal
+                $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'unknown');
+                $aField['disableditems'][] = $sValue;
+                MLMessage::gi()->addWarn(MLI18n::gi()->get($sI18nPrefix.'unknownwarning'));
+            }
+        }
+    }
+
+    /**
+     * Whether every ship-from row with an order status has its own return warehouse, so the global one is never used.
+     *
+     * @return bool
+     */
+    protected function allShippedAddressesHaveReturnWarehouse() {
+        $aStatuses = MLModule::gi()->getConfig('orderstatus.shippedaddress');
+        $aWarehouses = MLModule::gi()->getConfig('orderstatus.shippedaddress.returnwarehouse');
+        $blRowFound = false;
+        foreach (is_array($aStatuses) ? $aStatuses : array() as $mKey => $sStatus) {
+            if ($sStatus === '' || $sStatus === null) {
+                continue;
+            }
+            if (!is_array($aWarehouses) || empty($aWarehouses[$mKey])) {
+                return false;
+            }
+            $blRowFound = true;
+        }
+
+        return $blRowFound;
+    }
+
+    /**
+     * Selectable return warehouses as returnAddressCarrierId => label, one per warehouse+carrier combination.
+     *
+     * @return array
+     */
+    protected function getReturnWarehouseOptions() {
+        $aOptions = array();
+        foreach (MLModule::gi()->getReturnWarehouses() as $aWarehouse) {
+            $sRecipient = isset($aWarehouse['returnRecipient']) ? $aWarehouse['returnRecipient'] : '';
+            $aAddress = array_filter(array(
+                trim((isset($aWarehouse['returnZipCode']) ? $aWarehouse['returnZipCode'] : '').' '.(isset($aWarehouse['returnCity']) ? $aWarehouse['returnCity'] : '')),
+                isset($aWarehouse['returnCountry']) ? $aWarehouse['returnCountry'] : '',
+            ), 'strlen');
+            $aCarriers = (isset($aWarehouse['carriers']) && is_array($aWarehouse['carriers'])) ? $aWarehouse['carriers'] : array();
+            foreach ($aCarriers as $aCarrier) {
+                if (empty($aCarrier['returnAddressCarrierId'])) {
+                    continue;
+                }
+                $sCarrier = isset($aCarrier['returnCarrier']) ? $aCarrier['returnCarrier'] : '';
+                $sLabel = trim($sRecipient.' – '.$sCarrier).(empty($aAddress) ? '' : ' ('.implode(', ', $aAddress).')');
+                // the recipient is free text from the OTTO portal and the option template prints labels unescaped
+                $aOptions[$aCarrier['returnAddressCarrierId']] = fixHTMLUTF8Entities($sLabel);
+            }
+        }
+
+        return $aOptions;
+    }
+
     public function processingTimeField(&$aField) {
-        for ($i = 0; $i < 100; $i++) {
+        $aField['values']['DEFAULT'] = MLI18n::gi()->get('ML_OTTO_PROCESSING_TIME_DEFAULT_VALUE');
+        for ($i = 1; $i < 100; $i++) {
             $aField['values'][$i] = $i;
         }
     }
@@ -74,18 +196,94 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function orderstatus_forwardercarrier_matchingField(&$aField) {
         $aField = $this->carrierMatching($aField, 'forwarding');
-//        $this->duplicateValidation($aField, 'orderstatus.forwardershipping');
     }
 
-    public function shippingtypeField(&$aField) {
-        $aField['values'] = array(
-            'PARCEL' => 'PARCEL',
-            'FORWARDER' => 'FORWARDER',
-        );
-    }
-
+    /**
+     * Count duplicate rows from the prepared subfields, never from the legacy VAT map.
+     */
     public function vatField(&$aField) {
-        $this->setTaxMatchingField($aField);
+        $aField['value'] = isset($aField['subfields']['taxclass']['value'])
+            ? $aField['subfields']['taxclass']['value'] : array();
+    }
+
+    /**
+     * Normalize saved VAT pairs before each subfield enters the form's field cache.
+     * Request values retain their indices and empty rows for duplicate add/remove actions.
+     * An explicitly empty modern mapping must not fall back to the legacy configuration.
+     *
+     * @param array|null $aValidTaxClasses Available shop tax classes (Shopify collections).
+     * @return array
+     */
+    private function getVatMatchingValues($aValidTaxClasses = null) {
+        $aTaxClasses = $this->getRequestField('vat.taxclass');
+        $aOttoCodes = $this->getRequestField('vat.ottocode');
+        if ($aTaxClasses !== null || $aOttoCodes !== null) {
+            return array(
+                'taxclass' => is_array($aTaxClasses) ? $aTaxClasses : array(),
+                'ottocode' => is_array($aOttoCodes) ? $aOttoCodes : array(),
+            );
+        }
+
+        $aTaxClasses = MLModule::gi()->getConfig('vat.taxclass');
+        $aOttoCodes = MLModule::gi()->getConfig('vat.ottocode');
+        if (!is_array($aTaxClasses) && !is_array($aOttoCodes)) {
+            $aLegacyMatching = MLModule::gi()->getConfig('vat');
+            $aTaxClasses = $aOttoCodes = array();
+            foreach (is_array($aLegacyMatching) ? $aLegacyMatching : array() as $sTaxClass => $sCode) {
+                $aTaxClasses[] = (string)$sTaxClass;
+                $aOttoCodes[] = (string)$sCode;
+            }
+        }
+        $aTaxClasses = is_array($aTaxClasses) ? $aTaxClasses : array();
+        $aOttoCodes = is_array($aOttoCodes) ? $aOttoCodes : array();
+        if ($aValidTaxClasses === null) {
+            $aValidTaxClasses = array();
+            foreach (MLFormHelper::getShopInstance()->getTaxClasses() as $aTaxClass) {
+                $aValidTaxClasses[$aTaxClass['value']] = $aTaxClass['label'];
+            }
+        }
+
+        $aValues = array('taxclass' => array(), 'ottocode' => array());
+        $aIndices = array_keys($aTaxClasses + $aOttoCodes);
+        sort($aIndices, SORT_NUMERIC);
+        foreach ($aIndices as $iIndex) {
+            $sTaxClass = isset($aTaxClasses[$iIndex]) ? $aTaxClasses[$iIndex] : '';
+            $sCode = isset($aOttoCodes[$iIndex]) ? $aOttoCodes[$iIndex] : '';
+            if ((string)$sTaxClass === '' && (string)$sCode === '') {
+                continue;
+            }
+            if ((string)$sTaxClass !== '' && !array_key_exists($sTaxClass, $aValidTaxClasses)) {
+                continue;
+            }
+            $aValues['taxclass'][] = $sTaxClass;
+            $aValues['ottocode'][] = $sCode;
+        }
+        return $aValues;
+    }
+
+    /**
+     * Populates the shop tax class dropdown for VAT duplicate field
+     */
+    public function vat_taxclassField(&$aField) {
+        $shopTaxes = MLFormHelper::getShopInstance()->getTaxClasses();
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'));
+        if ($shopTaxes) {
+            foreach ($shopTaxes as $tax) {
+                $aField['values'][$tax['value']] = $tax['label'];
+            }
+        }
+        $aValues = $this->getVatMatchingValues($aField['values']);
+        $aField['value'] = $aValues['taxclass'];
+    }
+
+    /**
+     * Populates the OTTO VAT code dropdown for VAT duplicate field
+     */
+    public function vat_ottocodeField(&$aField) {
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'))
+            + $this->callApi(array('ACTION' => 'GetVatCodes', 'SUBSYSTEM' => 'otto'), 60);
+        $aValues = $this->getVatMatchingValues();
+        $aField['value'] = $aValues['ottocode'];
     }
 
     private function setTaxMatchingField(&$aField) {
@@ -101,25 +299,6 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
             + $this->callApi(array('ACTION' => 'GetVatCodes', 'SUBSYSTEM' => 'otto'), 60);
     }
 
-    public function deliverytypeField(&$aField) {
-        $aField['values'] = array(
-            'PARCEL' => MLI18n::gi()->get('ML_OTTO_DELIVERYTYPE_PARCEL'),
-            'FORWARDER_PREFERREDLOCATION' => MLI18n::gi()->get('ML_OTTO_DELIVERYTYPE_FORWARDER_PREFERREDLOCATION'),
-            'FORWARDER_CURBSIDE' => MLI18n::gi()->get('ML_OTTO_DELIVERYTYPE_FORWARDER_CURBSIDE')
-        );
-    }
-
-    public function deliverytimeField(&$aField) {
-        $days = array();
-        $i = 1;
-        while ($i <= 90) {
-            $days[$i.''] = $i;
-            $i++;
-        }
-
-        $aField['values'] = $days;
-    }
-
     public function orderstatus_acceptedField(&$aField) {
         $this->orderstatus_canceledField($aField);
         $aField['values'] = array('auto' => 'Auto Acceptance') + $aField['values'];
@@ -127,15 +306,15 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function primaryCategoryField(&$aField) {
         $aRequest = MLRequest::gi()->data();
-        if (MLModul::gi()->getMarketPlaceName().':'.MLModul::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
-            $aField['values'] = MLDatabase::factory(MLModul::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
+        if (MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
+            $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
         } else {
-            $aField['values'] = MLDatabase::factory( MLModul::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
+            $aField['values'] = MLDatabase::factory( MLModule::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
         }
     }
 
     public function orderstatus_shippedaddress_codeField(&$aField) {
-        $aField['values'] = MLModul::gi()->getOttoShippingSettings('countries');
+        $aField['values'] = MLModule::gi()->getOttoShippingSettings('countries');
     }
 //    public function orderstatus_shippedaddress_cityField(&$aField) {
 //        $this->duplicateValidation($aField, 'orderstatus.shippedaddress');
@@ -148,7 +327,7 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
 
 
     public function orderstatus_shippedaddressField(&$aField) {
-        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $aField['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
     }
 
     public function orderstatus_confirm_shippingField(&$aField) {
@@ -211,7 +390,7 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
         $aFirstElement = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
 
         // Marketplace carriers
-        $apiMarketplaceCarriers = MLModul::gi()->getOttoShippingSettings($carrierType);
+        $apiMarketplaceCarriers = MLModule::gi()->getOttoShippingSettings($carrierType);
         foreach ($apiMarketplaceCarriers as $key => $marketplaceCarrier) {
             $marketplaceCarriers[$key] = $marketplaceCarrier;
         }
@@ -249,7 +428,7 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
     public function carrierMatching($aField, $carrierType = 'standard') {
         $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
         
-        $apiMarketplaceCarriers = MLModul::gi()->getOttoShippingSettings($carrierType);
+        $apiMarketplaceCarriers = MLModule::gi()->getOttoShippingSettings($carrierType);
         $aField['i18n']['matching'] = array(
             'titlesrc' => MLI18n::gi()->get('otto_config_carrier_matching_title_marketplace_carrier'),
             'titledst' => MLI18n::gi()->get('otto_config_carrier_matching_title_shop_carrier')
@@ -289,7 +468,7 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
                     $tableHeaderSecond = isset($aField['i18n']['matching']['titledst']) ? $aField['i18n']['matching']['titledst'] : '';
 
                     MLMessage::gi()->addError(
-                        MLModul::gi()->getMarketPlaceName(false).'('.MLModul::gi()->getMarketPlaceId().') '.sprintf(
+                        MLModule::gi()->getMarketPlaceName(false).'('.MLModule::gi()->getMarketPlaceId().') '.sprintf(
                             ML_CONFIG_FIELD_EMPTY_OR_MISSING,
                             $sLegend.$sLabel.$filed.$tableHeaderFirst.$tableHeaderSecond
                         )

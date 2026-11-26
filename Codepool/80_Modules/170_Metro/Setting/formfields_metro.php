@@ -25,6 +25,12 @@ MLSetting::gi()->add('formfields_metro', array(
         'name' => 'mwst',
         'type' => 'string',
     ),
+    'mwst.frommarketplace' => array(
+        'i18n' => '{#i18n:formfields_metro__mwst.frommarketplace#}',
+        'name' => 'mwst.frommarketplace',
+        'type' => 'bool',
+        'default' => false,
+    ),
     'usevariations' => array(
         'i18n' => '{#i18n:formfields_metro__usevariations#}',
         'name' => 'usevariations',
@@ -86,6 +92,12 @@ MLSetting::gi()->add('formfields_metro', array(
         'type' => 'imagemultipleselect',
         'singleproduct' => true,
     ),
+    'prepare_mainimage' => array(
+        'i18n' => '{#i18n:formfields_metro__prepare_mainimage#}',
+        'name' => 'MainImage',
+        'type' => 'imageselect',
+        'singleproduct' => true,
+    ),
 
     'prepare_gtin' => array(
         'i18n' => '{#i18n:formfields_metro__prepare_gtin#}',
@@ -143,7 +155,38 @@ MLSetting::gi()->add('formfields_metro', array(
     'orderstatus.carrier' => array(
         'i18n' => '{#i18n:formfields_metro__orderstatus.carrier#}',
         'name' => 'orderstatus.carrier',
-        'type' => 'string',
+        'type' => 'selectwithtmatchingoption',
+        'subfields' => array(
+            'select' => array(
+                'name' => 'orderstatus.carrier',
+                'matching' => 'matchShopShippingOptions',
+                'type' => 'am_attributesselect',
+            ),
+            'matching' => array(
+                'i18n' => array('label' => ''),
+                'name' => 'orderstatus.carrier.duplicate',
+                'type' => 'duplicate',
+                'duplicate' => array(
+                    'field' => array(
+                        'type' => 'subFieldsContainer',
+                    ),
+                ),
+                'subfields' => array(
+                    array(
+                        'i18n' => array('label' => ''),
+                        'name' => 'orderstatus.carrier.matching',
+                        'breakbefore' => true,
+                        'type' => 'matchingcarrier',
+                        'cssclasses' => array('tableHeadCarrierMatching'),
+                    ),
+                ),
+            ),
+            'freetext' => array(
+                'i18n' => array('label' => ''),
+                'name' => 'orderstatus.carrier.freetext',
+                'type' => 'string',
+            ),
+        ),
     ),
     'orderstatus.cancellationreason' => array(
         'i18n' => '{#i18n:formfields_metro__orderstatus.cancellationreason#}',

@@ -19,6 +19,29 @@
 MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_PrepareData_Abstract');
 class ML_Cdiscount_Helper_Model_Table_Cdiscount_PrepareData extends ML_Form_Helper_Model_Table_PrepareData_Abstract {
 
+    /**
+     * Shipping profile columns are nullable so the "Vorbereitung aufheben"-reset
+     * can write NULL (which triggers the upload-time fallback to the global
+     * Cdiscount configuration). The base class' optional-detection would
+     * otherwise interpret nullable+no-checkbox as "drop the value on save",
+     * so force these fields to always count as active.
+     */
+    protected $aForceActiveFields = array(
+        'shippingprofilename',
+        'shippingfee',
+        'shippingfeeadditional',
+    );
+
+    public function optionalIsActive($aField) {
+        $sName = is_array($aField)
+            ? strtolower(isset($aField['realname']) ? $aField['realname'] : (isset($aField['name']) ? $aField['name'] : ''))
+            : strtolower($aField);
+        if (in_array($sName, $this->aForceActiveFields, true)) {
+            return true;
+        }
+        return parent::optionalIsActive($aField);
+    }
+
     public $aErrors = array();
     public $bIsSinglePrepare;
 

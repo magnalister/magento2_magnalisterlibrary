@@ -41,3 +41,5 @@ MLI18n::gi()->{'Cdiscount_Productlist_Cell_aPreparedType__Chinese'} = 'Subasta c
 MLI18n::gi()->{'Cdiscount_Productlist_Match_Auto_Summary'} = '%d artículos se han vinculado correctamente. <br/><br/>
  %d artículos no se han podido vincular correctamente.<br/>
  De los cuales, hay %d con resultados múltiples.';
+
+MLI18n::gi()->{'Productlist_Prepare_aResetValues__checkboxes__reset_shippingprofile__label'} = 'Anular la preparación para la configuración de envío';

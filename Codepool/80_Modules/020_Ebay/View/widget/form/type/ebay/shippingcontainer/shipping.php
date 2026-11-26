@@ -5,6 +5,7 @@
         <div class="type">
             <?php
             $aType = $aField;
+            $aType['id'] .= '_shipping_service';
             $aType['type'] = 'select';
             $aType['name'] .= '[ShippingService]';
             $aType['value'] = isset($aType['value']['ShippingService']) ? $aType['value']['ShippingService'] : '';
@@ -15,6 +16,7 @@
         <div class="cost">
             <?php
                 $aCost = $aField;
+                $aType['id'] .= '_shipping_service_cost';
                 $aCost['type'] = 'string';
                 $aCost['name'].='[ShippingServiceCost]';
                 $aCost['value'] = isset($aCost['value']['ShippingServiceCost']) ? $aCost['value']['ShippingServiceCost'] : '';
@@ -25,6 +27,7 @@
     </div>
     <?php
         if (isset($aField['locations'])) {
+            ?> <div class="ml-field-flex-align-center"><?php
             $aLocations = $aField;
             $aSelectedLocations = array();
             if (isset($aLocations['value']['ShipToLocation'])) {
@@ -61,6 +64,8 @@
             if ($blDivOpen) {
                 ?></div><?php
             }
+
+            ?> </div><?php
         }
     ?>
 </div>

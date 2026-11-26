@@ -21,7 +21,7 @@ MLI18n::gi()->amazon_config_general_mwstoken_help = '
 Bitte tragen Sie hier Ihre die Amazon Marktplatz-ID ein, welche Sie auf dem jeweiligen Amazon Marketplace beantragen können.<br>
 <br>
 Eine Anleitung, um den MWS Token zu beantragen finden Sie unter dem folgenden FAQ Artikel:<br>
-<a href="https://otrs.magnalister.com/otrs/public.pl?Action=PublicFAQZoom;ItemID=997" title="Amazon MWS" target="_blank">Wie beantragt man den Amazon MWS Token?</a>';
+<a href="https://otrs.magnalister.com/otrs/public.pl?Action=PublicFAQZoom;ItemID=997" title="Amazon Token" target="_blank">Wie beantragt man den Amazon Token?</a>';
 MLI18n::gi()->amazon_config_general_autosync = 'Automatische Synchronisierung per CronJob (empfohlen)';
 MLI18n::gi()->amazon_config_general_nosync = 'keine Synchronisierung';
 MLI18n::gi()->amazon_config_account_title = 'Zugangsdaten';
@@ -66,7 +66,6 @@ MLI18n::gi()->amazon_config_account_orderimport = 'Bestellimport';
 MLI18n::gi()->amazon_config_account_emailtemplate = '{#i18n:configform_emailtemplate_legend#}';
 MLI18n::gi()->amazon_config_account_shippinglabel = 'Versandentgelt';
 MLI18n::gi()->amazon_config_account_vcs = 'Rechnungen | VCS';
-MLI18n::gi()->amazon_config_account_bopis = 'Click & Collect in store';
 MLI18n::gi()->amazon_config_account_emailtemplate_sender = 'Beispiel-Shop';
 MLI18n::gi()->amazon_config_account_emailtemplate_sender_email = 'beispiel@onlineshop.de';
 MLI18n::gi()->amazon_config_account_emailtemplate_subject = 'Ihre Bestellung bei #SHOPURL#';
@@ -115,7 +114,7 @@ table.ordersummary tbody td.qty {
 <p>&nbsp;</p>
 <p>Mit freundlichen Gr&uuml;&szlig;en,</p>
 <p>Ihr Online-Shop-Team</p>';
-MLI18n::gi()->amazon_config_tier_error = 'Amazon Business (B2B): Konfiguration f&uuml;r die B2B Staffelpreis-Ebene {#TierNumber#} is nicht korrekt!';
+MLI18n::gi()->amazon_config_tier_error = 'Amazon Business (B2B): Konfiguration f&uuml;r die B2B Staffelpreis-Ebene {#TierNumber#} ist nicht korrekt! Bitte Stückzahl und Rabatt beide ausfüllen oder beide leer lassen. Stückzahl und Rabatt müssen höher sein als in der Ebene davor (bei Fixed muss der Preis niedriger sein), und zwischen zwei ausgefüllten Ebenen darf keine leer sein.';
 
 MLI18n::gi()->{'amazon_config_how_to_authorize_magnalister_header'} = 'magnalister für Amazon autorisieren';
 MLI18n::gi()->{'amazon_config_how_to_authorize_magnalister_body'} = '
@@ -208,6 +207,12 @@ MLI18n::gi()->add('amazon_config_prepare', array(
         'itemcondition' => array(
             'label' => 'Artikelzustand',
         ),
+        'prepare.bulletpointseparator' => array(
+            'label' => 'Trennzeichen f&uuml;r Aufz&auml;hlungspunkte',
+            'help'  => 'Die Aufz&auml;hlungspunkte (Bullet Points) werden aus der {#i18n:sAmazon_product_bolletpoints_fieldName#} gezogen und an diesem Trennzeichen in einzelne Punkte aufgeteilt.<br /><br />
+                        Enthalten Ihre Texte Kommas innerhalb eines Wertes &ndash; etwa bei Ma&szlig;angaben wie &bdquo;10,5 cm&ldquo; &ndash; dann zerlegt das reine Komma diese Werte f&auml;lschlich in mehrere Punkte, und echte Merkmale fallen hinten heraus.<br /><br />
+                        <strong>Empfehlung: Komma + Leerzeichen.</strong> Auf ein Komma innerhalb einer Zahl folgt nie ein Leerzeichen, deshalb bleiben Ma&szlig;- und Preisangaben damit unversehrt.',
+        ),
         'internationalshipping' => array(
             'label' => 'Versandeinstellungen für gematchte Produkte',
             'hint' => 'Wenn die Verkäuferversandgruppen aktiviert sind wird diese Einstellung ignoriert',
@@ -254,9 +259,23 @@ MLI18n::gi()->add('amazon_config_prepare', array(
         ),
         'leadtimetoship' => array(
             'label' => 'Bearbeitungszeit (in Tagen)',
-            'help' => 'Die Zeit, die zwischen der Bestellaufgabe durch den Käufer bis zur Übergabe der Sendung vom Verkäufer an den Transporteur vergeht.<br>
-					Sofern Sie hier keinen Wert angeben, bel&auml;uft sich die Bearbeitungszeit standardm&auml;&szlig;ig auf 1-2 Werktage.
-					Verwenden Sie dieses Feld, wenn die Bearbeitungszeit f&uuml;r einen Artikel mehr als zwei Werktage betr&auml;gt.',
+            'help' => 'Wählen Sie hier <strong>entweder</strong> eine feste Bearbeitungszeit in Tagen <strong>oder</strong> eines der Felder Ihres Shops, die ganz oben in der Liste stehen (z. B. "Lieferzeit aus dem Shop"). Dann übernimmt magnalister je Artikel den Wert, der an diesem Artikel in Ihrem Shop hinterlegt ist. So können Sie unterschiedliche Bearbeitungszeiten pflegen, ohne jeden Artikel einzeln vorzubereiten. Welche Felder angeboten werden, hängt von Ihrem Shopsystem ab: Shopware 6 bietet die Lieferzeit des Artikels an, Shopify Ihre Produkt-Metafelder.<br /><br />
+<strong>Welcher Wert übertragen wird</strong>:
+<ul>
+    <li>Ist in der <strong>Artikelvorbereitung</strong> des Artikels eine Bearbeitungszeit hinterlegt, hat diese immer Vorrang. Dort stehen dieselben Werte zur Auswahl wie hier, die Shop-Felder eingeschlossen: Sie können also einzelne Artikel auf das Shop-Feld stellen, obwohl hier ein fester Wert eingestellt ist – und umgekehrt.</li>
+    <li>Andernfalls gilt die hier gewählte Einstellung: der feste Wert bzw. der Wert aus dem gewählten Shop-Feld.</li>
+    <li>Bei "Standardbearbeitungszeit (Amazon)" wird keine Bearbeitungszeit übertragen. Der in Ihrem Amazon Seller Central hinterlegte Wert bleibt unverändert.</li>
+</ul>
+<strong>Bei einem Feld aus dem Shop</strong>:
+<ul>
+    <li>Shopware 6: übernommen wird die am Artikel hinterlegte Lieferzeit (Artikel &rarr; Allgemein &rarr; Lieferbarkeit &rarr; Lieferzeit). Die Einheit wird in Tage umgerechnet ("1-2 Wochen" = 14 Tage).</li>
+    <li>Shopify: übernommen wird der Wert des gewählten Produkt-Metafelds als Anzahl Tage, z. B. "5". Einheiten im Text werden dabei nicht umgerechnet.</li>
+    <li>Enthält der Wert einen Bereich wie "1-3", wird der höchste Wert übernommen (also 3).</li>
+    <li>Angefangene Tage werden aufgerundet, maximal werden 30 Tage übertragen.</li>
+    <li>Ist am Artikel kein Wert hinterlegt, wird für diesen Artikel keine Bearbeitungszeit übertragen und der auf Amazon hinterlegte Wert bleibt unverändert. Ein fester Wert greift dann <strong>nicht</strong> ersatzweise.</li>
+</ul>
+<strong>Wichtiger Hinweis</strong>: Die Synchronisation der Bearbeitungszeit mit dem Marktplatz ist nur in Kombination mit dem Preis-/Lager-Abgleich möglich. Gehen Sie wie folgt vor: Passen Sie die Bearbeitungszeit in der magnalister Artikelvorbereitung an. Ändern Sie nun auch den Preis oder den Lagerbestand des Produktes und synchronisieren Sie die Änderungen mit dem Marktplatz. Nun wurde die neue Bearbeitungszeit übertragen. Setzen Sie zum Schluss den Preis oder Lagerbestand des Produktes in magnalister wieder auf den Ursprungswert zurück und stoßen Sie die Synchronisation erneut an.
+',
         ),
         'checkin.skuasmfrpartno' => array(
             'label' => 'Herstellerartikelnummer',
@@ -275,13 +294,9 @@ Die Quelldateien werden aus dem Bildordner {#setting:sSourceImagePath#} verarbei
             'label' => 'Verk&auml;uferversandgruppen nutzen',
             'help' => 'Verk&auml;ufer k&ouml;nnen eine Gruppe mit verschiedenen Versandeinstellungen erstellen, je nach gesch&auml;ftlichen Erfordernissen und Anwendungsf&auml;llen. F&uuml;r verschiedene Regionen k&ouml;nnen unterschiedliche Gruppen von Versandeinstellungen gew&auml;hlt werden, mit unterschiedlichen Versandbedingungen und &ndash;geb&uuml;hren f&uuml;r die jeweilige Region. Wenn der Verk&auml;ufer ein Produkt als Angebot erstellt, muss der Verk&auml;ufer eine seiner angelegten Gruppen von Versandeinstellungen f&uuml;r das jeweilige Produkt festlegen. Die Versandeinstellungen dieser Gruppe werden dann genutzt, um die jeweils g&uuml;ltige Versandoption je Produkt auf der Website anzuzeigen.',
         ),
-        'shipping.template' => array(
-            'label' => 'Verk&auml;uferversandgruppen',
-            'hint' => 'Eine bestimmte Gruppe von Versandeinstellungen, die verk&auml;uferspezifisch f&uuml;r ein Angebot festgelegt wird. Die Verk&auml;uferversandgruppe wird in der Benutzeroberfl&auml;che f&uuml;r Versandeinstellungen vom Verk&auml;ufer erstellt und verwaltet.',
-            'help' => 'Verk&auml;ufer k&ouml;nnen eine Gruppe mit verschiedenen Versandeinstellungen erstellen, je nach gesch&auml;ftlichen Erfordernissen und Anwendungsf&auml;llen. F&uuml;r verschiedene Regionen k&ouml;nnen unterschiedliche Gruppen von Versandeinstellungen gew&auml;hlt werden, mit unterschiedlichen Versandbedingungen und &ndash;geb&uuml;hren f&uuml;r die jeweilige Region. Wenn der Verk&auml;ufer ein Produkt als Angebot erstellt, muss der Verk&auml;ufer eine seiner angelegten Gruppen von Versandeinstellungen f&uuml;r das jeweilige Produkt festlegen. Die Versandeinstellungen dieser Gruppe werden dann genutzt, um die jeweils g&uuml;ltige Versandoption je Produkt auf der Website anzuzeigen.',
-        ),
         'shipping.template.name' => array(
-            'label' => 'Verk&auml;uferversandgruppen Bezeichnung',
+            'label' => 'Verk&auml;uferversandgruppe',
+            'hint' => 'Standard-Versandgruppe, die verwendet wird, wenn in der Produktvorbereitung keine Versandgruppe ausgew&auml;hlt wurde oder die Checkbox &quot;Immer Wert aus Konfiguration nehmen&quot; aktiviert ist.',
         ),
     )
 ), false);
@@ -320,7 +335,7 @@ MLI18n::gi()->add('amazon_config_price', array(
             '
         ),
         'priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
             'help' => '{#i18n:configform_price_field_priceoptions_help#}',
             'hint' => '',
         ),
@@ -370,6 +385,14 @@ MLI18n::gi()->add('amazon_config_price', array(
                 <p>Eine Erl&auml;uterung der von Amazon vorgegebenen Steuers&auml;tze finden Sie im Amazon Seller Central im Hilfebereich unter &ldquo;Umsatzsteuers&auml;tze und Produktsteuercodes&rdquo;.</p>
                 <p><strong>Hinweis:</strong> Im n&auml;chsten Men&uuml;punkt k&ouml;nnen Sie auch Steuermatchings auf Kategorieebene vornehmen, die Vorrang vor den hier getroffenen Einstellungen haben.</p>
             '
+        ),
+        'b2b.tax_code.taxclass' => array(
+            'label' => 'Shop Steuerklasse',
+            'hint' => '',
+        ),
+        'b2b.tax_code.amazoncode' => array(
+            'label' => 'Amazon Business Steuercode',
+            'hint' => '',
         ),
         'b2b.tax_code_container' => array(
             'label' => 'Business Steuerklassen-Matching - f&uuml;r Kategorie',
@@ -488,7 +511,7 @@ MLI18n::gi()->add('amazon_config_price', array(
         ),
         'b2bdiscounttier1' => array(
             'label' => 'Staffelpreis Ebene 1',
-            'help' => 'Der Rabatt muss größer als 0 sein'
+            'hint' => 'Nicht benötigte Ebenen können leer bleiben. Als Dezimaltrennzeichen sind Punkt und Komma erlaubt.'
         ),
         'b2bdiscounttier2' => array(
             'label' => 'Staffelpreis Ebene 2',
@@ -544,23 +567,7 @@ MLI18n::gi()->add('amazon_config_sync',  array(
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerver&auml;nderung Shop',
             'hint' => '',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerver&auml;nderung Amazon',
@@ -585,7 +592,7 @@ MLI18n::gi()->add('amazon_config_sync',  array(
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -648,6 +655,112 @@ MLI18n::gi()->add('amazon_config_orderimport', array(
                 magnalister verwendet dann die im Web-Shop konfigurierten Steuerklassen.
             ',
         ),
+        'mwstbusiness' => array(
+            'label' => 'Business-Bestellung mit USt-IdNr.',
+            'valuehint' => 'Bestellungen mit gültiger USt-IdNr., die innerhalb der EU versendet werden, stets steuerfrei anlegen (Reverse-Charge-Verfahren)',
+            'help' => '
+                <p>Damit magnalister Bestellungen als <strong>steuerfreie innergemeinschaftliche Lieferung</strong> erkennen kann, ist es erforderlich, dass die <strong>Umsatzsteuer-Identifikationsnummer (USt-IdNr.)</strong> sowie der <strong>Firmenname</strong> vom Marktplatz mitgeliefert werden.</p>
+<strong> Beachten Sie folgende Punkte :</strong>
+<ul>
+    <li>Bei Amazon müssen diese Informationen explizit im <strong>Bestellbericht (Flatfile)</strong> aktiviert werden.</li>
+    <li>Bitte stelle sicher, dass in deinem Amazon Seller Central unter</li>
+    <li><strong>Einstellungen > Bestellberichte > Zusatzinformationen einblenden</strong></li>
+    <li>die folgenden Optionen aktiviert sind:
+        <ul>
+            <li><strong>Firmenname anzeigen</strong></li>
+            <li><strong>USt-IdNr. anzeigen</strong></li>
+        </ul>
+    </li>
+</ul>
+Nur wenn diese Angaben in den Bestelldaten enthalten sind, kann magnalister erkennen, ob eine Bestellung als innergemeinschaftlich steuerfrei angelegt werden soll.
+<br><br>
+<strong>Versandland (Ship-From):</strong>
+<p>magnalister vergleicht das <strong>Absendeland</strong> mit dem <strong>Empf&auml;ngerland</strong>. Nur bei unterschiedlichen L&auml;ndern wird Reverse-Charge angewendet (z.B. DE &rarr; FR = steuerfrei, DE &rarr; DE = mit MwSt.).</p>
+<p>Verwendet wird die <strong>konfigurierte Absenderadresse</strong> unter <em>Synchronisation des Bestell-Status vom Shop zu Amazon &gt; &bdquo;Versand best&auml;tigen und Absenderadresse festlegen&ldquo; &gt; Land</em>. Wenn Amazon in den Bestelldaten ausdr&uuml;cklich ein Absendeland &uuml;bermittelt, hat dieses Vorrang.</p><p><strong>Amazon-Marktplatz als Fallback:</strong> Liefern weder die Bestelldaten noch eine konfigurierte Absenderadresse ein Land, verwendet magnalister das Land des konfigurierten Amazon-Marktplatzes (z.B. DE f&uuml;r amazon.de). Mit &bdquo;Bitte w&auml;hlen&ldquo; liefert diese Adresse kein Land. Pr&uuml;fen Sie das tats&auml;chliche Lagerland und w&auml;hlen Sie es ausdr&uuml;cklich aus, wenn es vom Marktplatzland abweicht. Bei mehreren Absenderadressen wird das <strong>erste nicht leere Land</strong> verwendet.</p>
+            ',
+        ),
+        'mwstbusiness.deducttax' => array(
+            'alertbuttonabort' => 'Abbrechen',
+            'alertbuttonok' => 'Aktivieren',
+            'alert' => '<p><b>Steuerfreie Bestellungen netto anlegen</b></p><p>Bislang wird bei einer steuerfreien Bestellung nur der Steuersatz auf 0&nbsp;% gesetzt; der Bestellwert bleibt der Bruttowert des Marktplatzes. Mit dieser Option wird die enthaltene Umsatzsteuer zus&auml;tzlich vom Bestellwert abgezogen.</p><p><b>Bitte beachten Sie:</b></p><ul><li>Der Nettowert wird je St&uuml;ckpreis berechnet und auf zwei Nachkommastellen gerundet. Dadurch kann die Bestellsumme im Shop um weniger als einen Cent je St&uuml;ck von der Summe abweichen, die Amazon ausweist.</li><li>Amazon-Rabatte auf Artikel und Geschenkverpackungen werden ebenfalls netto und mit 0&nbsp;% angelegt.</li><li>Die Option wirkt nur auf selbst versandte Bestellungen (MFN), nicht auf FBA-Bestellungen (AFN).</li><li>Bereits importierte Bestellungen werden nicht ge&auml;ndert.</li></ul><p>M&ouml;chten Sie den Abzug der Umsatzsteuer aktivieren?</p>',
+            'label' => 'Steuerfreie Bestellungen netto anlegen',
+            'valuehint' => 'Bei steuerfreien Bestellungen die enthaltene USt. vom Bestellwert abziehen (Rundungsdifferenzen m&ouml;glich)',
+            'help' => '
+                <p>Wird eine Bestellung als <strong>steuerfreie innergemeinschaftliche Lieferung</strong> erkannt, setzt magnalister
+                bisher nur den Steuersatz auf 0&nbsp;%. Der &uuml;bergebene Betrag bleibt der <strong>Bruttobetrag</strong> des
+                Marktplatzes, sodass der Nettowert der Bestellung im Shop dem Bruttowert entspricht.</p>
+                <p>Mit dieser Option zieht magnalister die enthaltene Umsatzsteuer vom Betrag ab, bevor die Bestellung angelegt wird.</p>
+                <p><strong>Welcher Steuersatz verwendet wird:</strong></p>
+                <ol>
+                    <li>Ein Steuersatz, den der Marktplatz verl&auml;sslich f&uuml;r die Position meldet. Bei selbst versandten
+                        Bestellungen meldet Amazon in der Regel keinen; meldet Amazon 0&nbsp;%, ist der Betrag bereits netto und
+                        bleibt unver&auml;ndert.</li>
+                    <li>Andernfalls der Steuersatz, den der Web-Shop f&uuml;r den Artikel und das Lieferland verwendet &ndash; wie beim regul&auml;ren Bestellimport (in der Regel die Steuerklasse bzw. Steuerregel des Artikels; Shopify: Mehrwertsteuer-Matching, sonst der Steuersatz des Lieferlandes). Hat der Artikel dort 0&nbsp;%, wird nichts abgezogen.</li>
+                    <li>Nur f&uuml;r Artikel, die der Web-Shop nicht kennt: der oben konfigurierte Steuersatz f&uuml;r
+                        <em>Shop-fremde Artikel</em> (Magento 2: zuerst der Steuersatz der Steuerklasse f&uuml;r Shop-fremde Artikel).</li>
+                </ol>
+                <p>L&auml;sst sich auf keinem dieser Wege ein Steuersatz ermitteln, bleibt die Position unver&auml;ndert brutto.
+                Es wird kein Wert gesch&auml;tzt.</p>
+                <p><strong>Rabatte und Geschenkverpackung:</strong> Amazon-Rabatte auf Artikel und Geschenkverpackungen werden mit
+                dem h&ouml;chsten Steuersatz der Artikel derselben Bestellung netto gerechnet und mit 0&nbsp;% angelegt. Bei
+                Bestellungen mit unterschiedlichen Steuers&auml;tzen kann ein Rabatt daher mit einem zu hohen Satz gerechnet werden.
+                Versandrabatte folgen der Option <em>Versandkosten ebenfalls netto anlegen</em>.</p>
+                <p><strong>Rundung:</strong> Der Nettowert wird je St&uuml;ckpreis berechnet und auf zwei Nachkommastellen gerundet;
+                der Shop multipliziert ihn mit der Menge. Die Bestellsumme kann daher um weniger als einen Cent je St&uuml;ck von der Summe
+                abweichen, die Amazon ausweist.</p>
+                <p><strong>Voraussetzungen:</strong> Die Option wirkt nur, wenn <em>Business-Bestellung mit USt-IdNr.</em> aktiv ist
+                und die Bestellung tats&auml;chlich als steuerfrei erkannt wurde. Sie gilt ausschlie&szlig;lich f&uuml;r selbst
+                versandte Bestellungen (MFN) und wirkt nicht r&uuml;ckwirkend auf bereits importierte Bestellungen. In WooCommerce wirkt sie ab Version 3.3.</p>
+            ',
+        ),
+        'mwstbusiness.deducttax.shipping' => array(
+            'alertbuttonabort' => 'Abbrechen',
+            'alertbuttonok' => 'Aktivieren',
+            'alert' => '<p><b>Versandkosten ebenfalls netto anlegen</b></p><p>Amazon behandelt Artikel und Versandkosten unterschiedlich: Bei den Artikeln bleibt der Nettobetrag konstant, bei den Versandkosten der Bruttobetrag. Ein Abzug der Umsatzsteuer von den Versandkosten kann daher von dem Betrag abweichen, den Amazon abrechnet.</p><p>Aktivieren Sie diese Option nur, wenn Sie den Abzug f&uuml;r Ihr Versandprofil gepr&uuml;ft haben.</p><p>M&ouml;chten Sie den Abzug bei den Versandkosten aktivieren?</p>',
+            'label' => 'Versandkosten ebenfalls netto anlegen',
+            'valuehint' => 'Die USt. auch von den Versandkosten abziehen',
+            'help' => '
+                <p>Zus&auml;tzliche Option zu <em>Steuerfreie Bestellungen netto anlegen</em>. Ohne sie bleiben die Versandkosten und die Amazon-Versandrabatte unver&auml;ndert.</p>
+                <p><strong>Warum getrennt schaltbar:</strong> Amazon behandelt die beiden Positionsarten unterschiedlich. Bei den
+                Artikeln bleibt der Nettobetrag gleich und der Bruttobetrag sinkt; bei den Versandkosten bleibt der Bruttobetrag
+                gleich. Der Abzug der gemeldeten Umsatzsteuer ist damit f&uuml;r die Artikel richtig, kann bei den Versandkosten
+                aber von dem Betrag abweichen, den Amazon tats&auml;chlich abrechnet.</p>
+                <p>Der Steuersatz ist der h&ouml;chste Steuersatz der Artikel derselben Bestellung, ermittelt wie oben beschrieben
+                &ndash; so legen auch die Shopsysteme den Steuersatz der Versandkosten fest. Ist kein Satz ermittelbar, bleiben die
+                Versandkosten brutto. Amazon-Versandrabatte werden mit dieser Option ebenfalls netto angelegt.</p>
+            ',
+        ),
+        'mwst.fbawaitforvidr' => array(
+            'alertbuttonabort' => 'Abbrechen',
+            'alertbuttonok' => 'Aktivieren',
+            'alert' => '<p><b>USt-Daten f&uuml;r FBA-Bestellungen (VID-Report)</b></p><p>Voraussetzung: Das Amazon VCS-Programm muss in Ihrem Seller Central aktiviert sein.</p><p>Bei FBA-Bestellungen liefert Amazon die Bestelldaten in der Regel ohne Angaben zur Umsatzsteuer. Die tats&auml;chlichen Steuers&auml;tze, die USt-IdNr. des K&auml;ufers und der Firmenname stehen erst im VAT Invoice Data Report (VIDR), den Amazon zeitversetzt bereitstellt.</p><p>Mit dieser Option ruft magnalister den VID-Report automatisch ab. Eine FBA-Bestellung wird erst dann zum Import freigegeben, wenn die passenden Report-Daten vorliegen; die Steuerdaten daraus werden in die Bestellung &uuml;bernommen.</p><p><b>Wichtig:</b></p><ul><li>Ist VCS in Ihrem Seller Central nicht aktiviert, erstellt Amazon keinen VID-Report.</li><li>Der Import einer FBA-Bestellung verz&ouml;gert sich, bis Amazon die Report-Daten liefert.</li><li>Liegen nach 48 Stunden keine VID-Daten vor, wird die Bestellung trotzdem importiert &ndash; dann ohne die Steuerdaten aus dem Report.</li><li>Die Option wirkt nur auf FBA-Bestellungen (AFN), nicht auf selbst versandte Bestellungen (MFN).</li></ul><p>M&ouml;chten Sie das automatische Abrufen der VID-Report-Daten aktivieren?</p>',
+            'label' => 'USt-Daten f&uuml;r FBA-Bestellungen (VID-Report)',
+            'valuehint' => 'FBA-Bestellungen erst importieren, wenn die USt-Daten aus dem Amazon VID-Report vorliegen',
+            'help' => '
+                <p>Bei <strong>FBA-Bestellungen (AFN)</strong> liefert Amazon die Bestelldaten in der Regel <strong>ohne
+                Angaben zur Umsatzsteuer</strong>. Die tats&auml;chlichen Steuers&auml;tze, die USt-IdNr. des K&auml;ufers
+                und der Firmenname stehen erst im <strong>VAT Invoice Data Report (VIDR)</strong>, den Amazon zeitversetzt
+                bereitstellt.</p>
+                <p>Ist diese Option aktiv, wird eine FBA-Bestellung <strong>erst dann zum Import freigegeben</strong>, wenn
+                die passenden VID-Report-Daten vorliegen. Die Steuerdaten aus dem Report werden dann in die Bestellung
+                &uuml;bernommen. Das verhindert, dass FBA-Bestellungen steuerfrei bzw. mit dem Fallback-Steuersatz im Shop
+                angelegt werden.</p>
+                <p><strong>Bitte beachten:</strong></p>
+                <ul>
+                    <li>Der Import einer FBA-Bestellung <strong>verz&ouml;gert sich</strong>, bis Amazon die Report-Daten
+                        liefert.</li>
+                    <li>Liegen nach <strong>48 Stunden</strong> noch keine VID-Daten vor, wird die Bestellung trotzdem
+                        importiert &ndash; dann ohne die Steuerdaten aus dem Report.</li>
+                    <li>Die Option wirkt <strong>nur auf FBA-Bestellungen</strong>. Selbst versandte Bestellungen (MFN)
+                        werden unver&auml;ndert importiert.</li>
+                    <li>Diese Einstellung ist <strong>unabh&auml;ngig</strong> von der Option unter <em>Amazon VCS</em>:
+                        jene h&auml;lt nur fest, welchen Rechnungsweg Sie gew&auml;hlt haben, w&auml;hrend hier entschieden
+                        wird, ob der VID-Report &uuml;berhaupt abgerufen werden darf. Voraussetzung ist allerdings, dass
+                        <strong>VCS in Ihrem Amazon Seller Central aktiviert</strong> ist &ndash; sonst erstellt Amazon
+                        keinen Report.</li>
+                </ul>
+            ',
+        ),
         /*//{search: 1427198983}
         'mwst.shipping' => array(
             'label' => 'MwSt. Versandkosten',
@@ -663,17 +776,18 @@ MLI18n::gi()->add('amazon_config_orderimport', array(
             'help' => '
                 <p>Wenn die Funktion aktiviert ist, werden Bestellungen voreingestellt st&uuml;ndlich importiert.</p>
                 <p>Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton rechts in der Kopfzeile von magnalister anklicken.</p>
-                <p>Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br><em>{#setting:sImportOrdersUrl#}<br><br></em></p>
+                <p>Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br><em>{#setting:sImportOrdersUrl#}<br><br></em></p>
                 <p><strong>Mehrwertsteuer:</strong></p>
                 <p>Die Steuers&auml;tze f&uuml;r den Bestellimport k&ouml;nnen f&uuml;r die L&auml;nder, mit denen Sie handeln, nur korrekt ermittelt werden, wenn Sie die entsprechenden Mehrwertsteuers&auml;tze im Web-Shop gepflegt haben und die gekauften Artikel anhand der SKU im Web-Shop identifiziert werden k&ouml;nnen.<br>Wenn der Artikel nicht im Web-Shop gefunden wird, verwendet magnalister den unter "Bestellimport" &gt; "MwSt. Shop-fremder Artikel" hinterlegten Steuersatz als "Fallback".<br><br></p>
                 <p><strong>Hinweis f&uuml;r Rechnungsstellung und Amazon B2B Bestellungen</strong> (setzt Teilnahme am Amazon Business-Verk&auml;uferprogramm voraus):</p>
                 <p>Amazon &uuml;bergibt f&uuml;r den Bestellimport keine Umsatzsteuer-Identnummer. Somit kann magnalister zwar die B2B-Bestellungen im Web-Shop anlegen, jedoch sind formell korrekte Rechnungsstellungen somit nicht immer m&ouml;glich.</p>
                 <p>Es besteht jedoch die Option, dass Sie die Umsatzsteuer-IDs &uuml;ber Ihre Amazon Seller Central abrufen und manuell in Ihre Shop-/ bzw. Warenwirtschaftssysteme nachpflegen. Auch k&ouml;nnen Sie den f&uuml;r B2B Bestellungen von Amazon angebotenen Rechnungsservice nutzen, der alle rechtlich relevanten Daten auf den Belegen an Ihre Kunden bereith&auml;lt.</p>
-                <p>Sie erhalten als am Amazon Business-Verk&auml;uferprogramm teilnehmender H&auml;ndler alle f&uuml;r die Bestellungen notwendigen Unterlagen inkl. Umsatzsteuer-IDs in Ihrer Seller Central unter dem Punkt "Berichte" &gt; "Steuerdokumente". Wann die IDs zur Verf&uuml;gung stehen, h&auml;ngt von Ihrem B2B Vertrag mit Amazon ab (entweder nach 3 oder 30 Tagen).</p>
+                <p>Sie erhalten als am Amazon Business-Verk&auml;uferprogramm teilnehmender H&auml;ndler alle f&uuml;r die Bestellungen notwendigen Unterlagen inkl. Umsatzsteuer-IDs in Ihrer Seller Central unter dem Punkt "Berichte" &gt; "Steuerdokumente". Wann die IDs zur Verf&uuml;gung stehen, h&auml;ngt von Ihrem B2B-Vertrag mit Amazon ab (entweder nach 3 oder 30 Tagen).</p>
                 <p>Sollten Sie f&uuml;r FBA angemeldet sein, erhalten Sie die Umsatzsteuer-IDs auch unter dem Punkt "Versand durch Amazon" im Reiter "Berichte".<br><br></p>
                 <p><strong>Hinweis f&uuml;r den Bestellimport von Amazon FBA-Bestellungen</strong></p>
                 <p>Sie haben die M&ouml;glichkeit, den Import von Amazon FBA-Bestellungen zu unterbinden. Dazu &ouml;ffnen Sie die Experteneinstellungen ganz unten. Unter &ldquo;Bestellimport&rdquo; -&gt; &ldquo;FBA Bestellimport&rdquo; k&ouml;nnen Sie den Import deaktivieren.</p>
                 <p><strong>Wichtig:</strong> Trotz deaktiviertem FBA-Bestellimport wird die Anzahl der FBA-Bestellungen in magnalister im Hintergrund festgehalten und zu Ihrem Listing-Kontingent hinzugerechnet. Damit beugen wir einem m&ouml;glichen Missbrauch des magnalister Plugins f&uuml;r Amazon FBA vor.</p>
+                <p><strong>Zus&auml;tzlich gilt:</strong> Aufgrund von Amazon-Vorschriften k&ouml;nnen FBA-Bestellungen nur dreimal t&auml;glich importiert werden. Diese Einschr&auml;nkung ist systembedingt und kann nicht umgangen werden.</p>
             '
         ),
         'import' => array(
@@ -710,6 +824,7 @@ MLI18n::gi()->add('amazon_config_orderimport', array(
                 <ul>
                     <li>Sollten Sie diese Funktion aktivieren, stehen Ihnen alle anderen FBA Funktionen im Rahmen des Bestellimports f&uuml;r diese Zeit nicht zur Verf&uuml;gung.<br><br></li>
                     <li>Trotz deaktiviertem FBA-Bestellimport wird die Anzahl der FBA-Bestellungen in magnalister im Hintergrund festgehalten und zu Ihrem Listing-Kontingent hinzugerechnet. Damit beugen wir einem m&ouml;glichen Missbrauch des magnalister Plugins f&uuml;r Amazon FBA vor.</li>
+                    <li>Aufgrund von Amazon-Vorschriften k&ouml;nnen FBA-Bestellungen nur dreimal t&auml;glich importiert werden. Diese Einschr&auml;nkung ist systembedingt und kann nicht umgangen werden.</li>
                 </ul>
             ',
         ),
@@ -743,9 +858,24 @@ MLI18n::gi()->add('amazon_config_orderimport', array(
         'orderstatus.cancelled' => array(
             'label' => 'Bestellung stornieren mit',
             'hint' => '',
-            'help' => 'Setzen Sie hier den Shop-Status, der auf Amazon automatisch den Status "Bestellung stornieren" setzen soll. <br/><br/>
-                Hinweis: Teilstorno wird &uuml;ber die API von Amazon nicht angeboten. Die gesamte Bestellung wird &uuml;ber diese Funktion storniert
-                und dem K&auml;ufer gutgeschrieben.',
+            'help' => '
+                <p>Setzen Sie hier den Shop-Status, der auf Amazon automatisch den Status "Bestellung stornieren" setzen soll.</p>
+               
+                <h2>Welche Bestellungen können Sie stornieren?</h2>
+                <p>Sie können <strong>offene Bestellungen</strong> stornieren, d. h. Bestellungen, die sich in folgenden Status befinden:</p>
+                <ul>
+                    <li><strong>Nicht versandt</strong></li>
+                </ul>
+                
+                <h2>Welche Bestellungen können Sie nicht stornieren?</h2>
+                <ul>
+                    <li><strong>Versandt</strong> → Bereits versandte Bestellungen können nicht storniert werden.</li>
+                    <li><strong>Storniert</strong> → Bereits stornierte Bestellungen können nicht erneut storniert werden.</li>
+                    <li><strong>Ausstehend</strong> → Bestellungen, die noch nicht vollständig bestätigt sind, können nicht storniert werden.</li>
+                </ul>
+                
+                <p>Hinweis: Teilstorno wird &uuml;ber die API von Amazon nicht angeboten. Die gesamte Bestellung wird &uuml;ber diese Funktion storniert und dem K&auml;ufer gutgeschrieben.</p>
+            ',
         ),
         'orderimport.amazonpromotionsdiscount' => array(
             'label' => 'Amazon Werbeaktion',
@@ -911,6 +1041,13 @@ MLI18n::gi()->add('amazon_config_shippinglabel', array(
     ),
 ), false);
 
+MLI18n::gi()->{'amazon_config_uploadInvoiceOption_help_retry'} = '<p><b>Wie lange versucht magnalister, eine Rechnung abzuholen?</b></p>
+<p>Für Rechnungen, die magnalister aus dem Shopsystem oder aus dem Quell-Ordner (z. B. ERP) abholt, gilt:
+Liegt eine Rechnung beim Abgleich noch nicht vor, versucht magnalister es bei jedem weiteren Abgleich erneut –
+bei Rechnungen bis zu 7 Tage nach dem Versand, bei Gutschriften bis zu 14 Tage nach der Erstattung.
+Danach wird die Rechnung nicht mehr automatisch zu Amazon übermittelt.</p>
+<p>Stellen Sie die Rechnungen daher rechtzeitig im Shopsystem bzw. im Quell-Ordner bereit.</p>';
+
 MLI18n::gi()->add('amazon_config_vcs', array(
     'legend' => array(
         'amazonvcs' => 'Rechnungsübermittlung und Amazon VCS-Programm',
@@ -953,38 +1090,14 @@ MLI18n::gi()->add('amazon_config_vcs', array(
                 Wichtige Hinweise:
                 <ul>
                     <li>Sofern Sie Option 1 oder 3 wählen, prüft magnalister bei jedem Bestellimport, ob eine Rechnung für eine von magnalister importierte Amazon Bestellung vorliegt. Ist dies der Fall, überträgt magnalister die Rechnung innerhalb von 60 Minuten an Amazon. Im Falle von Option 3 geschieht dies, sobald die Bestellung im Webshop den Versendet-Status erhalten hat.<br><br></li>
+                    <li>Liegt die Rechnung noch nicht vor, versucht magnalister es bei jedem weiteren Abgleich erneut: bei Rechnungen bis zu 7 Tage nach dem Versand, bei Gutschriften bis zu 14 Tage nach der Erstattung.<br><br></li>
                 </ul>
             '
         ),
         'amazonvcs.invoice'                      => array(
-            'label' => 'Rechnungsübermittlung',
-            'values' => array(
-                'off'     => 'Rechnungen nicht zu Amazon übermitteln',
-                'webshop' => 'Im Webshop erstellte Rechnungen werden zu Amazon übermittelt',
-                'magna'   => 'Rechnungserstellung und -übermittlung erfolgt durch magnalister',
-                'erp'     => 'Im Drittanbieter-System (z. B. ERP) erstellte Rechnungen werden zu Amazon übermittelt',
-            ),
-            'help' => '
-                Hier können Sie wählen, ob und wie Sie Ihre Rechnungen zu Amazon übermitteln möchten. Zur Auswahl stehen folgende Optionen:
-                <ol>
-                    <li>
-                        <p>Rechnungen nicht zu Amazon übermitteln</p>
-                        <p>Wählen Sie diese Option, werden Ihre Rechnungen nicht zu Amazon übermittelt. Heißt: Sie organisieren die Bereitstellung von Rechnungen selbst.</p>
-                    </li>
-                    <li>
-                        <p>Im Webshop erstellte Rechnungen werden zu Amazon übermittelt</p>
-                        <p>Sofern Ihr Shopsystem über die Möglichkeit verfügt, Rechnungen zu erstellen, können Sie diese zu Amazon hochladen.</p>
-                    </li>
-                    <li>
-                        <p>Von Drittanbieter-Systemen (z. B. ERP-System) erstellte Rechnungen werden zu Amazon übermittelt</p>
-                        <p>Rechnungen, die Sie mit Ihrem Drittanbieter-System (z. B. ERP) erstellen, können Sie auf Ihren Webshop-Server hochladen, von magnalister abrufen und zu METRO hochladen lassen. Nähere Infos erscheinen nach Auswahl dieser Option im Info-Icon unter “Einstellungen für die Übermittlung von Rechnungen, die aus einem Drittanbieter-System [...]”.</p>
-                    </li>
-                    <li>
-                        <p>magnalister soll die Rechnungserstellung übernehmen und zu Amazon übermitteln</p>
-                        <p>Wählen Sie diese Option, wenn magnalister die Erstellung und Übermittlung von Rechnung für Sie übernehmen soll. Füllen Sie dazu die Felder unter “Daten für die Rechnungserzeugung durch magnalister” aus. Die Übertragung erfolgt alle 60 Min.</p>
-                    </li>  
-                </ol>
-            ',
+            'label' => '{#i18n:formfields__config_uploadInvoiceOption__label#}',
+            'values' => '{#i18n:formfields_uploadInvoiceOption_values#}',
+            'help' => '{#i18n:formfields__config_uploadInvoiceOption__help#}{#i18n:amazon_config_uploadInvoiceOption_help_retry#}',
         ),
         'amazonvcsinvoice.invoicedir'            => array(
             'label'      => 'Übermittelte Rechnungen',
@@ -1088,280 +1201,10 @@ MLI18n::gi()->{'amazon_config_orderimport__field__orderstatus.shippedaddress.sta
 MLI18n::gi()->{'amazon_config_orderimport__field__orderstatus.shippedaddress.postalcode__label'} = 'Postleitzahl';
 MLI18n::gi()->{'amazon_config_orderimport__field__orderstatus.shippedaddress.countrycode__label'} = 'Land';
 
-/** BOPIS */
-MLI18n::gi()->add('amazon_config_bopis', array(
-    'legend' => array(
-        'stores' => '"Click & Collect in store" Filialen',
-    ),
-), false);
 
-MLI18n::gi()->{'amazon_config_bopis__legend__products'} = 'Filialen Bestandsverwaltung';
-MLI18n::gi()->{'amazon_config_bopis__legend__orders'} = 'Bestellstatus Synchronisation';
-MLI18n::gi()->{'amazon_config_bopis__legend__orderimport'} = '{#i18n:amazon_config_account_orderimport#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.open__label'} = 'Status für "Click & Collect in store"-Bestellungen';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.open__help'} = 'Definiert wird der Bestellstatus, den eine von Amazon importierte "Click & Collect in store"-Bestellung im Shop automatisch bekommen soll.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.readyforpickup__label'} = 'Abholbereit';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.readyforpickup__help'} = 'Setzen Sie hier den Shop-Status, der auf Amazon automatisch den Status "Abholbereit" setzen soll.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.pickedup__label'} = 'Abgeholt';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.pickedup__help'} = 'Setzen Sie hier den Shop-Status, der auf Amazon automatisch den Status "Abgeholt" setzen soll.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.refund__label'} = 'Rückerstattung';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.orderstatus.refund__help'} = 'Setzen Sie hier den Shop-Status, der auf Amazon automatisch den eine Rückerstattung auslösen soll.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.refund.reason__label'} = 'Grund für die Rückerstattung';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.refund.reason__help'} = 'Wählen Sie hier eine standardmäßige Begründung für Rückerstattungen aus, welche dann im Falle der Cronjob-Synchronisation bei einer Rückerstattung ausgewählt wird.';
-MLI18n::gi()->{'amazon_bopis.refund.reason_NoInventory'} = 'Kein Bestand';
-MLI18n::gi()->{'amazon_bopis.refund.reason_CustomerReturn'} = 'Kunde hat das Produkt zurückgegeben';
-MLI18n::gi()->{'amazon_bopis.refund.reason_GeneralAdjustment'} = 'Generelle Anpassung';
-MLI18n::gi()->{'amazon_bopis.refund.reason_CouldNotShip'} = 'Kann nicht versendet werden';
-MLI18n::gi()->{'amazon_bopis.refund.reason_DifferentItem'} = 'Falsches Produkt';
-MLI18n::gi()->{'amazon_bopis.refund.reason_Abandoned'} = 'Abgebrochen / Aufgegeben';
-MLI18n::gi()->{'amazon_bopis.refund.reason_CustomerCancel'} = 'Kunde hat storniert';
-MLI18n::gi()->{'amazon_bopis.refund.reason_PriceError'} = 'Preisfehler';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.stores__label'} = '"Click & Collect in store" Filialen hinzufügen oder aktualisieren';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.status__label'} = 'Filiale in Betrieb?';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.status__hint'} = 'Wenn das Kästchen nicht angekreuzt ist, bedeutet dies, dass die Filiale vorübergehend oder dauerhaft geschlossen ist.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.stockmanagement__label'} = 'Lagerbestand';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.stockmanagement__help'} = '
-    Geben Sie hier an, wie viel Lagermenge eines Artikels für die jeweilige Filiale verf&uuml;gbar sein sollen.<br/>
-    <br/>
-    Um &Uuml;berverk&auml;ufe zu vermeiden, k&ouml;nnen Sie den Wert<br/>
-    "<i>Shop-Lagerbestand &uuml;bernehmen abzgl. Wert aus rechtem Feld</i>" aktivieren.<br/>
-    <br/>
-    <strong>Beispiel:</strong> Wert auf "<i>2</i>" setzen. Ergibt &#8594; Shoplager: 10 &#8594; Store-Lager: 8<br/>
-    <br/>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.stockmanagement.store__label'} = 'Filiale';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.stockmanagement.quantity__label'} = 'Inventar der Filiale';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.supplysourcecode__label'} = 'Filialen-Schlüssel<br>(Supply Source Code)<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.supplysourcecode__help'} = 'Bitte legen sie einen Filialen-Schlüssel (Supply Source Code) für ihre Filiale fest. <br> Dieser wird genutzt um Ihre Filiale zu identifizieren, deshalb muss er <strong>einzigartig</strong> sein und kann nicht mehr geändert werden.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.supplysourcecode_creation_error__label'} = 'Aus den unten aufgeführten Gründen konnten wir die Filiale nicht erstellen';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.supplysourcecode_update_error__label'} = 'Aus den unten aufgeführten Gründen konnten wir die Filiale nicht aktualisieren';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.supplysourcecode_creationAndUpdate_error__label'} = 'Wir konnten die Filiale für Sie anlegen, allerding war es uns aufgrund der untenstehenden Fehler nicht möglich die Filiale zu aktualisieren';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.alias__label'} = '{#i18n:amazon_bopis_storename#}<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.alias__help'} = 'Dies wird dem Käufer in relevanten Anwendungsfällen angezeigt. Das Format muss "Name der Filiale - Straße - Postleitzahl" lauten.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.alias__placeholder'} = 'Name der Filiale - Straße - Postleitzahl';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address__label'} = 'Adresse der Filiale<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_bopis_storename'} = 'Name der Filiale';
-MLI18n::gi()->{'amazon_bopis_addressline1'} = 'Adresszeile 1<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_bopis_addressline2'} = 'Adresszeile 2';
-MLI18n::gi()->{'amazon_bopis_addressline3'} = 'Adresszeile 3';
-MLI18n::gi()->{'amazon_bopis_city'} = 'Stadt<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_bopis_county'} = 'Landkreis';
-MLI18n::gi()->{'amazon_bopis_district'} = 'Bezirk';
-MLI18n::gi()->{'amazon_bopis_stateorregion'} = 'Staat oder Region';
-MLI18n::gi()->{'amazon_bopis_postalcode'} = 'Postleitzahl<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_bopis_country'} = 'Land<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.createstoresuccess'} = 'Die Filiale wurde erfolgreich erstellt - Code:  ';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.updatestoresuccess'} = 'Die Filiale wurde erfolgreich aktualisiert - Code:  ';
-
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.addressline1__label'} = '{#i18n:amazon_bopis_addressline1#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.addressline2__label'} = '{#i18n:amazon_bopis_addressline2#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.addressline3__label'} = '{#i18n:amazon_bopis_addressline3#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.city__label'} = '{#i18n:amazon_bopis_city#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.county__label'} = '{#i18n:amazon_bopis_county#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.district__label'} = '{#i18n:amazon_bopis_district#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.stateorregion__label'} = '{#i18n:amazon_bopis_stateorregion#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.postalcode__label'} = '{#i18n:amazon_bopis_postalcode#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.countrycode__label'} = '{#i18n:amazon_bopis_country#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.address.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.timezone__label'} = 'Zeitzone';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.timezone__hint'} = 'In welcher Zeitzone befindet sich die Filiale?';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.handlingtime__label'} = 'Bearbeitungszeit<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.handlingtime__hint'} = 'Die Bearbeitungszeit beschreibt die Zeitspanne, die Sie benötigen, um den Auftrag zur Abholung bereitzustellen.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.handlingtime__label'} = '{#i18n:amazon_config_bopis__field__bopis.array.configuration.handlingtime__label#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.handlingtime__help'} = '{#i18n:amazon_config_bopis__field__bopis.array.configuration.handlingtime__help#}';
-MLI18n::gi()->{'amazon_bopis.handling_time_Days'} = 'Tage';
-MLI18n::gi()->{'amazon_bopis.handling_time_Hours'} = 'Stunden';
-MLI18n::gi()->{'amazon_bopis.handling_time_Minutes'} = 'Minuten';
-MLI18n::gi()->{'amazon_bopis_value'} = 'Wert';
-MLI18n::gi()->{'amazon_bopis_timeunit'} = 'Zeiteinheit';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.handlingtime.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.handlingtime.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.handlingtime.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.handlingtime.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_bopis_operationalconfiguration'} = 'Kontaktinformationen und Öffnungszeiten der Filiale<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_bopis_operationalconfiguration_hint'} = 'Wenn Sie z.B. samstags oder sonntags nicht geöffnet haben, lassen Sie die beiden Felder für Öffnungszeit und Schließzeit leer.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration__label'} = '{#i18n:amazon_bopis_operationalconfiguration#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration__hint'} = '{#i18n:amazon_bopis_operationalconfiguration_hint#}';
-MLI18n::gi()->{'amazon_bopis_contactdetails'} = 'Kontaktinformationen';
-MLI18n::gi()->{'amazon_bopis_email'} = 'Email';
-MLI18n::gi()->{'amazon_bopis_phone'} = 'Telefon';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.contactdetails__label'} = '{#i18n:amazon_bopis_contactdetails#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.contactdetails.email__label'} = '{#i18n:amazon_bopis_email#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.contactdetails.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_bopis_monday'} = 'Montag';
-MLI18n::gi()->{'amazon_bopis_tuesday'} = 'Dienstag';
-MLI18n::gi()->{'amazon_bopis_wednesday'} = 'Mittwoch';
-MLI18n::gi()->{'amazon_bopis_thursday'} = 'Donnerstag';
-MLI18n::gi()->{'amazon_bopis_friday'} = 'Freitag';
-MLI18n::gi()->{'amazon_bopis_saturday'} = 'Samstag';
-MLI18n::gi()->{'amazon_bopis_sunday'} = 'Sonntag';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_bopis_starttime'} = 'Öffnungszeit';
-MLI18n::gi()->{'amazon_bopis_endtime'} = 'Schließzeit';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.monday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.monday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.tuesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.tuesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.wednesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.wednesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.thursday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.thursday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.friday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.friday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.saturday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.saturday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.sunday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.sunday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_bopis_throughputconfig'} = 'Throughput Konfiguration';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.throughputconfig__label'} = '{#i18n:amazon_bopis_throughputconfig#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.throughputconfig.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.configuration.operationalconfiguration.throughputconfig.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities__label'} = 'Weitere Einstellungen';
-MLI18n::gi()->{'amazon_bopis_issupported'} = 'Wird unterstützt?';
-MLI18n::gi()->{'amazon_bopis_usefrommaster'} = 'Von Filiale übernehmen?';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.issupported__label'} = '{#i18n:amazon_bopis_issupported#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration__label'} = 'Ausgehende {#i18n:amazon_bopis_operationalconfiguration#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration__hint'} = '{#i18n:amazon_bopis_operationalconfiguration_hint#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.usefrommaster__label'} = '{#i18n:amazon_bopis_usefrommaster#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.throughputconfig__label'} = '{#i18n:amazon_bopis_throughputconfig#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.throughputconfig.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.throughputconfig.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.contactdetails__label'} = '{#i18n:amazon_bopis_contactdetails#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.contactdetails.email__label'} = '{#i18n:amazon_bopis_email#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.contactdetails.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.monday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.monday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.tuesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.tuesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.wednesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.wednesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.thursday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.thursday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.friday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.friday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.saturday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.saturday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.sunday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.operationalconfiguration.sunday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation__label'} = 'Return Location';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address__label'} = 'Adresse';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.usefrommaster__label'} = '{#i18n:amazon_bopis_usefrommaster#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.contactdetails__label'} = '{#i18n:amazon_bopis_contactdetails#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.contactdetails.email__label'} = '{#i18n:amazon_bopis_email#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.contactdetails.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.name__label'} = '{#i18n:amazon_bopis_storename#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.addressline1__label'} = '{#i18n:amazon_bopis_addressline1#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.addressline2__label'} = '{#i18n:amazon_bopis_addressline2#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.addressline3__label'} = '{#i18n:amazon_bopis_addressline3#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.city__label'} = '{#i18n:amazon_bopis_city#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.county__label'} = '{#i18n:amazon_bopis_county#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.district__label'} = '{#i18n:amazon_bopis_district#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.stateorregion__label'} = '{#i18n:amazon_bopis_stateorregion#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.postalcode__label'} = '{#i18n:amazon_bopis_postalcode#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.countrycode__label'} = '{#i18n:amazon_bopis_country#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.returnlocation.address.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel__label'} = 'Delivery Channel';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.issupported__label'} = '{#i18n:amazon_bopis_issupported#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration__label'} = '{#i18n:amazon_bopis_operationalconfiguration#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration__hint'} = '{#i18n:amazon_bopis_operationalconfiguration_hint#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.usefrommaster__label'} = '{#i18n:amazon_bopis_usefrommaster#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.throughputconfig__label'} = '{#i18n:amazon_bopis_throughputconfig#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.throughputconfig.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.throughputconfig.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.usefrommaster__label'} = '{#i18n:amazon_bopis_usefrommaster#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.contactdetails__label'} = '{#i18n:amazon_bopis_contactdetails#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.contactdetails.email__label'} = '{#i18n:amazon_bopis_email#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.contactdetails.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.monday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.monday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.tuesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.tuesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.wednesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.wednesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.thursday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.thursday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.friday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.friday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.saturday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.saturday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.sunday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.deliverychannel.operationalconfiguration.sunday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel__label'} = 'Abholkanal';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.issupported__label'} = '{#i18n:amazon_bopis_issupported#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.inventoryholdperiod__label'} = 'Haltefrist für den Warenbestand einer "Click & Collect in store"-Bestellung<span class="bull">•</span>';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.inventoryholdperiod__help'} = 'Beschreibt, wie lange Sie den Bestand vorhalten, bis Sie den Auftrag stornieren, falls er nicht abgeholt wird.';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.inventoryholdperiod.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.inventoryholdperiod.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration__label'} = '{#i18n:amazon_bopis_operationalconfiguration#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration__hint'} = '{#i18n:amazon_bopis_operationalconfiguration_hint#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.usefrommaster__label'} = '{#i18n:amazon_bopis_usefrommaster#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.throughputconfig__label'} = '{#i18n:amazon_bopis_throughputconfig#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.throughputconfig.value__label'} = '{#i18n:amazon_bopis_value#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.throughputconfig.timeunit__label'} = '{#i18n:amazon_bopis_timeunit#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.monday__label'} = '{#i18n:amazon_bopis_monday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.tuesday__label'} = '{#i18n:amazon_bopis_tuesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.wednesday__label'} = '{#i18n:amazon_bopis_wednesday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.thursday__label'} = '{#i18n:amazon_bopis_thursday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.friday__label'} = '{#i18n:amazon_bopis_friday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.saturday__label'} = '{#i18n:amazon_bopis_saturday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.sunday__label'} = '{#i18n:amazon_bopis_sunday#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.contactdetails__label'} = '{#i18n:amazon_bopis_contactdetails#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.contactdetails.email__label'} = '{#i18n:amazon_bopis_email#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.contactdetails.phone__label'} = '{#i18n:amazon_bopis_phone#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.monday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.monday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.tuesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.tuesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.wednesday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.wednesday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.thursday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.thursday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.friday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.friday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.saturday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.saturday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.sunday.starttime__label'} = '{#i18n:amazon_bopis_starttime#}';
-MLI18n::gi()->{'amazon_config_bopis__field__bopis.array.capabilities.pickupchannel.operationalconfiguration.sunday.endtime__label'} = '{#i18n:amazon_bopis_endtime#}';
+// Sender-country safeguards for reverse-charge order imports.
+MLI18n::gi()->{'amazon_config_orderimport__field__mwstbusiness__alert'} = '<p><strong>Pr&uuml;fen Sie vor der Aktivierung von Reverse Charge das Absendeland.</strong></p><p>Scrollen Sie nach unten zu <strong>Synchronisation des Bestell-Status vom Shop zu Amazon &gt; &bdquo;Versand best&auml;tigen und Absenderadresse festlegen&ldquo; &gt; Land</strong> und pr&uuml;fen Sie das tats&auml;chliche Lagerland. Bei mehreren Absenderadressen wird das erste nicht leere Land verwendet.</p><p>magnalister vergleicht dieses Land mit dem Empf&auml;ngerland. <strong>Dasselbe Land verhindert Reverse Charge; ein falsches abweichendes Land kann eine Bestellung f&auml;lschlich steuerfrei machen.</strong> Der Amazon-Marktplatz entspricht nicht zwingend dem tats&auml;chlichen Lagerland.</p><p><strong>Wenn kein Absendeland ausgew&auml;hlt ist (&bdquo;Bitte w&auml;hlen&ldquo;), wird das Land des konfigurierten Amazon-Marktplatzes als Fallback verwendet (z.B. DE f&uuml;r amazon.de).</strong> Ein von Amazon in den Bestelldaten ausdr&uuml;cklich &uuml;bermitteltes Absendeland hat Vorrang. Pr&uuml;fen Sie, ob der Fallback dem tats&auml;chlichen Lagerland entspricht, oder w&auml;hlen Sie unten das richtige Land.</p><p>Amazon muss au&szlig;erdem den Firmennamen und eine g&uuml;ltige USt-IdNr. &uuml;bermitteln. Aktivieren Sie <strong>Firmenname anzeigen</strong> und <strong>USt-IdNr. anzeigen</strong> unter Seller Central &gt; Einstellungen &gt; Bestellberichte &gt; Zusatzinformationen einblenden.</p><p>M&ouml;chten Sie Reverse Charge aktivieren?</p>';
+MLI18n::gi()->{'amazon_config_orderimport__field__mwstbusiness__alertbuttonabort'} = 'Abbrechen';
+MLI18n::gi()->{'amazon_config_orderimport__field__mwstbusiness__alertbuttonok'} = 'Aktivieren';
+MLI18n::gi()->{'amazon_config_orderimport__field__orderstatus.shippedaddress.countrycode__reversechargealerttitle'} = 'Absendeland und Reverse Charge';
+MLI18n::gi()->{'amazon_config_orderimport__field__orderstatus.shippedaddress.countrycode__reversechargealert'} = '<p><strong>Reverse Charge ist aktiviert.</strong></p><p>Das hier ausgew&auml;hlte Absendeland wird verwendet, um zu ermitteln, ob Business-Bestellungen steuerfrei importiert werden. <strong>Ein falsches Land kann zu einer falschen Steuerbefreiung f&uuml;hren oder Reverse Charge verhindern.</strong></p><p>W&auml;hlen Sie das tats&auml;chliche Lagerland. Bei mehreren Absenderadressen wird das erste nicht leere Land verwendet. Das Land des Amazon-Marktplatzes kann vom Lagerland abweichen.</p><p>Wenn keine Absenderadresse ein Land liefert (&bdquo;Bitte w&auml;hlen&ldquo;), wird das Land des konfigurierten Amazon-Marktplatzes als Fallback verwendet. Ein von Amazon in den Bestelldaten ausdr&uuml;cklich &uuml;bermitteltes Absendeland hat Vorrang. &Auml;nderungen gelten f&uuml;r zuk&uuml;nftige Importe; bereits importierte Bestellungen bleiben unver&auml;ndert.</p>';

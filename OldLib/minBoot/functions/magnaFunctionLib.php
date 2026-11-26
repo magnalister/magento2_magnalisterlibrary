@@ -106,7 +106,8 @@ function shopAdminDiePage($content) {
 }
 
 function sanitizeProductDescription($str, $allowable_tags = '', $allowable_attributes = '') {
-	$str = !magnalisterIsUTF8($str) ? utf8_encode($str) : $str;
+	// PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+	$str = !magnalisterIsUTF8($str) ? mb_convert_encoding($str, 'UTF-8', 'ISO-8859-1') : $str;
 
 	$str = stripEvilBlockTags($str);
 
@@ -387,57 +388,51 @@ function loadConfigForm($lang, $files, $replace = array()) {
 
 function getTinyMCEDefaultConfigObject() {
 	$langCode = MLI18n::gi()->getLang();
-	if (!empty($langCode) && file_exists(DIR_MAGNALISTER.'js/tiny_mce/langs/'.$langCode.'.js')) {
-		$langCode = 'language: "'.$langCode.'",';
+	$langMap = array('pt' => 'pt_BR', 'fr' => 'fr_FR');
+	$mappedLang = isset($langMap[$langCode]) ? $langMap[$langCode] : $langCode;
+	if (!empty($mappedLang) && file_exists(DIR_MAGNALISTER.'js/tiny_mce/langs/'.$mappedLang.'.js')) {
+		$langCode = 'language: "'.$mappedLang.'",';
 	} else {
 		$langCode = '';
+	}
+
+	// Without base_url TinyMCE takes its base URL from a TinyMCE the shop already loaded (e.g. Magento 1) and loads its plugins from there
+	$baseUrl = '';
+	try {
+		$tinyMceUrl = MLHttp::gi()->getResourceUrl('js/tiny_mce/tinymce.min.js');
+		if (!empty($tinyMceUrl)) {
+			$baseUrl = 'base_url : "'.dirname(strtok($tinyMceUrl, '?')).'",
+		suffix : ".min",';
+		}
+	} catch (Exception $oEx) {
 	}
 
 	return '
 if (typeof tinyMCEMagnaDefaultConfig == "undefined") {
 	var tinyMCEMagnaDefaultConfig = {
-		// General options
-		mode : "textareas",
-		theme : "advanced",
+		selector : "textarea.tinymce",
 		'.$langCode.'
-		skin : "o2k7",
-		skin_variant : "silver",
-		editor_selector : "tinymce",
-		plugins : "safari,pagebreak,style,layer,table,save,advhr,advimage,advlink,emotions,iespell,inlinepopups,insertdatetime,preview,media,searchreplace,print,contextmenu,paste,directionality,fullscreen,noneditable,visualchars,nonbreaking,xhtmlxtras,template",
-	
-		// Theme options
-		theme_advanced_buttons1 : "fullscreen,preview,code,|,undo,redo,|,bold,italic,underline,strikethrough,|,styleprops,|,forecolor,backcolor",
-		theme_advanced_buttons2 : "cut,copy,paste,pastetext,pasteword,|,search,replace,|,bullist,numlist,|,outdent,indent,blockquote,|,link,unlink,anchor,image,cleanup,|,charmap,emotions,iespell,media,advhr,|,insertdate,inserttime",
-		theme_advanced_buttons3 : "tablecontrols,|,hr,removeformat,visualaid,|,sub,sup,|,insertlayer,moveforward,movebackward,absolute,|,visualchars,nonbreaking",
-		theme_advanced_buttons4 : "justifyleft,justifycenter,justifyright,justifyfull,|,styleselect,formatselect,fontselect,fontsizeselect",
-		theme_advanced_toolbar_location : "top",
-		theme_advanced_toolbar_align : "left",
-		theme_advanced_statusbar_location : "bottom",
-		theme_advanced_resizing : true,
-		theme_advanced_resize_horizontal : false,
-		// Example content CSS (should be your site CSS)
-		//content_css : "style/style.css",
-	
+		'.$baseUrl.'
+		plugins : "table lists link image code fullscreen preview searchreplace media pagebreak charmap nonbreaking visualchars directionality autoresize",
+		toolbar : "fullscreen preview code | undo redo | bold italic underline strikethrough | forecolor backcolor | bullist numlist | outdent indent blockquote | link unlink image charmap media hr | table | removeformat | subscript superscript | align | blocks fontfamily fontsize",
+		toolbar_mode : "wrap",
+		statusbar : true,
+		resize : "vertical",
 		width: "100%",
+		height: "100%",
+		min_height: 300,
+		max_height: 500,
+		autoresize_bottom_margin: 10,
 		valid_elements : "*[*]",
 		invalid_elements : "",
 		valid_children : "+body[style]",
 		extended_valid_elements : "style[width], a[href|#]",
-	
-		// Drop lists for link/image/media/template dialogs
-		//template_external_list_url : "lists/template_list.js",
-		external_link_list_url : "lists/link_list.js",
-		external_image_list_url : "lists/image_list.js",
-		media_external_list_url : "lists/media_list.js",
-	
 		relative_urls : false,
 		document_base_url : "'.MLHttp::gi()->getResourceUrl().'",
 		remove_script_host : false,
-		media_strict: false,
-		
-		gecko_spellcheck : true,
-	
-		autosave_ask_before_unload : true
+		browser_spellcheck : true,
+		promotion : false,
+		license_key : "gpl"
 	}
 }';
 }
@@ -456,7 +451,7 @@ function magna_wysiwyg($params, $value = '') {
 
     if ('tinyMCE' == getDBConfigValue('general.editor',0,'tinyMCE')) {
 
-	    $html .= '<script type="text/javascript" src="includes/magnalister/js/tiny_mce/tiny_mce.js"></script>';
+	    $html .= '<script type="text/javascript" src="includes/magnalister/js/tiny_mce/tinymce.min.js"></script>';
 
 	    ob_start();?>
         <script type="text/javascript">/*<![CDATA[*/

@@ -26,3 +26,5 @@ The article will be matched automatically to an existing Cdiscount EAN with the 
 Care of EAN numbers for each article is therefore required.';
 MLI18n::gi()->{'Cdiscount_Productlist_Match_Auto_Confirm'} = 'Please note that automatic matching only effects via EAN check. It is possible that Cdiscount articles with description or pictures of lower quality will be matched. Because of that reason matching can result in a worse result than the manual matching.<br/ ><br/ >
 RedGecko GmbH does not take liabilty for accuracy of matched products.';
+
+MLI18n::gi()->{'Productlist_Prepare_aResetValues__checkboxes__reset_shippingprofile__label'} = 'Reset preparation for shipping settings';

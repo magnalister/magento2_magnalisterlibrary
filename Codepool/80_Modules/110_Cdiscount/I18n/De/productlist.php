@@ -1,4 +1,5 @@
 <?php
+MLI18n::gi()->{'Productlist_Prepare_aResetValues__checkboxes__reset_shippingprofile__label'} = 'Vorbereitung für die Versand-Einstellungen aufheben';
 MLI18n::gi()->Cdiscount_Productlist_Cell_aPreparedStatus__OK__title='Erfolgreich vorbereitete';
 MLI18n::gi()->Cdiscount_Productlist_Cell_aPreparedStatus__ERROR__title='Fehlerhaft vorbereitete';
 MLI18n::gi()->Cdiscount_Productlist_Cell_aPreparedStatus__OPEN__title='Vorbereitete ungepr&uuml;ft';

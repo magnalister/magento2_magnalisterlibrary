@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -60,20 +60,25 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     }
 
     public function hasStore() {
-        try {
-            $aStore = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'), 30 * 60);
-            $blHasStore = $aStore['DATA']['Answer'] == 'True';
-            return $blHasStore;
-        } catch (Exception $oEx) { //no store
-            return false;
+        $sCacheKey = 'APIRequest_'.__CLASS__.'_'.__METHOD__;
+        if(!MLCache::gi()->exists($sCacheKey)) {
+            $blReturn = false;
+            try {
+                $aStore = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'HasStore'), 8 * 60 * 60);
+                $blHasStore = $aStore['DATA']['Answer'] == 'True';
+                $blReturn = $blHasStore;
+            } catch (Exception $oEx) { //no store
+            }
+            MLCache::gi()->set($sCacheKey, $blReturn, 60 * 60);
         }
+        return MLCache::gi()->get($sCacheKey);
     }
 
     public function getEBayAccountSettings() {
         try {
             $aSettings = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GeteBayAccountSettings',
-            ), 30 * 60);
+            ), 60 * 60 * 8);
             return $aSettings['DATA'] ;
         } catch (MagnaException $oEx) {
             return false;
@@ -85,7 +90,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $aShipping = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetShippingServiceDetails',
                 'DATA' => array('Site' => MLModule::gi()->getConfig('site')
-            ),), 30 * 60);
+            ),), 60 * 60 * 8);
             if ($aShipping['STATUS'] == 'SUCCESS') {
                 $aLocalService = array();
                 $aIntService = array();
@@ -131,7 +136,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         try {
             $aResponse = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetShippingDiscountProfiles'
-            ), 30 * 60);
+            ), 60 * 60 * 8);
             if ($aResponse['STATUS'] == 'SUCCESS') {
                 if (array_key_exists('Profiles', $aResponse['DATA'])) {
                     foreach ($aResponse['DATA']['Profiles'] as $key => $profile) {
@@ -153,7 +158,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         try {
             $aResponse = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetShippingDiscountProfiles'
-            ), 30 * 60);
+            ), 60 * 60 * 8);
             if ($aResponse['STATUS'] == 'SUCCESS') {
                 if (array_key_exists('PromotionalShippingDiscount', $aResponse['DATA'])) {
                     return $aResponse['DATA']['PromotionalShippingDiscount'];
@@ -170,7 +175,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                 'DATA' => array(
                     'ListingType' => $sListingType
                 )
-            ), 30 * 60);
+            ), 60 * 60 * 8);
         } catch (MagnaException $e) {
             //echo print_m($e->getErrorArray(), 'Error');
             $aDurations = array(
@@ -193,7 +198,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             $aPayment = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetPaymentOptions',
                 'DATA' => array('Site' => MLModule::gi()->getConfig('site')),
-            ), 30 * 60);
+            ), 60 * 60 * 8);
             if ($aPayment['STATUS'] == 'SUCCESS' && isset($aPayment['DATA']['PaymentOptions']) && is_array($aPayment['DATA']['PaymentOptions'])) {
                 return $aPayment['DATA']['PaymentOptions'];
             } else {
@@ -273,13 +278,17 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
                 $fFactor = (float)$this->getConfig($sType.'.price.factor');
                 $iSignal = $this->getConfig($sType.'.price.signal');
                 $iSignal = $iSignal === '' ? null : $iSignal;
+                if ($sKind === 'lump') {// pre-defined price (auction start price): eBay accepts only values >= 1, no decimal amount
+                    $fFactor = max(1.0, $fFactor);
+                    $iSignal = null;
+                }
                 $sGroup = $this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.price.group');
                 $this->aPrice[$sType] =  MLPrice::factory();
-                $blSpecial = (boolean)$this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
+                $blSpecial = $this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
                 $this->aPrice[$sType]->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial);
             } else { // use settings values
                 $this->aPrice[$sType] =  MLPrice::factory();
-                $blSpecial = (boolean)$this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
+                $blSpecial = $this->getConfig(($sType == 'buyitnow' ? 'chinese' : $sType).'.'.$this->aPrice[$sType]->getSpecialPriceConfigKey());
                 $this->aPrice[$sType]->setPriceConfig($aSettings['sKind'], $aSettings['fFactor'], $aSettings['iSignal'], $aSettings['sGroup'], $blSpecial);
             }
         }
@@ -312,7 +321,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             try {
                 $aResponse = MagnaConnector::gi()->submitRequestCached(array(
                     'ACTION' => 'GeteBayOfficialTime'
-                ), 30 * 60);
+                ), 60 * 60 * 8);
                 $sEbaySite = $aResponse['DATA']['SiteID'];
             } catch (MagnaException $e) {
                 $e->setCriticalStatus(false);
@@ -338,10 +347,10 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
 
         } else {
             try {
-                $returnPolicyDetails = MagnaConnector::gi()->submitRequest(array(
+                $returnPolicyDetails = MagnaConnector::gi()->submitRequestCached(array(
                     'ACTION' => 'GetReturnPolicyDetails',
                     'DATA' => array('Site' => $site),
-                ));
+                ), 8 * 60 * 60);
             } catch (MagnaException $e) {
                 $returnPolicyDetails = array(
                     'DATA' => false
@@ -396,7 +405,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         try {
             $aResponse = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetCarriers'
-            ), 30 * 60);
+            ), 8 * 60 * 60);
             return $aResponse['DATA'];             
         } catch (MagnaException $e) {
             return array();
@@ -404,9 +413,18 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
     }
     
     public function isAuthed($blResetCache = false) {
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            return true;
+        }
         if (parent::isAuthed($blResetCache)) {
             if ($this->tokenAvailable()) {
                 $expires = $this->getConfig('token.expires');
+                $UserId = MagnaConnector::gi()->submitRequest(array(
+                    'ACTION' => 'GetUserByToken'
+                ));
+                if(($UserId['DATA']['UserId'] !== $this->getConfig('username')) || empty($this->getConfig('username')) ){
+                    $this->setConfig('username',$UserId['DATA']['UserId'] );
+                }
                 if (ml_is_datetime($expires) && ($expires < date('Y-m-d H:i:s'))) {
                     MLMessage::gi()->addNotice(MLI18n::gi()->ML_EBAY_TEXT_TOKEN_INVALID);
                     return false;
@@ -431,9 +449,9 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         if (!$oCache->exists($sCacheKey) || !((bool)$oCache->get($sCacheKey))) {
             $blToken = false;
             try {
-                $result = MagnaConnector::gi()->submitRequest(array(
+                $result = MagnaConnector::gi()->submitRequestCached(array(
                     'ACTION' => 'CheckIfTokenAvailable'
-                ));
+                ), 8 * 60 * 60);
                 if ('true' == $result['DATA']['TokenAvailable']) {
                     $this->setConfig('token', '__saved__');
                     $this->setConfig('token.expires', $result['DATA']['TokenExpirationTime']);
@@ -642,7 +660,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
             'ACTION' => 'GetStoreCategories',
         );
         try {
-            $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest, 30 * 60);
+            $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest, 8 * 60 * 60);
             if ($aResponse['STATUS'] == 'SUCCESS' && isset($aResponse['DATA']) && is_array($aResponse['DATA']) && !empty($aResponse['DATA'])) {
                 $aResult = $aResponse['DATA'];
             }
@@ -668,7 +686,7 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         try {
             $aResponse = MagnaConnector::gi()->submitRequestCached( array(
                 'ACTION' => 'CheckPaymentProgramAvailability',
-            ), 60 * 60);
+            ), 8 * 60 * 60);
             $blResult = isset($aResponse['IsAvailable']) ? $aResponse['IsAvailable'] : false;
         } catch (MagnaException $oEx) {
             MLMessage::gi()->addDebug($oEx->getMessage());
@@ -689,6 +707,9 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         $configFields = array_filter($configFields, function ($sKey) {
             return $sKey !== 'refundstatus';
         });
+        if (!$this->getConfig('importonlypaid')) {
+            $configFields[] = 'orderstatus.paid';
+        }
         return $configFields;
     }
 
@@ -725,6 +746,10 @@ class ML_Ebay_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         } else {
             MLMessage::gi()->addDebug(__LINE__ . ':' . microtime(true), array($aConfigKeysNeedsShopValidation));
         }
+        $aReturn['orderimport.paymentmethod'] = 'config_orderimport';
+        $aReturn['orderimport.shippingmethod'] = 'config_orderimport';
+        $aReturn['lang'] = 'config_prepare';
+
         return $aReturn;
     }
 

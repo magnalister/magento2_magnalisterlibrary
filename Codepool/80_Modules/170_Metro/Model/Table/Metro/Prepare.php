@@ -28,7 +28,6 @@ class ML_Metro_Model_Table_Metro_Prepare extends ML_Database_Model_Table_Prepare
             'Type' => 'int(11)', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'PreparedTS' => array(
-            'isInsertCurrentTime' => true,
             'Type' => 'datetime', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'StartTime' => array(
@@ -64,6 +63,9 @@ class ML_Metro_Model_Table_Metro_Prepare extends ML_Database_Model_Table_Prepare
         ),
         'Images' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+        ),
+        'MainImage' => array(
+            'Type' => 'varchar(500)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
         ),
         'ManufacturersSuggestedRetailPrice' => array(
             'Type' => 'decimal(15,2)', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
@@ -175,7 +177,7 @@ class ML_Metro_Model_Table_Metro_Prepare extends ML_Database_Model_Table_Prepare
             FROM ".$this->sTableName." prepare
             INNER JOIN ".MLDatabase::factory('product')->getTableName()." product on product.id = prepare.products_id
             INNER JOIN ".$oCat->getTableName()." cat on cat.categoryid = ".$sField."
-            WHERE prepare.mpid = ".MLModul::gi()->getMarketPlaceId()."
+            WHERE prepare.mpid = ".MLModule::gi()->getMarketPlaceId()."
             GROUP BY ".$sField."
             ORDER BY count(".$sField.")/count(product.parentid)+count(distinct product.parentid)-1 desc
             LIMIT 10

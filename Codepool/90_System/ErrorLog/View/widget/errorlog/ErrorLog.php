@@ -18,14 +18,15 @@ MLSetting::gi()->add('aCss', array('magnalister.productlist.css?%s'), true);
     <?php foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) { ?>
         <input type="hidden" name="<?php echo $sName ?>" value="<?php echo $sValue ?>"/>
     <?php } ?>
-    <?php $this->includeView('widget_errorlog_misc_pagination'); ?>
+    <?php $this->includeView('widget_listings_misc_filter', array('sItemLimitLabel' => 'errorlog_filter_limit')); ?>
+    <?php $this->includeView('widget_listings_misc_pagination'); ?>
     <table class="datagrid ml-plist-old-fix">
         <thead>
         <tr>
             <th class="nowrap" style="width: 5px;">
                 <input type="checkbox" id="selectAll"/><label for="selectAll"><?php echo $this->__('ML_LABEL_CHOICE') ?></label>
             </th>
-            <?php foreach ($this->getFields() as $aFiled) { ?>
+            <?php foreach ($this->getListFields() as $aFiled) { ?>
                 <th>
                     <div class="ml-errorlog-th">
                         <div> <?php
@@ -50,7 +51,7 @@ MLSetting::gi()->add('aCss', array('magnalister.productlist.css?%s'), true);
         if (empty($this->aData)) {
             ?>
             <tr>
-                <td colspan="<?php echo count($this->getFields()) + 1; ?>">
+                <td colspan="<?php echo count($this->getListFields()) + 1; ?>">
                     <?php echo $this->__($this->getEmptyDataLabel()) ?>
                 </td>
             </tr>
@@ -68,7 +69,7 @@ MLSetting::gi()->add('aCss', array('magnalister.productlist.css?%s'), true);
                         <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName("details[".$oErrorlog->get('products_model')."]") ?>" value="<?php echo $sDetails ?>">
                     </td>
                     <?php
-                    foreach ($this->getFields() as $aField) {
+                    foreach ($this->getListFields() as $aField) {
                         if ($aField['Field'] != null) {
                             ?>
                             <td><?php
@@ -106,9 +107,9 @@ MLSetting::gi()->add('aCss', array('magnalister.productlist.css?%s'), true);
     <script type="text/javascript">/*<![CDATA[*/
         jqml(document).ready(function () {
             jqml('#selectAll').click(function () {
-                state = jqml(this).attr('checked') !== undefined;
+                var state = jqml(this).prop('checked');
                 jqml('.ml-js-plist input[type="checkbox"]:not([disabled])').each(function () {
-                    jqml(this).attr('checked', state);
+                    jqml(this).prop('checked', state);
                 });
             });
         });

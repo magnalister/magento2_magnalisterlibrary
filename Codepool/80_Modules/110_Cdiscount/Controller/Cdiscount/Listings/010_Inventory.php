@@ -1,5 +1,4 @@
 <?php
-
 /*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
@@ -12,10 +11,11 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+
 MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_InventoryAbstract');
 
 class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_Controller_Widget_Listings_InventoryAbstract {
@@ -29,6 +29,10 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
         return MLModule::gi()->isConfigured();
     }
 
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
+
     public function prepareData() {
         $result = $this->getInventory();
 
@@ -39,16 +43,10 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
                     $item['MarketplaceTitle'] = $item['Title'];
                 }
 
-                $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
+                $item['LastSync'] = !empty($item['OfferPackageSubmissionDate']) ? strtotime($item['OfferPackageSubmissionDate']) : 0;
 
-                $item['Title'] = '&mdash;';
-                $item['editUrl'] = '';
-                $item['ShopQuantity'] = '&mdash;';
-                if ($oProduct->exists()) {
-                    $item['ShopTitle'] = $item['Title'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                    $item['ShopQuantity'] = $oProduct->getStock();
-                }
+                // shop data comes by ajax, see addShopProductData()
+                $item['ShopDataSKU'] = $item['SKU'];
 
                 if (isset($item['ItemId']) && $item['SKU'] === $item['ItemId']) {
 					$item['SKU'] = '&mdash;';
@@ -66,12 +64,14 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
 				'Sorter' => 'sku',
 				'Getter' => 'getSku',
 				'Field' => null,
+				'ShopData' => true,
 			),
 			'Title' => array (
 				'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
 				'Sorter' => null,
 				'Getter' => null,
 				'Field' => 'Title',
+				'ShopData' => true,
 			),
             'MarketplaceTitle' => array(
                 'Label' => MLI18n::gi()->cdiscount_label_title,
@@ -96,6 +96,13 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
 				'Sorter' => 'quantity',
 				'Getter' => 'getQuantities',
 				'Field' => null,
+				'ShopData' => true,
+			),
+			'LastSync' => array (
+				'Label' => $oI18n->ML_LAST_SYNC,
+				'Sorter' => 'lastsync',
+				'Getter' => 'getLastSync',
+				'Field' => null,
 			),
             'DateAdded' => array (
  				'Label' => $oI18n->ML_GENERIC_CHECKINDATE,
@@ -112,6 +119,19 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
 		);
 	}
     
+    /**
+     * Shop data (cached for all marketplaces), the shop title is shown in the field Title.
+     * The shop price is not used, the price column shows it as before as "&mdash;".
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = array_merge($item, $this->getShopProductData(trim($item['ShopDataSKU'])));
+        $item['Title'] = !empty($item['found']) ? $item['ShopTitle'] : '&mdash;';
+        return $item;
+    }
+
     protected function getSortOpt() {
         if (isset($this->aPostGet['sorting'])) {
             $sorting = $this->aPostGet['sorting'];
@@ -126,6 +146,7 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
             'price' => 'Price',
             'quantity' => 'Quantity',
             'dateadded' => 'DateAdded',
+            'lastsync' => 'OfferPackageSubmissionDate',
         );
         $order = 'ASC';
         if (strpos($sorting, '-asc') !== false) {
@@ -161,9 +182,10 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
 
     protected function getSku($item)
     {
-        $html = '<td>'.$item['SKU'].'</td>';
+        $sDisplaySku = $this->highlightSkuSpaces($item['SKU']);
+        $html = '<td>'.$sDisplaySku.'</td>';
         if (!empty($item['editUrl'])) {
-            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$item['SKU'].'</a></div></td>';
+            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$sDisplaySku.'</a></div></td>';
         }
 
         return $html;

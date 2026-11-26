@@ -16,7 +16,9 @@ body.magna.jqueryui .ui-widget {
 }
 
 body.magento2 div.magna table#tableWrap {
-    padding: 0 25px !important;
+    table-layout: fixed;
+    width: 100%;
+    max-width: 100%;
 }
 
 body.magento2 div.magna form{

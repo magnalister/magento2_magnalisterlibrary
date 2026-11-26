@@ -38,7 +38,7 @@ class ML_Hitmeister_Model_ProductList_Hitmeister_Prepare_Match_Auto extends ML_P
                     and
                     s.selectionname='match'
                     and
-                    mpid='".MLModul::gi()->getMarketPlaceId()."'
+                    mpid='".MLModule::gi()->getMarketPlaceId()."'
             ";
             $this->iCountTotal=  MLDatabase::getDbInstance()->fetchOne(sprintf($sSql,' distinct count(p.ParentId) '));
             foreach(MLDatabase::getDbInstance()->fetchArray(sprintf($sSql,' distinct p.ParentId ')." limit ".$this->iOffset.", ".$this->iCountPerPage) as $aRow){

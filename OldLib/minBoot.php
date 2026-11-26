@@ -52,7 +52,11 @@ if (MLSetting::gi()->get('blDebug') && (MLSetting::gi()->get('blShowWarnings') |
     }
 }
 if (MLSetting::gi()->get('blShowWarnings')) {
-    error_reporting(E_ALL | E_STRICT);
+    if(PHP_VERSION_ID < 80400) {
+        error_reporting(E_ALL | E_STRICT);
+    } else {
+        error_reporting(E_ALL);
+    }
 }
 
 //init.php

@@ -25,7 +25,7 @@ class MLHttp {
     
     /**
      * Returns the instance of the http model class.
-     * @return ML_Shop_Model_Http_Abstract 
+     * @return ML_Shop_Model_Http_Abstract|object
      */
     public static function gi() {
         return ML::gi()->instance('model_http', array('Shop_Model_Http_Abstract'));

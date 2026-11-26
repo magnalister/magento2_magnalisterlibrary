@@ -16,3 +16,7 @@ MLI18n::gi()->{'magento2_configform_orderimport_shipping_values__matching__title
 MLI18n::gi()->set('ML_AMAZON_ERROR_CURRENCY_NOT_IN_SHOP', 'The currency (%s) associated with Amazon Marketplace is not configured in this Magento.
              Please configure the currency in "Adobe Commerce/Magento Admin > Stores > Configuration > Currency Setup > Allowed Currencies" to upload products to Amazon.', true);
 MLI18n::gi()->{'ML_MAGENTO2_ERROR_CURRENCY_NO_RATE'} = 'Please configure the currency rate for (%s) in "Adobe Commerce/Magento Admin > Stores > Currency Rates."';
+MLI18n::gi()->{'configuration__field__general.order.invoice__label'} = 'Invoice generating';
+MLI18n::gi()->{'configuration__field__general.order.invoice__valuehint'} = 'Generate invoices automatically in Magento for imported orders marked as paid in the marketplace.';
+MLI18n::gi()->{'configuration__field__general.order.shipping__label'} = 'Shipping generating';
+MLI18n::gi()->{'configuration__field__general.order.shipping__valuehint'} = 'Generate shipping automatically in Magento for imported orders marked as paid in the marketplace.';

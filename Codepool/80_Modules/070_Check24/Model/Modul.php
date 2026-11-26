@@ -56,12 +56,25 @@ class ML_Check24_Model_Modul extends ML_Modul_Model_Modul_Abstract {
         $sDate = date('Y-m-d', strtotime($sDate));
         $sSync = $this->getConfig('stocksync.tomarketplace');
         return array(
-            'mpusername' => array('api' => 'Access.Password',  'value' => $this->getConfig('mpusername') ),
-            'mppassword' => array('api' => 'Access.Username',  'value' => $this->getConfig('mppassword') ),
+            // No credentials here. Check24 authenticates through SetCredentials, which stores
+            // them as Access.MPUsername / Access.MPPassword - the only pair the API side reads
+            // (MarketPlaces/Check24.MarketPlace.php getAccessKeys(), Check24OpenTrans::ftpConnect()).
+            // The Access.Username / Access.Password pair that used to be sent here was never read
+            // for Check24 and had username and password swapped on top of it, so it only put the
+            // merchant's password into the API config table in cleartext under a wrong name.
+            // Introduced in 2014 by the same commit that made the identical mistake in MeinPaket,
+            // which was corrected three days later while Check24 was overlooked.
             'import' => array('api' => 'Orders.Import', 'value' => ($this->getConfig('import') ? 'true' : 'false')),
             'preimport.start' => array('api' => 'Orders.Import.Start', 'value' => $sDate),
             'stocksync.tomarketplace' => array('api' => 'Callback.SyncInventory', 'value' => isset($sSync) ? $sSync : 'no'),
         );
     }
-    
+    public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
+        return array(
+            'orderimport.paymentmethod' => 'config_orderimport' ,
+            'orderimport.shippingmethod'=> 'config_orderimport' ,
+            'lang' => 'config_prepare',
+        );
+    }
+
 }

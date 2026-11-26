@@ -28,7 +28,7 @@ class ML_Hood_Controller_Hood_Checkin extends ML_Hood_Controller_Widget_ProductL
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public function getProductListWidget() {
@@ -40,7 +40,7 @@ class ML_Hood_Controller_Hood_Checkin extends ML_Hood_Controller_Widget_ProductL
     }
 
     protected function callAjaxDontShowWarning() {
-        MLModul::gi()->setConfig('checkin.dontshowwarning', 1, true);
+        MLModule::gi()->setConfig('checkin.dontshowwarning', 1, true);
         MLSetting::gi()->add(
             'aAjax', array(
                 'success' => true,
@@ -65,7 +65,7 @@ class ML_Hood_Controller_Hood_Checkin extends ML_Hood_Controller_Widget_ProductL
 
     public function getPriceObject(ML_Shop_Model_Product_Abstract $oProduct) {
         $oPrepare = $this->getPrepareData($oProduct);
-        return MLModul::gi()->getPriceObject($oPrepare->get('ListingType'));
+        return MLModule::gi()->getPriceObject($oPrepare->get('ListingType'));
     }
 
     public function getPrepareData(ML_Shop_Model_Product_Abstract $oProduct) {
@@ -80,7 +80,7 @@ class ML_Hood_Controller_Hood_Checkin extends ML_Hood_Controller_Widget_ProductL
         if ($oPrepare->get('price') !== null) {
             return $oPrepare->get('price');
         } else {
-            return $oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject($oPrepare->get('ListingType')), true, false);
+            return $oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject($oPrepare->get('ListingType')), true, false);
         }
     }
 
@@ -90,7 +90,7 @@ class ML_Hood_Controller_Hood_Checkin extends ML_Hood_Controller_Widget_ProductL
             $oPreparedProduct = $this->getFirstVariant($oPreparedProduct);
         }
         $oPrepare = $this->getPrepareData($oPreparedProduct);
-        $aStockConf = MLModul::gi()->getStockConfig($oPrepare->get('ListingType'));
+        $aStockConf = MLModule::gi()->getStockConfig($oPrepare->get('ListingType'));
         return $oProduct->getSuggestedMarketplaceStock($aStockConf['type'], $aStockConf['value'], $aStockConf['max']);
     }
 }

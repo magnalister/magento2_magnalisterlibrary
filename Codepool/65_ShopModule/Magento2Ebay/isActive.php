@@ -15,8 +15,5 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-global $magnaConfig;
-return
-    class_exists('\Magento\Framework\App\ObjectManager')
-    && isset($magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')])
-    && $magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')] == 'ebay';
+
+return MLFilesystem::isShopModuleActive('magento2', 'ebay');

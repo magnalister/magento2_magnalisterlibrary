@@ -21,6 +21,11 @@ MLFilesystem::gi()->loadClass('Tabs_Controller_Widget_Tabs_Abstract');
 class ML_Magnalister_Controller_Main extends ML_Tabs_Controller_Widget_Tabs_Abstract {
     protected $aParameters = array('mp');
 
+    public function __construct() {
+        parent::__construct();
+        $this->saveAdminUserLanguage();
+    }
+
     public function getTabUrlHierarchy() {
         return array();
     }
@@ -151,13 +156,21 @@ class ML_Magnalister_Controller_Main extends ML_Tabs_Controller_Widget_Tabs_Abst
                     $aCurrentItem['label'] = getDBConfigValue(array('general.tabident', $mpID), '0', '');
                     $aCurrentItem['url'] = $this->getCurrentUrl($aUrl);
 
+                    $sLogo = isset($aItem['logo']) ? $aItem['logo'] : null;
+                    if (isset($aItem['logoResolver']) && is_callable($aItem['logoResolver'])) {
+                        $sLogo = call_user_func($aItem['logoResolver'], $mpID, $sLogo);
+                    }
                     try {
-                        $aCurrentItem['image'] = isset($aItem['logo']) ? MLHttp::gi()->getResourceUrl('images/logos/'.$aItem['logo'].(!MLDatabase::factory('config')->isGCConfigured() ? '_inactive' : '').'.svg') : '';
+                        $aCurrentItem['image'] = !empty($sLogo) ? MLHttp::gi()->getResourceUrl('images/logos/'.$sLogo.(!MLDatabase::factory('config')->isGCConfigured() ? '_inactive' : '').'.svg') : '';
                     } catch (ML_Filesystem_Exception $oEx) {
                     }
 
                     if (empty($aCurrentItem['image'])) {
-                        $aCurrentItem['image'] = isset($aItem['logo']) ? MLHttp::gi()->getResourceUrl('images/logos/'.$aItem['logo'].'.png') : '';
+                        try {
+                            $aCurrentItem['image'] = !empty($sLogo) ? MLHttp::gi()->getResourceUrl('images/logos/'.$sLogo.'.png') : '';
+                        } catch (ML_Filesystem_Exception $oEx) {
+                            MLMessage::gi()->addDebug($oEx);
+                        }
                     }
 
                     $aCurrentItem['class'] = implode(' ', $aClasses);
@@ -188,6 +201,7 @@ class ML_Magnalister_Controller_Main extends ML_Tabs_Controller_Widget_Tabs_Abst
                 $aCurrentItem['title'] = $aItem['title'];
                 $aCurrentItem['subtitle'] = isset($aItem['subtitle']) && !empty($aItem['subtitle']) ? $aItem['subtitle'] : $aItem['title'];
                 $aCurrentItem['label'] = isset($aItem['label']) ? $aItem['label'] : '';
+                $aCurrentItem['badge'] = isset($aItem['badge']) ? $aItem['badge'] : '';
                 $aCurrentItem['url'] = $this->getUrl(array('controller' => $sKey, 'mp' => null));
                 try {
                     $aCurrentItem['image'] = isset($aItem['logo']) ? MLHttp::gi()->getResourceUrl('images/logos/'.$aItem['logo'].'_inactive.svg') : '';
@@ -238,6 +252,14 @@ class ML_Magnalister_Controller_Main extends ML_Tabs_Controller_Widget_Tabs_Abst
         } catch (\Exception $ex) {
             //Do nothing if magnalister is not configure or the account is deactivated
         }
+    }
+
+    /**
+     * Save admin user language to use it for CacheAPICall
+     * @return void
+     */
+    public function saveAdminUserLanguage() {
+        MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'admin.user.language')->set('value',  MLI18n::gi()->getLang())->save();
     }
 
 }

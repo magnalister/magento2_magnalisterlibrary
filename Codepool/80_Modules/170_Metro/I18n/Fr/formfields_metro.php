@@ -1,158 +1,103 @@
 <?php
-/*
- * 888888ba                 dP  .88888.                    dP
- * 88    `8b                88 d8'   `88                   88
- * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
- * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
- * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
- * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
- *
- *                          m a g n a l i s t e r
- *                                      boost your Online-Shop
- *
- * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
- *     Released under the MIT License (Expat)
- * -----------------------------------------------------------------------------
- */
-/**
- * @see formfiled.php
- */
-MLI18n::gi()->add('formfields_metro', array(
-    'prepare_title' => array(
-        'label' => 'Nom du produit<span class="bull">•</span>',
-        'hint' => '150 caractères maximum',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'Reprendre toujours le nom de l\'article actuel du magasin',
-            ),
-        )
-    ),
-    'prepare_description' => array(
-        'label' => 'Description<span class="bull">•</span>',
-        'hint' => 'Description détaillée et informative du produit avec ses spécifications et ses caractéristiques. Les détails de l\'offre, les informations sur l\'expédition ou la boutique comme les prix, les conditions de livraison, etc. ne sont pas autorisés. Veuillez noter qu\'il n\'y a qu\'une seule page de détails de produit par produit, partagée par tous les vendeurs proposant ce produit. N\'ajoutez pas d\'hyperliens, d\'images ou de vidéos.<br><br>
-Les balises HTML suivantes sont autorisées : P, B, BR, A, UL, OL, LI, SPAN<br><br>
-4000 caractères maximum',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'Utilisez toujours la description actuelle de l\'article en magasin',
-            ),
-        )
-    ),
-    'prepare_shortdescription' => array(
-        'label' => 'Description courte',
-        'hint' => 'Brève description du produit avec un résumé des principales caractéristiques du produit.<br><br>150 caractères maximum 150 Zeichen',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_image' => array(
-        'label' => 'Photo sur METRO<span class="bull">•</span>',
-        'hint' => '10 images de produits maximum',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_gtin' => array(
-        'label'    => 'GTIN (Global Trade Item Number)',
-        /*'hint'     => 'Zum Beispiel: EAN, ISBN, ...<br><br>Maximal 14 Zeichen<br>Sie müssen hier eine GTIN hinterlegen, wenn Sie bei “Hersteller” und “Herstellerartikelnummer” keinen Wert eintragen.',*/
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_manufacturer' => array(
-        'label'    => 'Fabricant',
-        'hint'     => '100 caractères maximum <br>Si vous ne saisissez rien sous "GTIN", vous devez enregistrer ici un fabricant.',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_manufacturerpartnumber' => array(
-        'label'    => 'Numéro d\'article du fabricant',
-        'hint'     => '100 caractères maximum <br>Si vous ne saisissez rien sous "GTIN", vous devez enregistrer ici un numéro d\'article du fabricant (MPN).',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_brand' => array(
-        'label' => 'Marque',
-        'hint' => '100 caractères maximum',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_feature' => array(
-        'label' => 'Caractéristiques importantes',
-        'hint' => '200 caractères maximum par caractéristique',
-        'optional' => array(
-            'checkbox' => array(
-                'labelNegativ' => 'toujours utiliser l\'actualité de la boutique en ligne',
-            ),
-        )
-    ),
-    'prepare_msrp' => array(
-        'label' => 'Prix conseillé par le fabricant',
-        'hint' => '',
-    ),
-    'prepare_saveaction' => array(
-        'name' => 'saveaction',
-        'type' => 'submit',
-        'value' => 'save',
-        'position' => 'right',
-    ),
-    'prepare_resetaction' => array(
-        'name' => 'resetaction',
-        'type' => 'submit',
-        'value' => 'reset',
-        'position' => 'left',
-    ),
-    'processingtime' => array(
-        'label' => 'Délai de livraison min. en jours ouvrables',
-        'help' => 'Indiquez ici le nombre minimum de jours ouvrables entre le moment où le client passe sa commande et la réception du colis.',
-    ),
-    'maxprocessingtime' => array(
-        'label' => 'Délai de livraison max. en jours ouvrables',
-        'help' => 'Indiquez ici le nombre maximum de jours ouvrables entre le moment où le client passe sa commande et la réception du colis.',
-    ),
-    'freightforwarding'              => array(
-        'label' => 'Livraison par transporteur',
-        'hint' => 'Indiquez si votre produit est expédié par transporteur.',
-    ),
-    'businessmodel'                  => array(
-        'label' => 'Vendu à',
-        'hint' => '',
-    ),
-    'shippinggroup'                => array(
-        'label' => 'Group d\'envoi',
-        'hint'  => '',
-    ),
-    'shippingprofile'                => array(
-        'label' => 'Profils de frais d\'envoi',
-        'hint'  => '',
-    ),
-    'orderstatus.carrier'            => array(
-        'label' => '&nbsp;&nbsp;&nbsp;&nbsp;Transporteur',
-        'help'  => 'Transporteur présélectionné lors de la confirmation de l\'envoi vers METRO',
-    ),
-    'orderstatus.cancellationreason' => array(
-        'label' => 'Annuler une commande - Motif',
-        'hint'  => 'Pour annuler une commande sur METRO, il faut indiquer un motif.',
-    ),
-    'volumeprices_enable' => array(
-        'label' => 'Prix échelonnés',
-        'help' => '
+
+MLI18n::gi()->{'formfields_metro__volumeprices_price4__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_shortdescription__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__processingtime__help'} = 'Indiquez ici le nombre minimum de jours ouvrables entre le moment où le client passe sa commande et la réception du colis.';
+MLI18n::gi()->{'formfields_metro__volumeprices_price3__help'} = '
+            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
+            <br>
+            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
+        ';
+MLI18n::gi()->{'metro_prepare_form__field__variationgroups__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_resetaction__position'} = 'left';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceB__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_title__optional__checkbox__labelNegativ'} = 'Reprendre toujours le nom de l\'article actuel du magasin';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturer__label'} = 'Fabricant';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturerpartnumber__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__prepare_resetaction__name'} = 'resetaction';
+MLI18n::gi()->{'formfields_metro__prepare_feature__label'} = 'Caractéristiques importantes';
+MLI18n::gi()->{'formfields_metro__prepare_image__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__prepare_image__label'} = 'Photo sur METRO<span class="bull">•</span>';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturerpartnumber__label'} = 'Numéro d\'article du fabricant';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturer__hint'} = '100 caractères maximum <br>Si vous ne saisissez rien sous "GTIN", vous devez enregistrer ici un fabricant.';
+MLI18n::gi()->{'formfields_metro__volumeprices_price5__help'} = '
+            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
+            <br>
+            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
+        ';
+MLI18n::gi()->{'formfields_metro__prepare_brand__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__businessmodel__label'} = 'Définir le groupe d\'acheteurs';
+MLI18n::gi()->{'formfields_metro__orderstatus.carrier__label'} = 'Transporteur';
+MLI18n::gi()->{'formfields_metro__volumepriceswebshoppriceoptions__help'} = 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen.';
+MLI18n::gi()->{'formfields_metro__prepare_resetaction__value'} = 'reset';
+MLI18n::gi()->{'formfields_metro__prepare_msrp__label'} = 'Prix conseillé par le fabricant';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturer__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__shippingprofile__hint'} = '';
+MLI18n::gi()->{'formfields_metro__volumeprices_price5__hint'} = '';
+MLI18n::gi()->{'formfields_metro__volumeprices_price3__hint'} = '';
+MLI18n::gi()->{'formfields_metro__orderstatus.cancellationreason__label'} = 'Annuler une commande - Motif';
+MLI18n::gi()->{'formfields_metro__prepare_shortdescription__hint'} = 'Brève description du produit avec un résumé des principales caractéristiques du produit.<br><br>150 caractères maximum 150 Zeichen';
+MLI18n::gi()->{'metro_prepare_form__field__variationgroups.value__label'} = 'Marktplatz-Kategorie:';
+MLI18n::gi()->{'formfields_metro__maxprocessingtime__help'} = 'Indiquez ici le nombre maximum de jours ouvrables entre le moment où le client passe sa commande et la réception du colis.';
+MLI18n::gi()->{'formfields_metro__volumeprices_price4__help'} = '
+            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
+            <br>
+            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
+        ';
+MLI18n::gi()->{'formfields_metro__maxprocessingtime__label'} = 'Délai de livraison max. en jours ouvrables';
+MLI18n::gi()->{'formfields_metro__volumeprices_price2__label'} = 'A partir de 2 pièces';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceB__label'} = 'A partir de B pièces';
+MLI18n::gi()->{'formfields_metro__prepare_resetaction__type'} = 'submit';
+MLI18n::gi()->{'formfields_metro__prepare_brand__hint'} = '100 caractères maximum';
+MLI18n::gi()->{'formfields_metro__prepare_gtin__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__volumeprices_price2__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_saveaction__type'} = 'submit';
+MLI18n::gi()->{'formfields_metro__prepare_msrp__hint'} = '';
+MLI18n::gi()->{'formfields_metro__volumeprices_price3__label'} = 'A partir de 3 pièces';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable__label'} = 'Prix échelonnés';
+MLI18n::gi()->{'formfields_metro__prepare_feature__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualité de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__processingtime__label'} = 'Délai de livraison min. en jours ouvrables';
+MLI18n::gi()->{'formfields_metro__prepare_saveaction__position'} = 'right';
+MLI18n::gi()->{'formfields_metro__prepare_feature__hint'} = '200 caractères maximum par caractéristique.<br>Le champ est automatiquement pré-rempli avec la méta-description du produit et séparé en points individuels par des virgules.';
+MLI18n::gi()->{'formfields_metro__volumeprices_price4__label'} = 'A partir de 4 pièces';
+MLI18n::gi()->{'formfields_metro__prepare_saveaction__name'} = 'saveaction';
+MLI18n::gi()->{'formfields_metro__prepare_shortdescription__label'} = 'Description courte';
+MLI18n::gi()->{'formfields_metro__prepare_title__label'} = 'Nom du produit<span class="bull">•</span>';
+MLI18n::gi()->{'formfields_metro__shippinggroup__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_title__hint'} = '150 caractères maximum';
+MLI18n::gi()->{'formfields_metro__prepare_gtin__label'} = 'GTIN (Global Trade Item Number)';
+MLI18n::gi()->{'formfields_metro__volumeprices_price5__label'} = 'A partir de 5 pièces';
+MLI18n::gi()->{'formfields_metro__freightforwarding__label'} = 'Livraison par transporteur';
+MLI18n::gi()->{'formfields_metro__businessmodel__hint'} = '';
+MLI18n::gi()->{'formfields_metro__volumeprices_price2__help'} = '
+            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
+            <br>
+            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
+        ';
+MLI18n::gi()->{'formfields_metro__prepare_saveaction__value'} = 'save';
+MLI18n::gi()->{'formfields_metro__prepare_description__label'} = 'Description<span class="bull">•</span>';
+MLI18n::gi()->{'formfields_metro__volumepriceswebshoppriceoptions__label'} = 'Preis-Optionen';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable_webshop'} = 'Reprendre de la boutique web';
+MLI18n::gi()->{'formfields_metro__orderstatus.cancellationreason__hint'} = 'Pour annuler une commande sur METRO, il faut indiquer un motif.';
+MLI18n::gi()->{'formfields_metro__volumepriceswebshoppriceoptions__hint'} = '<span style="color: red">Die Funktion "Nachkommastelle" hat nur Auswirkungen auf den Bruttopreis.</span>';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable_useconfig'} = 'Utiliser à partir de la configuration suivante';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceA__hint'} = '';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceA__help'} = '
+            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
+            <br>
+            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
+        ';
+MLI18n::gi()->{'formfields_metro__prepare_description__optional__checkbox__labelNegativ'} = 'Toujours utiliser la description actuelle de la boutique';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable__hint'} = '<span style="color: red">Attention, remarque importante : les suppléments de frais d\'expédition n\'ont pas d\'effet sur les prix échelonnés.</span>';
+MLI18n::gi()->{'formfields_metro__prepare_image__hint'} = '10 images de produits maximum';
+MLI18n::gi()->{'formfields_metro__prepare_mainimage__label'} = 'Image principale du produit<span class="bull">•</span>';
+MLI18n::gi()->{'formfields_metro__prepare_mainimage__help'} = '<p>S&eacute;lectionnez l\'image associ&eacute;e &agrave; votre produit dans votre boutique, qui sera utilis&eacute;e comme image principale pour METRO.</p>
+<p>La soumission d\'une image principale est obligatoire pour METRO et doit &ecirc;tre d&eacute;tour&eacute;e avec un fond blanc.</p>
+<p>Si vous optez pour "Toujours utiliser l\'image la plus r&eacute;cente de la boutique en ligne", la premi&egrave;re image li&eacute;e &agrave; votre produit sera automatiquement envoy&eacute;e &agrave; METRO.</p>
+<p>Veuillez noter que pour les produits d&eacute;j&agrave; envoy&eacute;s &agrave; METRO, un nouveau t&eacute;l&eacute;chargement via magnalister sera n&eacute;cessaire pour appliquer les modifications apport&eacute;es &agrave; l\'image principale.</p>';
+MLI18n::gi()->{'formfields_metro__prepare_mainimage__hint'} = '';
+MLI18n::gi()->{'formfields_metro__prepare_mainimage__optional__checkbox__labelNegativ'} = 'toujours utiliser l\'actualit&eacute; de la boutique en ligne';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable__help'} = '
             <p>Staffelpreise dienen dazu, K&auml;ufer Rabatte bei der Abnahme h&ouml;herer St&uuml;ckzahlen zu bieten. Um Staffelpreise zu konfigurieren, haben Sie in magnalister folgende Optionen:</p>
             <p><br></p>
             <ol>
@@ -179,81 +124,24 @@ Les balises HTML suivantes sont autorisées : P, B, BR, A, UL, OL, LI, SPAN<br><
             </ol>
             <p><strong>Wichtig:</strong></p>
             <p>Der Staffelpreis muss niedriger sein als der Standardpreis des Produkts, andernfalls werden die Angebote von METRO abgelehnt.</p>
-        ',
-        'hint' => '<span style="color: red">Attention, remarque importante : les suppléments de frais d\'envoi n\'ont pas d\'effet sur les prix échelonnés.</span>'
-    ),
-    'volumeprices_enable_useconfig' => 'Utiliser à partir de la configuration suivante',
-    'volumeprices_enable_webshop' => 'Reprendre de la boutique web',
-    'volumeprices_enable_dontuse' => 'Ne pas utiliser',
-    'volumepriceswebshoppriceoptions' => array(
-        'label' => 'Preis-Optionen',
-        'help' => 'Geben Sie einen prozentualen oder fest definierten Preis Auf- oder Abschlag an. Abschlag mit vorgesetztem Minus-Zeichen.',
-        'hint' => '<span style="color: red">Die Funktion "Nachkommastelle" hat nur Auswirkungen auf den Bruttopreis.</span>'
-    ),
-    'volumeprices_price2' => array(
-        'label' => 'A partir de 2 pièces',
-        'hint' => '',
-        'help' => '
+        ';
+MLI18n::gi()->{'formfields_metro__shippingprofile__label'} = 'Profils de frais d\'expédition';
+MLI18n::gi()->{'formfields_metro__orderstatus.carrier__help'} = 'Lors de la confirmation de l\'expédition, le transporteur enregistré ici est transmis à METRO.<br><br>À partir du 01.11.2026, METRO n\'accepte que les transporteurs de sa propre liste. Avec « mode de livraison de la boutique », « texte libre » ou un champ de texte libre de la boutique, la valeur doit donc correspondre exactement au nom ou à l\'ID d\'un transporteur METRO (p. ex. « DHL » ; la casse n\'a pas d\'importance).<br><br>Les autres valeurs sont transmises comme transporteur personnalisé et ne sont plus acceptées par METRO.';
+MLI18n::gi()->{'formfields_metro__volumeprices_enable_dontuse'} = 'Ne pas utiliser';
+MLI18n::gi()->{'metro_prepare_form__field__variationgroups__label'} = 'Marktplatz-Kategorie<span class="bull">•</span>';
+MLI18n::gi()->{'formfields_metro__shippinggroup__label'} = 'Groupe d\'expédition';
+MLI18n::gi()->{'formfields_metro__prepare_description__hint'} = 'Description détaillée et informative du produit avec ses spécifications et ses caractéristiques. Les détails de l\'offre, les informations sur l\'expédition ou la boutique comme les prix, les conditions de livraison, etc. ne sont pas autorisés. Veuillez noter qu\'il n\'y a qu\'une seule page de détails de produit par produit, partagée par tous les vendeurs proposant ce produit. N\'ajoutez pas d\'hyperliens, d\'images ou de vidéos.<br><br>
+Les balises HTML suivantes sont autorisées : P, B, BR, A, UL, OL, LI, SPAN<br><br>
+4000 caractères maximum';
+MLI18n::gi()->{'formfields_metro__freightforwarding__hint'} = 'Indiquez si votre produit est expédié par transporteur.';
+MLI18n::gi()->{'formfields_metro__prepare_gtin__hint'} = 'Par exemple : EAN, ISBN, ...<br><br>Maximum 14 caractères.<br>Vous devez entrer ici un GTIN si vous n\'avait saisi aucune valeur dans les champs "Fabricant" et "Numéro d\'article du fabricant".';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceB__help'} = '
             Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
             <br>
             Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-    'volumeprices_price3' => array(
-        'label' => 'A partir de 3 pièces',
-        'hint' => '',
-        'help' => '
-            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
-            <br>
-            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-    'volumeprices_price4' => array(
-        'label' => 'A partir de 4 pièces',
-        'hint' => '',
-        'help' => '
-            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
-            <br>
-            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-    'volumeprices_price5' => array(
-        'label' => 'A partir de 5 pièces',
-        'hint' => '',
-        'help' => '
-            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
-            <br>
-            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-    'volumeprices_priceA' => array(
-        'label' => 'A partir de A pièces',
-        'hint' => '',
-        'help' => '
-            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
-            <br>
-            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-    'volumeprices_priceB' => array(
-        'label' => 'A partir de B pièces',
-        'hint' => '',
-        'help' => '
-            Si l\'option "majoré ou rabais" est sélectionnée, qu\'il s\'agisse d\'un pourcentage ou d\'une valeur fixe, le paramètre "Prix" choisi sous "Calcul du prix" est ignoré, mais les "options de prix" (comme le groupe de clients, les prix spéciaux) restent actives.<br>
-            <br>
-            Si l\'option "Groupes clients" est sélectionnée, les paramètres "Prix" et "Option de prix (y compris l\'option de prix spécial)" choisis sous "Calcul du prix" sont ignorés - et seul le prix du groupe de clients est transmis.
-        ',
-    ),
-));
-
-MLI18n::gi()->add('metro_prepare_form', array(
-    'field' => array(
-        'variationgroups'       => array(
-            'label' => 'Marktplatz-Kategorie<span class="bull">•</span>',
-            'hint'  => '',
-        ),
-        'variationgroups.value' => array(
-            'label' => 'Marktplatz-Kategorie:',
-        ),
-    ),
-), false);
+        ';
+MLI18n::gi()->{'formfields_metro__prepare_brand__label'} = 'Marque';
+MLI18n::gi()->{'formfields_metro__volumeprices_priceA__label'} = 'A partir de A pièces';
+MLI18n::gi()->{'formfields_metro__prepare_manufacturerpartnumber__hint'} = '100 caractères maximum <br>Si vous ne saisissez rien sous "GTIN", vous devez enregistrer ici un numéro d\'article du fabricant (MPN).';
+MLI18n::gi()->{'formfields_metro__mwst.frommarketplace__label'} = 'Reprendre le taux de TVA de METRO';
+MLI18n::gi()->{'formfields_metro__mwst.frommarketplace__help'} = 'Si cette option est activée, chaque ligne de commande est créée avec le taux de TVA que METRO facture à l\'acheteur. METRO applique l\'autoliquidation (0 % pour les acheteurs professionnels d\'un autre pays de l\'UE disposant d\'un numéro de TVA valide) et le régime OSS (taux du pays de destination pour les particuliers d\'un autre pays de l\'UE).<br><br>Si elle est désactivée, le taux de TVA de l\'article de la boutique est utilisé, comme auparavant.';

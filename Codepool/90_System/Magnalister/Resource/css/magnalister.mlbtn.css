@@ -275,3 +275,26 @@ div.newSearch button.mlbtn.action span {
         box-shadow: unset;
     }
 }
+
+.ml-row-action .ml-translate-toolbar-wrapper a.mlbtn {
+    padding: 0px 0px;
+    width: 100%;
+    background-color: #e9e9ed;
+    border: 1px solid #dadada;
+    color: #333333 !important;
+    cursor: pointer;
+    /* flex centering keeps the label both horizontally and vertically centered
+       regardless of the leading whitespace the button markup may contain
+       (a stray newline + white-space:break-spaces otherwise produced an empty
+       first line that pushed the text to the top of the 43px button). */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Open Sans', sans-serif;
+    line-height: 15px;
+    text-decoration: none;
+    text-align: center;
+    font-size: 13px;
+    white-space: normal;
+    word-wrap: break-word;
+}

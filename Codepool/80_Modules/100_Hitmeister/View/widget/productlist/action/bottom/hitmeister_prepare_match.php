@@ -55,8 +55,7 @@ if (!class_exists('ML', false))
         var selectedItems = 0;
         var percent = 0.0;
 
-        function runAutoMatching(success = 0, almost = 0, offset = 0, nosuccess = 0, total = null) {
-            let itemsPerCall = 25;
+        function runAutoMatching(success = 0, almost = 0, nosuccess = 0, total = null) {
             jqml.ajax({
                 type: 'POST',
                 url: '<?php echo $this->getCurrentUrl() ?>_auto',
@@ -69,9 +68,9 @@ if (!class_exists('ML', false))
                     'ml[total]': total,
                     'ml[success]': success,
                     'ml[almost]': almost,
-                    'ml[offset]': offset,
+                    // The offset must be 0, because the selection list will be emptied when the next batch is processed
+                    'ml[offset]': 0,
                     'ml[nosuccess]': nosuccess,
-                    'ml[itemsPerCall]': itemsPerCall,
                 }),
                 success: function (data) {
                     let response = data.Data;
@@ -94,7 +93,7 @@ if (!class_exists('ML', false))
 
                     // re trigger until it is not 100 percent
                     if (percent < 100) {
-                        runAutoMatching(response.success, response.almost, response.offset + itemsPerCall, response.nosuccess, response.total);
+                        runAutoMatching(response.success, response.almost, response.nosuccess, response.total);
                     } else {
                         jqml.unblockUI();
                         jqml('#finalInfo').html(data.message).jDialog({

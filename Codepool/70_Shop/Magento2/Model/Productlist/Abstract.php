@@ -67,7 +67,7 @@ abstract class ML_Magento2_Model_ProductList_Abstract extends ML_Productlist_Mod
                     '{{table}}.store_id = '.$iStoreId,
                     'left'
                 )->addAttributeToSelect('*');*/
-            $productCollection->getSelect()->distinct(true)->joinLeft($productCollection->getTable('catalog_product_relation') . ' as t', 'e.entity_id = t.child_id')->where('t.child_id IS NULL');
+            $productCollection->getSelect()->distinct(true)->where("e.entity_id not in (SELECT product_id FROM `".MLMagento2Alias::getMagento2Db()->getTableName('catalog_product_super_link')."`)and (e.type_id='simple' OR e.type_id='configurable')");
         } catch (Exception $oExc) {
 
         }

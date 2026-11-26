@@ -21,6 +21,7 @@ ob_start();
     <?php
     $this->initAction();
     $this->prepareData();
+    $this->includeView('widget_listings_misc_filter');
     $this->includeView('widget_listings_misc_pagination'); ?>
     <table class="datagrid ml-plist-old-fix">
         <thead >
@@ -58,22 +59,44 @@ ob_start();
             <?php
         } else {
             $oddEven = false;
-            foreach ($this->aData as $item) {
+            $sInfoIconUrl = MLHttp::gi()->getResourceUrl('images/info_tooltip.png');
+            $sForeignArticleTooltip = MLI18n::gi()->get('Productlist_Inventory_sForeignArticleTooltip');
+            $sForeignArticleTooltip = htmlspecialchars($sForeignArticleTooltip, ENT_QUOTES);
+            $blShopDataByAjax = $this->isShopDataLoadedByAjax();
+            foreach (array_values($this->aData) as $iRowNumber => $item) {
                 $sDetails = htmlspecialchars(str_replace('"', '\\"', serialize(array(
                     'SKU' => $item['SKU'],
                     'Price' => $item['Price'],
                     'Currency' => isset($item['Currency']) ? $item['Currency'] : '',
                 ))));
-                $addStyle = ($item['Title'] === '&mdash;' && $item['SKU'] !== '&mdash;') ? 'style="color:#e31e1c;"' : '';
+                $aShopDataItem = $blShopDataByAjax ? $this->getCachedShopDataItem($item) : null;
+                if ($blShopDataByAjax) {
+                    // from the cache, otherwise set by the ajax response
+                    $blFound = $aShopDataItem === null || !empty($aShopDataItem['found']);
+                } else {
+                    $blFound = MLProduct::factory()->getByMarketplaceSKU($item['SKU'])->exists();
+                    if (!$blFound) {
+                        $blFound = MLProduct::factory()->getByMarketplaceSKU($item['SKU'], true)->exists();
+                    }
+                }
+                $addStyle = !$blFound ? 'style="color:#e31e1c;"' : '';
                 ?>
-                <tr <?= $addStyle ?>>
+                <tr <?= $addStyle ?><?php echo ($blShopDataByAjax && $aShopDataItem === null) ? ' class="ml-js-inventory-shopdata-row" data-ml-row="'.$iRowNumber.'"' : '' ?>>
                     <td>
                         <input type="checkbox" name="<?php echo MLHttp::gi()->parseFormFieldName('SKUs[]') ?>" value="<?php echo $item['SKU'] ?>">
                         <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName("details[{$item['SKU']}]") ?>" value="<?php echo $sDetails ?>">
+                        <?php if (!$blFound || $blShopDataByAjax) { ?>
+                            <span class="ml-info-tooltip ml-js-inventory-foreign"<?php echo $blFound ? ' style="display:none;"' : '' ?>>
+                                <img src="<?php echo $sInfoIconUrl ?>" />
+                                <span class="ml-info-tooltip-text"><?php echo $sForeignArticleTooltip ?></span>
+                            </span>
+                        <?php } ?>
                     </td>
                     <?php
-                    foreach ($this->getFields() as $aField) {
-                        if ($aField['Field'] != null) {?>
+                    foreach ($this->getFields() as $sFieldKey => $aField) {
+                        if ($blShopDataByAjax && !empty($aField['ShopData'])) {
+                            echo $this->getShopDataCell($sFieldKey, $aField, $item, $aShopDataItem);
+                        } elseif ($aField['Field'] != null) {?>
                             <td><?php
                                 if (array_key_exists($aField['Field'], $item)) {
                                     echo $item[$aField['Field']] ;
@@ -96,13 +119,14 @@ ob_start();
     <script type="text/javascript">/*<![CDATA[*/
         jqml(document).ready(function() {
             jqml('#selectAll').click(function() {
-                state = jqml(this).attr('checked') !== undefined;
+                var state = jqml(this).prop('checked');
                 jqml('.ml-js-plist input[type="checkbox"]:not([disabled])').each(function() {
-                    jqml(this).attr('checked', state);
+                    jqml(this).prop('checked', state);
                 });
             });
         });
         /*]]>*/</script>
+        <?php $this->includeView('widget_listings_misc_shopdataajax'); ?>
 </form>
 <script type="text/javascript">/*<![CDATA[*/
     jqml(document).ready(function() {

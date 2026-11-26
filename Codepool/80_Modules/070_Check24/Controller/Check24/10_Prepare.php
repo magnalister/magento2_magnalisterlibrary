@@ -16,10 +16,12 @@
  * -----------------------------------------------------------------------------
  */
 
-MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selection');
+MLFilesystem::gi()->loadClass('Tabs_Controller_Widget_Tabs_Filesystem_Abstract');
 
-class ML_Check24_Controller_Check24_Prepare extends ML_Productlist_Controller_Widget_ProductList_Selection {
-    
+class ML_Check24_Controller_Check24_Prepare extends ML_Tabs_Controller_Widget_Tabs_Filesystem_Abstract {
+
+    protected $aPreparationResetFields = array(
+    );
     public function __construct() {
         parent::__construct();
         try{
@@ -38,5 +40,35 @@ class ML_Check24_Controller_Check24_Prepare extends ML_Productlist_Controller_Wi
 //            echo $oEx->getMessage();
         }
     }
-    
+    public static function getTabTitle() {
+        return MLI18n::gi()->get('ML_GENERIC_PREPARE');
+    }
+
+    public static function getTabActive() {
+        return MLModule::gi()->isConfigured();
+    }
+    public static function getTabDefault() {
+        return true;
+    }
+    public function getProductListWidget() {
+        try {
+            if ($this->isCurrentController()) {
+                throw new Exception;
+            }
+            return $this->getChildController('form')->render();
+        } catch (Exception $oExc) {
+            return parent::getProductListWidget();
+        }
+    }
+
+    /**
+     * @thows Exception dont need in this view, shows only prepared value
+     */
+    public function getPriceObject(ML_Shop_Model_Product_Abstract $oProduct) {
+        throw new Exception('price config can not loaded yet.');
+    }
+
+    public function productSelectable(ML_Shop_Model_Product_Abstract $oProduct, $blRender) {
+        return !$blRender || $oProduct->get('parentid') == 0;
+    }
 }

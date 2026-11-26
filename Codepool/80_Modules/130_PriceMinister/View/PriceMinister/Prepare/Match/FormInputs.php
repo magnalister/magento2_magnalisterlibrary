@@ -5,13 +5,11 @@ $oModul = MLModule::gi();
 $oModulHelper = MLFormHelper::getModulInstance();
 //    $oShop=  MLShop::gi();
 $aRequest = $this->getRequest('priceministerProperties');
-$sPreparedTs = isset($aRequest['preparedts']) ? $aRequest['preparedts'] : date('Y-m-d H:i:s');
 $iShipping = isset($aRequest['shipping']) ? $aRequest['shipping'] : $oModul->getConfig('internationalshipping');
 $sCondition = isset($aRequest['conditiontype']) ? $aRequest['conditiontype'] : $oModul->getConfig('itemcondition');
 $sNote = isset($aRequest['conditionnote']) ? $aRequest['conditionnote'] : '';
 ?>
 <div class="clear"></div>
-<input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('priceministerProperties[preparedts]'); ?>" value="<?php echo $sPreparedTs; ?>"/>
 <table class="priceminister_properties priceminister_properties2">
     <thead>
     <tr>

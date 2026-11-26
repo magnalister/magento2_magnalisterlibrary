@@ -85,6 +85,9 @@ class ML_Database_Model_Table_Order extends ML_Database_Model_Table_Abstract {
          'platform'             => array('Non_unique' => '1', 'Column_name' => 'platform'),
          'current_orders_id'    => array('Non_unique' => '1', 'Column_name' => 'current_orders_id'),
          'special'              => array('Non_unique' => '1', 'Column_name' => 'special'),
+         // SyncOrderStatus::getOutOfSyncOrdersArray() filters by mpID + insertTime;
+         // without this index, it performs a full table scan (customer: 210,668 rows).
+         'mpid_inserttime'      => array('Non_unique' => '1', 'Column_name' => 'mpID, insertTime'),
      );
 
      protected function setDefaultValues() {

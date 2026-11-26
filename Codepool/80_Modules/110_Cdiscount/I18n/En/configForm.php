@@ -64,6 +64,15 @@ MLI18n::gi()->{'cdiscount_config_account__field__mpusername__label'} = 'API-User
 MLI18n::gi()->{'cdiscount_config_account__field__mpusername__help'} = '';
 MLI18n::gi()->{'cdiscount_config_account__field__mppassword__label'} = 'API-Password';
 MLI18n::gi()->{'cdiscount_config_account__field__mppassword__help'} = '';
+MLI18n::gi()->{'cdiscount_config_account__field__sellerid__label'} = 'Octopia Seller ID';
+MLI18n::gi()->{'cdiscount_config_account__field__sellerid__help'} = 'To connect your Octopia seller account with the plugin, you need to authorize us as your aggregator.<br/><br/>
+
+👉 Click the link below and follow the steps:<br/>
+<a href="https://developer.octopia-io.net/api-credentials/#linkAgreeToSeller" target="_blank">Set up Octopia API access</a><br/><br/>
+
+Select “magnalister” as your aggregator.<br/>
+A detailed step-by-step guide is available here:<br/>
+📄 <a href="https://otrs.magnalister.com/otrs/public.pl?Action=PublicFAQZoom;ItemID=2010" target="_blank">Octopia – Grant Aggregator (magnalister) Access via REST API</a>';
 MLI18n::gi()->{'cdiscount_config_prepare__legend__prepare'} = 'Prepare Items';
 MLI18n::gi()->{'cdiscount_config_prepare__legend__upload'} = 'Articel upload: Pre-Settings';
 MLI18n::gi()->{'cdiscount_config_prepare__field__prepare.status__label'} = 'Status filter';
@@ -94,9 +103,9 @@ MLI18n::gi()->{'cdiscount_config_prepare__field__shipping_time_registered__help'
 				            Additional shipping fee is when you allow to apply cheaper
 				            shipping fees if the customer orders several products
 				            in the same order.';
-MLI18n::gi()->{'cdiscount_config_prepare__field__shippingprofile__label'} = 'Shipping-Profile';
-MLI18n::gi()->{'cdiscount_config_prepare__field__shippingprofile__help'} = 'Create your shipping profiles here. <br>
-                            You can specify different shipping costs for each profile (example: 4.95) and define a default profile. 
+MLI18n::gi()->{'cdiscount_config_prepare__field__shippingprofile__label'} = 'Shipping settings';
+MLI18n::gi()->{'cdiscount_config_prepare__field__shippingprofile__help'} = 'Configure your shipping settings here. <br>
+                            You can specify different shipping costs for each entry (example: 4.95) and define a default.
                             The specified shipping costs will be added to the item price during the product upload, as goods can only be uploaded on the CDiscount Marketplace free of shipping costs.';
 MLI18n::gi()->{'cdiscount_config_prepare__field__shippingfee__label'} = 'Shipping fee (€)';
 MLI18n::gi()->{'cdiscount_config_prepare__field__shippingfeeadditional__label'} = 'Additional shipping fee (€)';
@@ -119,7 +128,7 @@ To avoid overselling, you can activate \'Transfer shop inventory minus value fro
                         <br/>
                         <strong>Please note:</strong>If you want to set an inventory count for an item in the Marketplace to \'0\', which is already set as Inactive in the Shop, independent of the actual inventory count, please proceed as follows:<br/>
                         <ul>
-                        <li>\'Synchronize Inventory"> Set "Edit Shop Inventory" to "Automatic Synchronization with CronJob"</li>
+                        <li>"Synchronization Inventory" > "Synchronize Inventory" > Set "Edit Shop Inventory" to "Automatic Synchronization with CronJob"</li>
                         <li>"Global Configuration" > "Product Status" > Activate setting "If product ';
 MLI18n::gi()->{'cdiscount_config_price__legend__price'} = 'Price Calculation';
 MLI18n::gi()->{'cdiscount_config_price__field__usevariations__label'} = 'Variations';
@@ -156,18 +165,7 @@ MLI18n::gi()->{'cdiscount_config_price__field__exchangerate_update__help'} = '{#
 MLI18n::gi()->{'cdiscount_config_price__field__exchangerate_update__alert'} = '{#i18n:form_config_orderimport_exchangerate_update_alert#}';
 MLI18n::gi()->{'cdiscount_config_sync__legend__sync'} = 'Stock Sync';
 MLI18n::gi()->{'cdiscount_config_sync__field__stocksync.tomarketplace__label'} = 'Stock change shop';
-MLI18n::gi()->{'cdiscount_config_sync__field__stocksync.tomarketplace__help'} = '<dl>
-            <dt>Automatic Synchronization via CronJob (recommended)</dt>
-                    <dd>Current Cdiscount stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours.
-</dd>
-                        
-                    </dl>
-                    <b>Note:</b> The settings in \'Configuration\' ,&rarr; ‘Article upload:preset’  &rarr; ‘Stock quantity’ will the taken into account.';
+MLI18n::gi()->{'cdiscount_config_sync__field__stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
 MLI18n::gi()->{'cdiscount_config_sync__field__stocksync.frommarketplace__label'} = 'Stock change Cdiscount';
 MLI18n::gi()->{'cdiscount_config_sync__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on Cdiscount, the Shop inventory will be reduced by 3.<br /><br />
 <strong>Important:</strong>This function will only work if you have Order Imports activated!';
@@ -188,8 +186,9 @@ MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.carrier.default
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.carrier.default__help'} = 'Pre-selected carrier with confirmation of distribution to Cdiscount.';
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.cancelled__label'} = 'Cancel order with';
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.cancelled__help'} = 'Here you set the shop status which will set the MercadoLivre order status to „cancel order“. <br/><br/>
-Note: partial cancellation is not possible in this setting. The whole order will be cancelled with this function und credited tot he customer
+Note: partial cancellation is not possible in this setting. The whole order will be cancelled with this function und credited to the customer
 ';
+MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.cancellation_reason__label'} = 'Cancel order - Reason';
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.autoacceptance__label'} = 'Auto acceptance of orders';
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.autoacceptance__valuehint'} = '(Recommended) Regardless you accept this field you will be able to reject order at any moment.Click help icon for more info.';
 MLI18n::gi()->{'cdiscount_config_orderimport__field__orderstatus.autoacceptance__help'} = 'If auto acceptance remain unchecked You will

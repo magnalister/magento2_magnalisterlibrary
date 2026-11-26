@@ -45,11 +45,11 @@ MLI18n::gi()->{'sException_update_cantRenameFolder'} = 'Directory `{#srcPath#}` 
 MLI18n::gi()->{'sException_update_cantDeleteFile'} = 'The data `{#path#}` cannot be deleted. ';
 MLI18n::gi()->{'sException_update_pathOutsideRoot'} = 'Path `{#path#}` is outside the file system. ';
 MLI18n::gi()->{'installation_content_title'} = 'magnalister is installing. What\'s next?';
-MLI18n::gi()->{'installation_content_freetest_url'} = 'http://www.magnalister.com/en/try-for-free/';
+MLI18n::gi()->{'installation_content_freetest_url'} = 'https://www.magnalister.com/en/try-for-free/';
 MLI18n::gi()->{'installation_content_firststep'} = 'Save your PassPhrase under Global Configurations (you should have received the PassPhrase via email after registration and activation).';
 MLI18n::gi()->{'installation_content_notcutomer'} = 'Not a customer yet?';
 MLI18n::gi()->{'installation_content_secondstep'} = 'Choose a marketplace rider to complete the configuration. <a style="pointer-events: none;">Click the info icons in configuration to get useful hints</a>';
 MLI18n::gi()->{'installation_content_thirdstep'} = 'Marketplaces have many rules. Contact our support or on-screen help if you encounter problems!';
 MLI18n::gi()->{'installation_content_help'} = 'Request help';
-MLI18n::gi()->{'installation_content_help_url'} = 'http://www.magnalister.com/en#support';
+MLI18n::gi()->{'installation_content_help_url'} = 'https://www.magnalister.com/en#support';
 MLI18n::gi()->{'installation_content_fourthstep'} = 'Start selling on the world\'s most important marketplaces! Please enter your PassPhrase!';

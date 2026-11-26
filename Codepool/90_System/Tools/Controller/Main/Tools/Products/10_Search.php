@@ -27,6 +27,15 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
     protected $aParameters = array('controller');
     protected $aMessages = array();
 
+    /**
+     * Flat map of every shop attribute offered by the "Attributes" multi-select.
+     * Lazily built by {@see getAttributeLabelMap()}; getGroupedAttributesForMatching()
+     * hits the DB, so it must not be called once per selected attribute.
+     *
+     * @var array|null array(attributeCode => array('label' => string, 'group' => string))
+     */
+    protected $aAttributeLabelMap = null;
+
     public function __construct() {
         parent::__construct();
         //        $iRequestMp = $this->getRequestedMpid();
@@ -43,7 +52,7 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
     }
 
     protected function getRequestedMpid() {
-        return $this->getRequest('mpid');
+        return $this->getRequest('marketplaceId');
     }
 
     protected function getProduct($blMaster) {
@@ -58,6 +67,114 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
         return $sType !== '' ? $sType : null;
     }
 
+    /**
+     * Attribute codes picked in the "Attributes" multi-select.
+     *
+     * The select posts ml[attributeCode][] so the request value is an array. Scalars are
+     * still accepted, because bookmarked URLs from the former single-select carry
+     * ml[attributeCode]=<code>.
+     *
+     * @return array List of non-empty attribute codes, duplicates removed.
+     */
+    public function getRequestedAttributeCodes() {
+        $mCodes = $this->getRequest('attributeCode');
+        if ($mCodes === null) {
+            return array();
+        }
+        if (!is_array($mCodes)) {
+            $mCodes = array($mCodes);
+        }
+        $aCodes = array();
+        foreach ($mCodes as $mCode) {
+            if (is_array($mCode)) {
+                continue;
+            }
+            $sCode = trim((string)$mCode);
+            if ($sCode !== '' && !in_array($sCode, $aCodes, true)) {
+                $aCodes[] = $sCode;
+            }
+        }
+        return $aCodes;
+    }
+
+    /**
+     * Flat attributeCode => label/group map of all shop attributes offered for matching.
+     *
+     * getGroupedAttributesForMatching() returns array(groupLabel => array(code => array('name' => ...)))
+     * plus non-array entries (the leading "please select" placeholder, the 'optGroupClass' marker),
+     * which are skipped here.
+     *
+     * @return array array(attributeCode => array('label' => string, 'group' => string))
+     */
+    public function getAttributeLabelMap() {
+        if ($this->aAttributeLabelMap === null) {
+            $this->aAttributeLabelMap = array();
+            foreach (MLFormHelper::getShopInstance()->getGroupedAttributesForMatching() as $sGroup => $mGroup) {
+                if (!is_array($mGroup)) {
+                    continue;
+                }
+                foreach ($mGroup as $sCode => $mAttribute) {
+                    if (is_array($mAttribute) && isset($mAttribute['name']) && (string)$sCode !== '') {
+                        $this->aAttributeLabelMap[$sCode] = array(
+                            'label' => $mAttribute['name'],
+                            'group' => $sGroup,
+                        );
+                    }
+                }
+            }
+        }
+        return $this->aAttributeLabelMap;
+    }
+
+    /**
+     * Resolves every selected attribute against one product.
+     *
+     * Deliberately returns rows instead of merging into the product-data arrays: the values
+     * belong to their own output block so they cannot be mistaken for the shop/marketplace
+     * fields around them.
+     *
+     * @param ML_Shop_Model_Product_Abstract|null $oProduct
+     * @return array List of array('code', 'label', 'group', 'value', 'error')
+     */
+    public function getSelectedAttributeValues($oProduct) {
+        $aRows = array();
+        $aCodes = $this->getRequestedAttributeCodes();
+        if (empty($aCodes)
+            || !($oProduct instanceof ML_Shop_Model_Product_Abstract)
+            || !method_exists($oProduct, 'getAttributeValue')
+        ) {
+            return $aRows;
+        }
+        $aLabels = $this->getAttributeLabelMap();
+        foreach ($aCodes as $sCode) {
+            $aRow = array(
+                'code'  => $sCode,
+                'label' => isset($aLabels[$sCode]) ? $aLabels[$sCode]['label'] : $sCode,
+                'group' => isset($aLabels[$sCode]) ? $aLabels[$sCode]['group'] : '',
+                'value' => null,
+                'error' => null,
+            );
+            try {
+                $aRow['value'] = $oProduct->getAttributeValue($sCode);
+            } catch (Exception $oEx) {
+                $aRow['error'] = $oEx->getMessage();
+            }
+            $aRows[] = $aRow;
+        }
+        return $aRows;
+    }
+
+    /**
+     * Returns the absolute path to the common Search view templates directory.
+     * Used by this view and the shop-specific overrides to include shared sub-views
+     * (AttributeSelect, AttributeValues, ArraySection, ProductDataTable, CommonHelpers).
+     *
+     * @return string Absolute path to 90_System/Tools/View/Main/Tools/Products/Search/
+     */
+    public function getCommonSearchViewDir() {
+        return dirname(__DIR__, 4).'/View/Main/Tools/Products/Search';
+    }
+
     protected function getMasterProductFieldAndMethods(ML_Shop_Model_Product_Abstract $oProduct) {
         $return = array(
             'Sku' => $oProduct->getSku(),
@@ -67,6 +184,7 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
             'Shop Price' => $oProduct->getShopPrice(),
             'EAN' => $oProduct->getEAN(),
             'Tax' => $oProduct->getTax(),
+            'Tax Class Id' => $oProduct->getTaxClassId(),
             'Manufacturer' => $oProduct->getManufacturer(),
             'Manufacturer Part Number' => $oProduct->getManufacturerPartNumber(),
             'Images' => $oProduct->getImages(),
@@ -84,9 +202,8 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
             'Meta Keywords' => $oProduct->getMetaKeywords(),
             'Weight' => $oProduct->getWeight(),
         );
-        if (MLRequest::gi()->data('attributeCode') !== null) {
-            $return['AttributeValue("' . MLRequest::gi()->data('attributeCode') . '")'] = $oProduct->getAttributeValue(MLRequest::gi()->data('attributeCode'));
-        }
+        // Selected attribute values are NOT merged in here on purpose - they get their own
+        // output block, see getSelectedAttributeValues() and View/.../Search/AttributeValues.php.
         return $return;
     }
 
@@ -108,10 +225,12 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
             'Base Price' => $oProduct->getBasePrice(),
             'Base Price String' => '(not set)',
             'EAN' => '(not set)',
+            'isSingle' => $oProduct->isSingle(),
             'Manufacturer' => '(not set)',
             'Manufacturer Part Number' => '(not set)',
             'Images' => $oProduct->getImages(),
             'Tax' => $oProduct->getTax(),
+            'Tax Class Id' => $oProduct->getTaxClassId(),
             'isActive' => $oProduct->isActive(),
             'Variation Data' => $oProduct->getVariatonDataOptinalField(array('code', 'valueid', 'name', 'value')),
             'Frontend Link' => $oProduct->getFrontendLink(),
@@ -124,9 +243,8 @@ class ML_Tools_Controller_Main_Tools_Products_Search extends ML_Core_Controller_
             'Meta Keywords' => $oProduct->getMetaKeywords(),
             'Weight' => $oProduct->getWeight(),
         );
-        if (MLRequest::gi()->data('attributeCode') !== null) {
-            $return['AttributeValue("' . MLRequest::gi()->data('attributeCode') . '")'] = $oProduct->getAttributeValue(MLRequest::gi()->data('attributeCode'));
-        }
+        // Selected attribute values are NOT merged in here on purpose - they get their own
+        // output block, see getSelectedAttributeValues() and View/.../Search/AttributeValues.php.
         return $return;
     }
 

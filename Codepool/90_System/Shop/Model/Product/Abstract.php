@@ -43,6 +43,26 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
     protected $aVariants = null;
 
     /**
+     * When true, loadShopProduct() must NOT delete the magnalister_products row if the shop
+     * product cannot be loaded; it should only signal non-loadability (throw). This is set while
+     * probing duplicate marketplace-identifier links in resolveLoadableProductId(), so the
+     * read-only loadability check can never delete a link (or cascade-delete a master tree) as a
+     * side effect of the probe.
+     *
+     * @var bool
+     */
+    protected $blSuppressOrphanDelete = false;
+
+    /**
+     * @param bool $bl
+     * @return self
+     */
+    public function setSuppressOrphanDelete($bl) {
+        $this->blSuppressOrphanDelete = (bool)$bl;
+        return $this;
+    }
+
+    /**
      * Loads a product based on its SKU.
      *  if there some problems, see overloaded method of magneto_model_product
      *
@@ -63,7 +83,11 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
             $sSql = sprintf("select `id` from ".$this->sTableName." where `%s`='%s' and `parentid`%s0", $sIdent, MLDatabase::getDbInstance()->escape($sSku), $sMasterCondition);
             $aID = MLDatabase::getDbInstance()->fetchArray($sSql);
             if (isset($aID[0]['id'])) {
-                $iID = $aID[0]['id'];
+                // Normal case (exactly one link) keeps the previous behaviour. If the same
+                // marketplace identifier resolves to several magnalister_products rows (e.g. an
+                // orphaned tree left behind after a shop product was renamed/re-cloned), pick the
+                // row whose shop product actually loads instead of blindly taking the first one.
+                $iID = (count($aID) === 1) ? $aID[0]['id'] : $this->resolveLoadableProductId($aID);
             } else {
                 try {
                     $this->createModelProductByMarketplaceSku($sSku);
@@ -75,7 +99,7 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
             $this->init(true);//we should run init , whether product is found or not , may be the object is filled by older search
             if (isset($iID) && $iID) {
                 $this->set('id', $iID);
-                if ($sSku != $this->get($sIdent)) {
+                if ($this->areSKUsSame($sIdent, $sSku)) {
                     $this->init(true)->set('productssku', $sSku);
                 }
             } else {
@@ -91,6 +115,43 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
             }
             return $this;
         }
+    }
+
+    /**
+     * Self-heal for duplicate marketplace-identifier links.
+     *
+     * When more than one magnalister_products row matches the same marketplace identifier
+     * (typically a stale/orphaned tree that survived a shop SKU rename or re-clone), the old
+     * code blindly used the first row. If that row points at a no longer loadable shop product,
+     * the item was wrongly reported as not found ("Fremdartikel") and skipped during sync.
+     * This picks the first candidate whose shop product actually loads. If none load, it falls
+     * back to the first id so the behaviour never gets worse than before.
+     *
+     * @param array $aID rows containing an 'id' key, as returned by the marketplace-ident lookup
+     * @return int|string id of the loadable (or fallback) magnalister_products row
+     */
+    protected function resolveLoadableProductId($aID) {
+        $mFallbackId = $aID[0]['id'];
+        foreach ($aID as $aRow) {
+            if (!isset($aRow['id'])) {
+                continue;
+            }
+            try {
+                // The probe must stay read-only: suppress the orphan-delete that loadShopProduct()
+                // performs for a missing shop product, so checking loadability can never delete a
+                // link (or cascade-delete a master tree) as a side effect.
+                $oCandidate = MLProduct::factory()->set('id', $aRow['id'])->setSuppressOrphanDelete(true);
+                if ($oCandidate->exists()) {
+                    return $aRow['id'];
+                }
+                MLMessage::gi()->addDebug(
+                    'getByMarketplaceSKU: skipping non-loadable magnalister_products id '.$aRow['id'].' (orphaned link)'
+                );
+            } catch (Exception $oExc) {
+                MLMessage::gi()->addDebug($oExc->getMessage());
+            }
+        }
+        return $mFallbackId;
     }
 
     /**
@@ -248,7 +309,9 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
                 $this->loadShopProduct();
             } catch (Exception $oEx) {
                 $this->blLoaded = false;
-                MLMessage::gi()->addWarn($oEx);
+                if ($this->blMessage) {
+                    MLMessage::gi()->addWarn($oEx);
+                }
             }
         } catch (Exception $oEx) {
             $this->blLoaded = false;
@@ -334,7 +397,7 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
      * e.g. CustomField1, Freetextfield2 and ...
      * @return array
      */
-    public function getReplacePropertyCountingKeys() {
+    public function getReplacePropertyKeys() {
         return array();
     }
 
@@ -378,6 +441,23 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
      *     A float if $blFormated == false
      */
     abstract public function getSuggestedMarketplacePrice(ML_Shop_Model_Price_Interface $oPrice, $blGros = true, $blFormated = false);
+
+    /**
+     * Price kind "lump": pre-defined price from the config (factor), independent of the shop price.
+     * Shops call this at the beginning of getSuggestedMarketplacePrice().
+     * The value is already in marketplace currency and used as it is (gros and net, no decimal amount).
+     * @param ML_Shop_Model_Price_Interface $oPrice
+     * @param bool $blFormated
+     * @return mixed null if price kind is not "lump"
+     */
+    protected function getLumpMarketplacePrice(ML_Shop_Model_Price_Interface $oPrice, $blFormated = false) {
+        $aConf = $oPrice->getPriceConfig();
+        if (!isset($aConf['kind']) || $aConf['kind'] !== 'lump') {
+            return null;
+        }
+        $fPrice = round((float)$aConf['factor'], 2);
+        return $blFormated ? MLPrice::factory()->format($fPrice, MLModule::gi()->getConfig('currency'), false) : $fPrice;
+    }
 
     /**
      * Get an element of this item. Used for matching's defined in modul config.
@@ -450,6 +530,17 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
      *    /file/path/to/image/
      */
     abstract public function getImages();
+
+    /**
+     * Checks if this product (variant) has its own images, or inherits from parent.
+     * Override in shop-specific implementations where variants can inherit images.
+     * Default returns true (assumes product has own images).
+     *
+     * @return bool true if the product has its own dedicated images, false if inherited from parent
+     */
+    public function hasOwnImages() {
+        return true;
+    }
 
     /**
      * Gets the description of the item.
@@ -670,6 +761,18 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
     abstract public function getAttributeValue($mAttributeCode);
 
     /**
+     * Like getAttributeValue(), but with every value of a multi value field (e.g. a Shopware 6
+     * property with several options). Shop systems that know multi value fields override this;
+     * the default is the single value.
+     *
+     * @param string $mAttributeCode attribute key as offered by getGroupedAttributesForMatching()
+     * @return mixed string, array of strings, or whatever getAttributeValue() answers
+     */
+    public function getAttributeMultiValue($mAttributeCode) {
+        return $this->getAttributeValue($mAttributeCode);
+    }
+
+    /**
      * To show product title and description in correct language, set language ( or shop-language) id here, and then get title and others
      * @param $iLang
      * @return ML_Shop_Model_Product_Abstract
@@ -814,6 +917,10 @@ abstract class ML_Shop_Model_Product_Abstract extends ML_Database_Model_Table_Pr
      */
     public function getAllData($blLoad = true) {
         return $this->data($blLoad);
+    }
+
+    protected function areSKUsSame($sSKUFieldName, $sSku) {
+        return $sSku != $this->get($sSKUFieldName);
     }
 
 }

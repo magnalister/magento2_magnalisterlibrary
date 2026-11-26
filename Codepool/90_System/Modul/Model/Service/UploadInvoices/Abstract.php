@@ -169,13 +169,17 @@ class ML_Modul_Model_Service_UploadInvoices_Abstract extends ML_Modul_Model_Serv
                 }
                 //echo print_m(json_indent(json_encode($aDataToSubmit)));
                 //return;
+                $aResponse = array();
                 try {
                     $aResponse = MagnaConnector::gi()->submitRequest($this->manipulateUploadRequest(array(
                         'ACTION'   => 'UploadInvoices',
                         'Invoices' => $aDataToSubmit,
                     )));
 
-                    foreach ($aResponse['CONFIRMATIONS'] as $sMarketplaceOrderId) {
+                    $aConfirmations = isset($aResponse['CONFIRMATIONS']) && is_array($aResponse['CONFIRMATIONS'])
+                        ? $aResponse['CONFIRMATIONS']
+                        : array();
+                    foreach ($aConfirmations as $sMarketplaceOrderId) {
                         MLHelper::gi('stream')->stream($sMarketplaceOrderId.' is uploaded and confirmed properly.');
                         $oOrder = MLOrder::factory()->getByMagnaOrderId($sMarketplaceOrderId);
                         if ($oOrder->exists()) {
@@ -195,7 +199,12 @@ class ML_Modul_Model_Service_UploadInvoices_Abstract extends ML_Modul_Model_Serv
                         )
                     ));
                 }
-                $offset += $this->invoicesPerRequest - count($aResponse['CONFIRMATIONS']);
+                // $aResponse remains unset when the request throws an exception.
+                // Without this guard, the entire cron run terminates with a fatal error on PHP 8.
+                $iConfirmed = isset($aResponse['CONFIRMATIONS']) && is_array($aResponse['CONFIRMATIONS'])
+                    ? count($aResponse['CONFIRMATIONS'])
+                    : 0;
+                $offset += $this->invoicesPerRequest - $iConfirmed;
                 MLHelper::gi('stream')->higher('');
             } while (!$runOnce && count($aOrders) == $this->invoicesPerRequest); // while the response includes the same amount of requested orders
 

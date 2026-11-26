@@ -30,8 +30,11 @@ class ML_PriceMinister_Helper_Model_Service_Product
 
     /** @var ML_Shop_Model_Product_Abstract $oProduct */
     protected $oProduct = null;
+    /** @var null|ML_Shop_Model_Product_Abstract */
     protected $oVariant = null;
     protected $aData = null;
+    /** @var string set in setProduct(); declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $sPrepareType = '';
 
     public function __call($sName, $mValue)
     {
@@ -176,6 +179,13 @@ class ML_PriceMinister_Helper_Model_Service_Product
         $iLang = MLModule::gi()->getConfig('lang');
         $this->oVariant->setLang($iLang);
         $sTitle = $this->oVariant->getName();
+
+        // Prepare Title
+        $prepareTitle = $this->oPrepare->get('ItemTitle');
+        if (!empty($prepareTitle)) {
+            $sTitle = $prepareTitle;
+        }
+
         $sTitle = html_entity_decode(fixHTMLUTF8Entities($sTitle), ENT_COMPAT, 'UTF-8');
         if (mb_strlen($sTitle, 'UTF-8') > self::TITLE_MAX_LENGTH) {
             $sTitle = mb_substr($sTitle, 0, self::TITLE_MAX_LENGTH - 3, 'UTF-8') . '...';

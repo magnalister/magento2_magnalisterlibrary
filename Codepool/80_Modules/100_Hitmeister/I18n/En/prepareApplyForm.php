@@ -29,7 +29,23 @@ MLI18n::gi()->{'hitmeister_prepare_apply_form__field__attributematching__matchin
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__title__label'} = 'Title';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__title__optional__checkbox__labelNegativ'} = 'Always use product title from web-shop';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__subtitle__label'} = 'Short Description / Keywords';
-MLI18n::gi()->{'hitmeister_prepare_apply_form__field__subtitle__hint'} = 'Keywords for price search engines (not shown, meta data only), plain text, up to 1024 characters.<br><br> If short description isn\'t set in shop we use meta keywords.' ;
+MLI18n::gi()->{'hitmeister_prepare_apply_form__field__subtitle__hint'} = '<p>
+  Enter up to <strong>10 keywords</strong>, max. 1000 characters. 
+  The keywords are used exclusively for internal search and search engine optimization. 
+  They are <strong>not displayed on the product page</strong>.
+</p>
+<ul>
+  <li>Use <strong>text and numbers only</strong></li>
+  <li><strong>No special characters, emojis, or HTML tags</strong></li>
+  <li>Separate each keyword with a <strong>comma</strong></li>
+  <li>Use short, relevant, and precise terms</li>
+</ul>
+{#i18n:prepare_product_keywords#}
+<p>
+  <strong>Example:</strong><br>
+  coffee maker, filter coffee, stainless steel, black, keep warm function, glass jug, 1000 watts, drip stop, aroma
+</p>
+' ;
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__subtitle__optional__checkbox__labelNegativ'} = 'Always use product subtitle from web-shop';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__description__label'} = 'Description';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__description__optional__checkbox__labelNegativ'} = 'Always use product description from web-shop';
@@ -40,7 +56,11 @@ MLI18n::gi()->{'hitmeister_prepare_apply_form__field__itemcondition__label'} = '
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__handlingtime__label'} = 'Handling Time';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__itemcountry__label'} = 'Country';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__shippinggroup__label'} = 'Shipping Group';
+MLI18n::gi()->{'hitmeister_prepare_apply_form__field__warehouse__label'} = 'Warehouse';
+MLI18n::gi()->{'hitmeister_prepare_apply_form__field__warehouse__help'} = 'Select the Kaufland warehouse where your items should be listed.';
+MLI18n::gi()->{'hitmeister_prepare_apply_form__field__warehouse__optional__checkbox__labelNegativ'} = '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_CONFIGURATION#}';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__comment__label'} = 'Comment';
+MLI18n::gi()->{'hitmeister_prepare_apply_form__field__comment__hint'} = 'max. 250 characters';
 MLI18n::gi()->{'hitmeister_prepare_apply_form__field__ean__label'} = 'EAN';
 MLI18n::gi()->{'hitmeister_prepare_variations__legend__variations'} = 'Select Kaufland Category';
 MLI18n::gi()->{'hitmeister_prepare_variations__legend__attributes'} = 'Select Kaufland Attribute name';

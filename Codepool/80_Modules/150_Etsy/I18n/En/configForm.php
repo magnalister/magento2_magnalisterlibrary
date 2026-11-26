@@ -42,3 +42,6 @@ MLI18n::gi()->{'etsy_config_free_text_attributes_opt_group_value'} = 'Match it t
 MLI18n::gi()->{'etsy_config_carrier_option_matching_option'} = 'Match marketplace supported carrier with carriers defined in shop-system';
 MLI18n::gi()->{'etsy_config_carrier_matching_title_marketplace_carrier'} = 'Marketplace supported carriers';
 MLI18n::gi()->{'etsy_config_carrier_matching_title_shop_carrier'} = 'Carriers defined in the shop-system (shipping module)';
+MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_ready_to_ship'} = 'Ready To Ship';
+MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_made_to_order'} = 'Made To Order';
+

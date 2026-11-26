@@ -17,6 +17,7 @@
  */
 
 MLI18n::gi()->sModuleNameMetro = 'METRO';
+
 MLI18n::gi()->sMetroNoInternationalShipping = 'Kein Versand ins Ausland';
 MLI18n::gi()->sMetroSyncButtonDisableIfno = 'Diese Funktion steht Ihnen derzeit nicht zur Verfügung.';
 MLI18n::gi()->sMetroDefaultValueText = 'Standard';
@@ -132,3 +133,12 @@ MLI18n::gi()->{'metro_prepare_apply'} = "Neue Produkte erstellen";
 MLI18n::gi()->ML_METRO_VOLUMEPRICES_START_AT_PLACEHOLDER = 'z.B.: 10';
 MLI18n::gi()->ML_METRO_PRICE_PLACEHOLDER = 'z.B.: 0.00';
 MLI18n::gi()->ML_METRO_PRICE_SIGNAL_PLACEHOLDER = 'z.B.: 99';
+
+/** Cross Borders Limitations */
+MLI18n::gi()->ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_WARNING = '<strong>Bearbeitung der Lager-Einstellungen nicht möglich:</strong> <span style="font-weight:400;">Bitte nehmen Sie die Einstellungen im <a href="{#TAB_LINK#}">Tab {#TAB_LABEL#}</a> vor. Die dort festgelegten Werte gelten zentral für alle angebundenen METRO-Marktplätze mit gleichem Marktplatz-Konto und Verkauf aus dem gleichen Herkunftsland.<br><br>
+Nur so kann sichergestellt werden, dass die Synchronisierung des Lagerbestands mit dem Shop über die angebundenen METRO Marktplätze einwandfrei funktioniert.<br><br>
+Möchten Sie die Lagerbestände pro METRO Marktplatz manuell pflegen, deaktivieren Sie die Lager-Synchronisation im <a href="{#TAB_LINK#}">Tab {#TAB_LABEL#}</a> unter “Preis und Lager” -> “Lagerveränderung vom Shop”. Die hier ausgegrauten Felder werden dann bearbeitbar.</span>';
+MLI18n::gi()->ML_METRO_CROSS_BORDERS_STOCK_LIMITATION_TOOLTIP = 'Dieses Feld ist hier nicht bearbeitbar. Für weitere Infos, siehe Hinweis am oberen Bildschirmrand.';
+MLI18n::gi()->ML_METRO_CROSS_BORDERS_LIMITATION_TITLE = 'Metro Cross Borders Limitierung';
+MLI18n::gi()->ML_METRO_CROSS_BORDERS_ACTIVATE_STOCK_SYNC_INFO = 'Durch die Änderung des Versandlandes werden die Lager-Einstellungen wieder aktiviert, Sie sollten im Anschluss überprüfen, ob die Werte für die Felder "Lagerbestand", "Stückzahl-Begrenzung" unter "Preis & Lager: Lager", sowie "Lagerveränderung Shop" unter "Preis & Lager: Synchronisation des Inventars" korrekt sind.';
+MLI18n::gi()->ML_METRO_CROSS_BORDERS_DEACTIVATE_STOCK_SYNC_INFO = 'Für das ausgewählte Versandland gibt es bereits eine Konfiguration in <a href="{#TAB_LINK#}">Tab {#TAB_LABEL#}</a>. Wenn Sie zustimmen, wird für diese Anbindung die Lager-Einstellungen deaktiviert, da diese über <a href="{#TAB_LINK#}">Tab {#TAB_LABEL#}</a> gesteuert wird.';

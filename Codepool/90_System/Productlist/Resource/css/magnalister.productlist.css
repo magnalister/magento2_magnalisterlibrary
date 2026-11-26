@@ -43,6 +43,15 @@
 .ml-plist table tbody tr th div.name {
     margin: 0px 0px 4px 0px;
 }
+.ml-plist table tbody td.next-child div.title {
+    background-color: #dedede;
+    font-weight: bold;
+    padding: 1.2rem;
+    margin-bottom: -3em;
+}
+.ml-plist table tbody td.next-child div.title > span {
+    font-weight: normal;
+}
 .ml-plist-table tr:first-child {
     height: 35px;
 }
@@ -278,6 +287,15 @@ table.ml-plist-table > tbody > tr > *{
     padding: 6px 7px 6px 14px;
     margin-bottom: 28px;
     margin-top: 9px;
+}
+/* pagination below the filter bar of inventory, deleted items and error log (widget_listings_misc_filter): same spacing and height as .pagination_bar */
+.ml-plist table.topControls ~ table.listingInfo {
+    margin-top: 9px;
+}
+.ml-plist table.topControls ~ table.listingInfo td input[type="submit"],
+.ml-plist table.topControls ~ table.listingInfo td button[type="submit"] {
+    margin-top: 4px;
+    margin-bottom: 4px;
 }
 .ml-plist .pagination_bar input {
     font-size: 12px;
@@ -591,6 +609,12 @@ table.datagrid.ml-plist-old-fix > tbody > tr:hover > td {
 .ml-container-action .ml-container-inner .mlbtn-red:hover {
     background-color: #666666;
 }
+.ml-container-action .ml-container-inner .mlbtn-red.inactive {
+    opacity: 0.45;          /* optisch deaktiviert */
+    cursor: default;
+    background-color: #e6e6e6 !important;
+    color: #999 !important;
+}
 .mlbtn-red:hover {
     background-color: #666666;
     border-color: #666666;
@@ -727,4 +751,53 @@ tbody.ml-shippinglabel-form.ml-shippinglabel-form-upload tr {
     .ml-container-wd {
         width: 250px;
     }
+}
+
+/* Cross-prepared products: prepared in the other tab */
+.ml-plist table > tbody > tr.ml-cross-prepared > *,
+.ml-plist table > tbody > tr.ml-cross-prepared > th {
+    opacity: 0.5;
+}
+.ml-plist table > tbody > tr.ml-cross-prepared > th.cell-magnalisterSelectionRow,
+.ml-plist table > tbody > tr.ml-cross-prepared > td.cell-magnalisterSelectionRow {
+    opacity: 1;
+}
+.ml-plist table > tbody > tr.ml-cross-prepared .ml-info-tooltip {
+    opacity: 1;
+}
+.ml-cross-prepared-type {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+}
+
+.ml-info-tooltip {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 4px;
+}
+.ml-info-tooltip img {
+    width: 16px;
+    height: 16px;
+
+}
+.ml-info-tooltip .ml-info-tooltip-text {
+    display: none;
+}
+/* error log: type column (Fatal, Error, Warning, Notice) */
+.ml-plist .ml-errorlog-type {
+    white-space: nowrap;
+    font-weight: bold;
+}
+.ml-plist .ml-errorlog-type-fatal,
+.ml-plist .ml-errorlog-type-error {
+    color: #d0021b;
+}
+.ml-plist .ml-errorlog-type-warning {
+    color: #e08a00;
+}
+.ml-plist .ml-errorlog-type-notice {
+    color: #777;
+    font-weight: normal;
 }

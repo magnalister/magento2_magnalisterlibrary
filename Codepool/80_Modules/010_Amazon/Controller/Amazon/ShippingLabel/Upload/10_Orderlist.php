@@ -86,7 +86,8 @@ class ML_Amazon_Controller_Amazon_ShippingLabel_Upload_Orderlist  extends ML_Cor
     
     public function __construct() {
         parent::__construct();
-        $this->getOrderlist(); 
+        MLSettingRegistry::gi()->addJs('magnalister.amazon.shippinglabel.orderlist.js');
+        $this->getOrderlist();
         $this->setFilter();
         
         $aFilter = MLRequest::gi()->data('filter');

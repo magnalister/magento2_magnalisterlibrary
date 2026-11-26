@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -21,132 +21,192 @@ MLFilesystem::gi()->loadClass('Form_Controller_Widget_Form_PrepareWithVariationM
 class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract {
 
     protected $aParameters = array('controller');
+    
+    /**
+     * @var array Store verification errors to share between functions
+     */
+    protected $verificationErrors = array();
 
     protected function getSelectionNameValue() {
         return 'apply';
     }
 
-    protected function getCustomIdentifier() {
-        $category = $this->getRequestField('variationgroups.value');
-        if (!isset($category)) {
-            $category = $this->getField('variationgroups.value','value');
-        }
+    public function __construct() {
+        parent::__construct();
 
-        $sCustomIdentifier = $this->getRequestField('ProductType');
-        if (!isset($sCustomIdentifier)) {
-            $sCustomIdentifier = $this->getField('ProductType','value');
-        }
-        return !empty($sCustomIdentifier[$category]) ? $sCustomIdentifier[$category] : '';
+        // Load React bundle and styles
+        MLSettingRegistry::gi()->addJs(array(
+                'react/dist/magnalister-variations.umd.js',
+                'magnalister.react.variations.host.js')
+        );
+        MLSettingRegistry::gi()->addCss(array(
+                'react/dist/style.css'));
+
+        // Load unified React override for form submission
+        // This integrates React save logic before form submission
+        MLSettingRegistry::gi()->addJs(array(
+                'magnalister.react.prepareform.recursive.ajax.js'
+            )
+        );
     }
 
+
+    /**
+     * Amazon override: Skip attribute matching loop (React handles it)
+     *
+     * This override replaces the parent's full triggerBeforeFinalizePrepareAction method.
+     * Instead of processing the entire attribute matching loop (lines 972-1111 in base class),
+     * we only execute the general logic methods and then perform Amazon-specific verification.
+     *
+     * Attribute matching is now handled entirely by the React component (AmazonVariations.tsx)
+     * which saves data via AJAX (reactActionSaveAttributeMatching in base class).
+     */
     protected function triggerBeforeFinalizePrepareAction() {
-        $blReturn = parent::triggerBeforeFinalizePrepareAction();
         $aActions = $this->getRequest($this->sActionPrefix);
         $savePrepare = $aActions['prepareaction'] === '1';
+        $this->oPrepareList->set('preparetype', $this->getSelectionNameValue());
+        $this->setPreparedStatus(true);
 
-        $sMessage = '';
-        //$sMessageForEAN= '';
-        $oddEven = true;
-        $i = 0;
-        foreach ($this->oPrepareList->getList() as $oPrepared) {
-            $this->oProduct = MLProduct::factory()->set('id', $oPrepared->get('productsid'));
-            $aProductPrepareData = MLModule::getPrepareDataHelper()->setProduct($this->oProduct)->getPrepareData(
-                array(
-                    'mainCategory' => array('optional' => array('active' => true)),
-                    'topBrowseNode1' => array('optional' => array('active' => true)),
-                    'itemTitle' => array('optional' => array('active' => true)),
-                    'manufacturer' => array('optional' => array('active' => true)),
-                ), 'value');
-            $aMissingValues = array();
-            foreach(array(
-                        MLI18n::gi()->get('ML_LABEL_MAINCATEGORY') => 'mainCategory',
-                        MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_BROWSENODES') => 'topBrowseNode1',
-                        MLI18n::gi()->get('ML_LABEL_PRODUCT_NAME') => 'itemTitle',
-                        MLI18n::gi()->get('ML_GENERIC_MANUFACTURER_NAME')       => 'manufacturer',
-                    ) as $sMissingText => $sFieldName) {
-                $mValue = $aProductPrepareData[$sFieldName];
-                if (empty($mValue)) {
-                    $blReturn = false;
-                    $aMissingValues[] = $sMissingText;
-                }
-            }
-                    
-            if (!empty($aMissingValues)) {
-                $this->setPreparedStatus(false);
-            }
-            
-           /* if($this->oProduct->isEanDuplicated()){                
-                 $sMessageForEAN .= '
-                    Place-Holder
-                ';                              
-            }*/
-
-            if (!empty($aMissingValues) && $i <= 20) {
-                $sMessage .= '
-                    <tr class="'.(($oddEven = !$oddEven) ? 'odd' : 'even') . '">
-                        <td>' . $this->oProduct->get('id') . '</td>
-                        <td>' . $this->oProduct->getMarketPlaceSku() . '</td>
-                        <td>' . $this->oProduct->getName() . '</td>
-                        <td>' . implode(', ', $aMissingValues) . '</td>
-                        <td  class="ml-product-edit"><div class="product-link"><a class="gfxbutton edit ml-js-noBlockUi" title="bearbeiten" target="_blank" href="' . $this->oProduct->getEditLink() . '">&nbsp;</a></div></td>
-                    </tr>
-                ';
-            } elseif(!empty($aMissingValues) && $i == 21) {
-                $sMessage .= '
-                    <tr class="' . (($oddEven = !$oddEven) ? 'odd' : 'even') . '">
-                        <td colspan="5" class="textcenter bold">&hellip;</td>
-                    </tr>
-                ';
-            }
-
-            ++$i;
-        }
-       /* if (!empty($sMessageForEAN)) {
-
-            MLMessage::gi()->addNotice('Place Holder' );
-        }*/
-        
-        if ($savePrepare && !empty($sMessage)) {
-            $sMessage = '
-                <table class="datagrid">
-                    <thead>
-                        <tr>
-                            <th>' . $this->__('ML_LABEL_PRODUCTS_ID') . '</th>
-                            <th>' . $this->__('ML_LABEL_ARTICLE_NUMBER') . '</th>
-                            <th>' . $this->__('ML_LABEL_PRODUCT_NAME') . '</th>
-                            <th>' . $this->__('ML_AMAZON_LABEL_MISSING_FIELDS') . '</th>
-                            <th>&nbsp;</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ' . $sMessage . '
-                    </tbody>
-                </table>
-            ';
-            MLMessage::gi()->addNotice($this->__('ML_AMAZON_TEXT_APPLY_DATA_INCOMPLETE') . $sMessage);
+        // Step 1: Check for prepare errors (general logic)
+        if ($this->processPrepareErrorsCheck($savePrepare)) {
+            return false;
         }
 
-        if ($savePrepare) {
-            $this->oPrepareList->set('applydata', '');
+        $aMatching = $this->getRequestField();
+
+        // Step 2: Process variation theme data (general logic)
+        $variationThemeData = $this->processVariationThemeData($aMatching);
+        $submittedVariationThemeCode = $variationThemeData['submittedVariationThemeCode'];
+
+        // Step 3: Validate category identifier (general logic)
+        $sIdentifier = $this->validateAndGetCategoryIdentifier($aMatching);
+        if ($sIdentifier === false) {
+            return false;
         }
 
+        $sCustomIdentifier = $this->getCustomIdentifier();
+
+        // Amazon-specific: React component handles all attribute matching
+        // We skip the entire attribute matching loop from base class (lines 972-1111)
+        // and instead only process general validations
+
+        $aErrors = array();
+
+        // Step 4: Process general validations (general logic)
+        // Note: Since React handles attribute matching, we don't count matched attributes here
+        // Just pass 0 for numberOfMatchedAdditionalAttributes to skip that validation
+        $this->processGeneralValidations($savePrepare, 0, // numberOfMatchedAdditionalAttributes - not applicable for React-based matching
+            $this->getNumberOfMaxAdditionalAttributes(), $submittedVariationThemeCode, $aErrors);
+
+        // Step 5: Finalize preparation (general logic)
+        // Note: We pass null for $oVariantMatching to skip saveToAttributesMatchingTable
+        // because React already saved to amazon_prepare table via AJAX
+        $blReturn = $this->finalizePreparation($savePrepare, $aErrors, null, // Don't save to AttributesMatchingTable - React handles saves
+            $sIdentifier, $sCustomIdentifier, $aMatching);
+
+        // Amazon-specific verification
+        $category = $this->getField('variationgroups.value', 'value');
+        if($category !== 'none'){
+            $this->oPrepareList->save();
+            $oService = $this->verifyItemByMarketplace();
+            $hasVerificationError = $oService->haveError();
+            // Note: parent::verifyItemByMarketplace() already sets verified status correctly
+            $blReturn = $blReturn && !$hasVerificationError;
+            if($blReturn && $savePrepare){
+                $message = MLI18n::gi()->{'prepareSavedSuccess'};
+                // Generate Upload (Checkin) page URL
+                $uploadUrl = $this->getCurrentUrl();
+                $uploadUrl = str_replace('_prepare_apply_form', '_checkin', $uploadUrl);
+                // Replace link placeholder with actual URL
+                $messageWithLink = str_replace('{#link#}', $uploadUrl, $message);
+                MLMessage::gi()->addSuccess($messageWithLink, '', false);
+            }
+        } else {
+            $this->setPreparedStatus(false);
+        }
         return $blReturn;
     }
 
+    /**
+     * ShopVariation in new approach will be saved via ajax and react.
+     * We DON'T need to load/set it here because Prepare.php save() already handles TextId preservation!
+     *
+     * See Prepare.php lines 438-469:
+     * - If aLoadedTextIds cache is empty AND primary keys are set
+     * - Fetch existing TextId from database BEFORE processing longtext fields
+     * - This preserves TextId even when form doesn't send shopvariation
+     *
+     * @param array $shopVariation Parameter from request (empty since React already saved)
+     * @param string $category
+     */
+    protected function saveShopVariationAndPrimaryCategory($shopVariation, $category) {
+        $oPrepareTable = MLDatabase::getPrepareTableInstance();
+
+        // Just set primary category - Prepare.php save() handles ShopVariationId preservation
+        $this->oPrepareList->set($oPrepareTable->getPrimaryCategoryFieldName(), $category);
+    }
+    protected function getIdentifier($aMatching)
+    {
+        $identifier = parent::getIdentifier($aMatching);
+        if ($identifier === 'none') {
+            return '';
+        }
+        return $identifier;
+    }
+    protected function verifyItemByMarketplace() {
+        $oService = parent::verifyItemByMarketplace();
+        $verifyResponse = $oService->getResponse();
+        //the error could be empty in second page of processing products
+        if (isset($verifyResponse['ERRORS'])) {
+            $this->verificationErrors = $verifyResponse['ERRORS'];
+        } else {
+            $this->verificationErrors = array();
+        }
+        return $oService;
+    }
+
+    protected function verifyItemByMarketplaceToGetMandatoryAttributes() {
+        $category = $this->getField('variationgroups.value', 'value');
+        if (empty($category) || $category === 'none') {
+            return;
+        }
+        list($oProduct, $oProductList) = $this->getFirstSelectedProduct();
+
+        /* @var $oService ML_Amazon_Model_Service_AddItems */
+        $oService = MLService::getAddItemsInstance()->setValidationMode(true)->setProductList($oProductList);
+        $oService->setMandatoryAttributeMode(true);
+        try {
+            $oService->execute();
+        } catch (Exception $oEx) {
+            MLMessage::gi()->addDebug($oEx);
+        }
+
+        $verifyResponse = $oService->getResponse();
+        if ($oService->haveError()) {
+            $this->verificationErrors = $verifyResponse['ERRORS'];
+        } else {
+            $this->verificationErrors = array();
+        }
+    }
     protected function setPreparedStatus($verified, $productIDs = array()) {
         $this->oPrepareList->set('iscomplete', $verified ? 'true' : 'false');
     }
 
     protected function variationGroups_valueField(&$aField) {
         $aField['type'] = 'select';
+        $aField['select2'] = true;
+
         $aTopTen = $this->getTopTenCategories('topMainCategory', $aField['name']);
         if (count($aTopTen) > 0) {
-            $aCategories = array($this->__('ML_TOPTEN_TEXT') => $aTopTen) + MLModule::gi()->getMainCategories();
+            $values = array($this->__('ML_TOPTEN_TEXT') => $aTopTen) + array($this->__('ML_LABEL_CATEGORY') => MLModule::gi()->getMainCategories());
         } else {
-            $aCategories = MLModule::gi()->getMainCategories();
+            $values = MLModule::gi()->getMainCategories();
         }
 
-        $aField['values'] = array('' => $this->__('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')) + $aCategories;
+        $aField['values'] = array_merge(
+            array('none' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')),
+            $values
+        );
     }
 
     protected function prepareTypeField(&$aField) {
@@ -154,49 +214,10 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
         $aField['type'] = 'hidden';
     }
 
-    protected function productTypeField(&$aField) {
-        $aField['type']='ajax';
-        $mParentValue=$this->getField('variationgroups.value','value');
-        $aField['ajax']=array(
-            'selector' => '#' . $this->getField('variationgroups.value', 'id'),
-            'trigger' => 'change',
-        );
-        $aField['ajax']['field']['autoTriggerOnLoad'] = 'change';
-
-        if ($mParentValue != '') {
-            $aTypesAndAttributes = MLModule::gi()->getProductTypesAndAttributes($mParentValue);
-            if (isset($aTypesAndAttributes['ProductTypes']) && !empty($aTypesAndAttributes['ProductTypes'])) {
-                $aTopTen = $this->getTopTenCategories('topProductType', array($mParentValue));
-                if (count($aTopTen) > 0) {
-                    $aCategories = array_merge(
-                        array($this->__('ML_TOPTEN_TEXT') => $aTopTen), $aTypesAndAttributes['ProductTypes']
-                    );
-                } else {
-                    $aCategories = $aTypesAndAttributes['ProductTypes'];
-                }
-
-                $aField['values'] = $aCategories;
-
-                $aField['ajax']['field']['type'] = 'dependonfield';
-                $aField['dependonfield']['field']['type'] = 'select';
-            }
-        }
-    }
-
-    protected function variationMatchingField(&$aField) {
-        $aField['ajax'] = array(
-            'selector' => '#' . $this->getField('ProductType', 'id'),
-            'trigger' => 'change',
-            'field' => array(
-                'type' => 'switch',
-            ),
-        );
-    }
-
     protected function variationThemeAllDataField(&$aField) {
         $aField['type'] = 'ajax';
         $aField['ajax'] = array(
-            'selector' => '#' . $this->getField('ProductType', 'id'),
+            'selector' => '#' . $this->getField('variationgroups.value', 'id'),
             'trigger' => 'change',
             'field' => array (
                 'type' => 'hidden',
@@ -214,28 +235,48 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
             }
         }
     }
+    protected function variationMatchingField(&$aField) {
+        parent::variationMatchingField($aField);
+        if(isset($aField['ajax']['selector'])){
+            $aField['ajax']['selector'] .= ', #' . $this->getField('variationthemecode', 'id');
+        }
+    }
+
+    protected function getVariationThemeAttributes($aCategoryDetails, $categoryId) {
+        $aVariationThemeAttributeKeys = array();
+        $sVariationThemeValue = $this->getRequestField('variationthemecode');
+        if (empty($sVariationThemeValue)) {
+            $sVariationThemeValue = $this->getField('variationthemecode', 'value');
+        }
+        if (!empty($sVariationThemeValue)) {
+            $aVariationThemeAttributes = isset($sVariationThemeValue[$categoryId]) && isset($aCategoryDetails['DATA']['variation_details'][$sVariationThemeValue[$categoryId]]['attributes']) ? $aCategoryDetails['DATA']['variation_details'][$sVariationThemeValue[$categoryId]]['attributes'] : array();
+            foreach ($aVariationThemeAttributes as $aVariationThemeAttributeKey) {
+                $aVariationThemeAttributeKeys[] = $aVariationThemeAttributeKey;
+            }
+        }
+
+        return $aVariationThemeAttributeKeys;
+    }
+
+
 
     protected function variationThemeCodeField(&$aField) {
+        //MLSettingRegistry::gi()->addJs('magnalister.attributematching.save.js');
         // Helper for php8 compatibility - overriding deprecated function htmlspecialchars_decode 
         $sField = MLHelper::gi('php8compatibility')->htmlspecialcharsDecode($this->getField('variationthemealldata', 'value'));
         $variationThemes = json_decode($sField, true);
         $aField['type'] = 'ajax';
         $aField['ajax'] = array(
-            'selector' => '#' . $this->getField('ProductType', 'id'),
+            'selector' => '#' . $this->getField('variationgroups.value', 'id'),
             'trigger' => 'change',
         );
 
         $mParentValue = $this->getField('variationgroups.value', 'value');
 
         if (is_array($variationThemes) && count($variationThemes) > 0 && $mParentValue != '') {
-
             $variationThemeNames = array();
             foreach ($variationThemes as $variationThemeKey => $variationTheme) {
                 $variationThemeNames[$variationThemeKey] = $variationTheme['name'];
-
-                if (!empty($variationTheme['attributes'])) {
-                    $variationThemeNames[$variationThemeKey] .= ' ('.implode(' + ', $variationTheme['attributes']).')';
-                }
             }
 
             $aField['values'] = array('null' => $this->__('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')) + $variationThemeNames;
@@ -244,38 +285,47 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
             $savedVariationThemes = $differentCategory ? array() : $this->oPrepareList->get('variation_theme');
 
             $savedVariationTheme = array_pop($savedVariationThemes);
-            if (empty($savedVariationTheme)) {
-                $savedVariationTheme = array('null' => array());
+            if(is_array($savedVariationTheme)) {
+                $savedVariationThemeCode = key($savedVariationTheme);
+                // Value of an ajax field in V3 an array. That array has format :
+                // $aField['value'] = array($codeOfDependingField => $variationThemeCode);
+                $aField['value'] = array($mParentValue => $savedVariationThemeCode);
             }
-
-            $savedVariationThemeCode = key($savedVariationTheme);
-
-            // Value of an ajax field in V3 an array. That array has format :
-            // $aField['value'] = array($codeOfDependingField => $variationThemeCode);
-            $aField['value'] = array($mParentValue => $savedVariationThemeCode);
             $aField['ajax']['field']['type'] = 'dependonfield';
             $aField['dependonfield']['depend'] = 'variationgroups.value';
             $aField['dependonfield']['field']['type'] = 'select';
+            
+            // Add error styling if variation theme validation failed
+            if ($this->hasVariationThemeError()) {
+                $aField['ajax']['field']['cssclasses'] = array('ml-error');
+                $aField['labelErrorClass'] = 'ml-error-label';
+                //MLMessage::gi()->addDebug('Adding ml-error CSS class to Amazon variation theme field', [$aField['ajax']['field']]);
+            } else {
+                //MLMessage::gi()->addDebug('NO variation theme error detected in Amazon field rendering');
+            }
+            $aField['dependonfield']['field']['select2'] = true;
         }
     }
 
-    protected function browseNodesField(&$aField){
-        $aField['type']='ajax';
-        $aField['ajax']=array(
-            'selector' => '#' . $this->getField('variationgroups.value', 'id'),
+    protected function browseNodesField(&$aField) {
+        $aField['type'] = 'ajax';
+        $aField['ajax'] = array(
+            'selector' => '#'.$this->getField('variationgroups.value', 'id'),
             'trigger' => 'change',
         );
 
-        $mParentValue=$this->getField('variationgroups.value','value');
-        if($mParentValue!=''){
+        $mParentValue = $this->getField('variationgroups.value', 'value');
+        if ($mParentValue != '' && $mParentValue !== 'none') {
             $aBrowseNodes = MLModule::gi()->getBrowseNodes($mParentValue);
-            if(!empty($aBrowseNodes)){
+            if (!empty($aBrowseNodes)) {
                 $aTopTen = $this->getTopTenCategories('topBrowseNode', array($mParentValue));
                 if (count($aTopTen) > 0) {
-                    $aBrowseNodes = array($this->__('ML_TOPTEN_TEXT') => $aTopTen) + $aBrowseNodes;
+                    // Filter out values from $aBrowseNodes that are already in $aTopTen
+                    $aBrowseNodes = array_diff_key($aBrowseNodes, $aTopTen);
+                    $aBrowseNodes = array($this->__('ML_QUICK_SELECT') => $aTopTen) + array($this->__('ML_AMAZON_LABEL_APPLY_BROWSENODES') => $aBrowseNodes);
                 }
 
-                $aField['values'] = array('' => $this->__('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT')) + $aBrowseNodes;
+                $aField['values'] = $aBrowseNodes;
                 $aField['ajax']['field']['type'] = 'dependonfield';
                 $aField['dependonfield']['field']['type'] = 'amazon_browsenodes';
             }
@@ -313,6 +363,19 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
 
     protected function ImagesField(&$aField){
         $aField['type']='imagemultipleselect';
+
+        // Get max_images from category details
+        $categoryId = $this->getField('variationgroups.value', 'value');
+        if (!empty($categoryId) && $categoryId !== 'none') {
+            $categoryDetails = $this->callGetCategoryDetails($categoryId);
+            if (!empty($categoryDetails['DATA']['max_images'])) {
+                $aField['max_images'] = $categoryDetails['DATA']['max_images'];
+                // Update hint text with dynamic max_images value
+                $aField['i18n']['hint'] = MLI18n::gi()->replace($aField['i18n']['hint'], array('MaxImages' => $categoryDetails['DATA']['max_images']));
+            } else {
+                $aField['max_images'] = 9;
+            }
+        }
     }
 
     protected function DescriptionField(&$aField) {
@@ -323,38 +386,74 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
         $aField['values'] = $aField['i18n']['values'];
     }
 
+    /**
+     * Handling time of the product preparation.
+     *
+     * Same mechanism as shippingTemplateField(): the auto optional checkbox ('always use the value
+     * from the configuration') decides whether this item carries a handling time of its own at all,
+     * and the select only holds the values an item can carry. Its unchecked state stores NULL,
+     * which ML_Amazon_Helper_Model_Service_Product::getShippingTime() resolves through the
+     * marketplace configuration.
+     *
+     * The select offers the same values the configuration does, the shop fields included: a
+     * merchant who maintains a handling time at a single item in the shop can put that item on its
+     * shop field while the configuration keeps a fixed number of days for all the others.
+     *
+     * @param array $aField
+     * @return void
+     */
     protected function shippingTimeField(&$aField) {
-        $aValues = array(
-            '-' => MLI18n::gi()->get('ML_AMAZON_SHIPPING_TIME_DEFAULT_VALUE'),
-            '0' => MLI18n::gi()->get('ML_AMAZON_SHIPPING_TIME_SAMEDAY_VALUE')
-        );
+        $aField['type'] = 'select';
+        $aField['autooptional'] = true;
+        $aField['values'] = MLModule::gi()->getLeadtimeToShipValues();
 
-        for ($i = 1; $i < 31; $i++) {
-            $aValues[$i.''] = $i;
+        // 'config' is the marker the single product preparation wrote before the checkbox covered
+        // this state. It is no longer offered anywhere, but it is still stored, so it counts as
+        // 'no own handling time' here, the same way NULL does - the readers resolve it that way
+        // too, see ML_Amazon_Helper_Model_Service_Product::getShippingTime().
+        $aPreparedValues = $this->oPrepareList->get('shippingtime', true);
+        $sPreparedValue = null;
+        if (!empty($aPreparedValues)) {
+            $sPreparedValue = reset($aPreparedValues);
         }
+        $blHasPreparedValue = $sPreparedValue !== null && $sPreparedValue !== '' && $sPreparedValue !== 'config';
 
-        return array(
-            'type' => 'select',
-            'values' => $aValues,
-        );
+        if ($blHasPreparedValue) {
+            // prepared product with an own handling time - checkbox is not checked
+            // (optional['active'] = true means the checkbox is NOT checked with negative logic)
+            $aField['optional']['active'] = true;
+            $aField['value'] = (string)$sPreparedValue;
+        } else {
+            // new product, or one that follows the configuration - checkbox is checked, and the
+            // greyed out select names the configured setting
+            $aField['optional']['active'] = false;
+            $aField['value'] = MLModule::gi()->getLeadtimeToShipPrepareDefault();
+        }
     }
 
+    /**
+     * @param string $sCategoryId - The product type for which category details are requested.
+     *
+     * @return array - Returns an array of category details or an empty array in case of an error or if no details are available.
+     */
     protected function callGetCategoryDetails($sCategoryId) {
-        if ($sCategoryId == 'none') {
+        if ($sCategoryId === 'none') {
             return array();
+        }
+        static $details = array();
+        if (isset($details[$sCategoryId])) {
+            return $details[$sCategoryId];
         }
         try {
             $requestParams = array(
                 'ACTION'   => 'GetCategoryDetails',
-                'CATEGORY' => $sCategoryId
+                'DATA' => array(
+                    'PRODUCTTYPE' => $sCategoryId,
+                    'INCLUDE_CONDITIONAL_RULES' => true
+                )
             );
-
-            $productType = $this->getCustomIdentifier();
-            if (!empty($productType)) {
-                $requestParams['PRODUCTTYPE'] = $productType;
-            }
-
-            return MagnaConnector::gi()->submitRequest($requestParams);
+            $details[$sCategoryId] = MagnaConnector::gi()->submitRequestCached($requestParams, 60 * 60 * 8);
+            return $details[$sCategoryId];
         } catch (MagnaException $oEx) {
             MLMessage::gi()->addDebug($oEx);
             return array();
@@ -362,6 +461,11 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
     }
 
     public function getMPVariationAttributes($sVariationValue) {
+        $sVariationThemeValue = $this->getRequestField('variationthemecode');
+        $variationTheme = null;
+        if(is_array($sVariationThemeValue) && isset($sVariationThemeValue[$sVariationValue])){
+            $variationTheme = $sVariationThemeValue[$sVariationValue];
+        }
         $aValues = $this->callGetCategoryDetails($sVariationValue);
         $result = array();
         if ($aValues && is_array($aValues['DATA']['attributes'])) {
@@ -373,7 +477,41 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
                     'desc' => isset($value['desc']) ? $value['desc'] : '',
                     'values' => !empty($value['values']) ? $value['values'] : array(),
                     'dataType' => !empty($value['type']) ? $value['type'] : 'text',
+                    'numericType' => (!empty($value['dataType']) && in_array($value['dataType'], array('FLOAT', 'INTEGER'), true)) ? $value['dataType'] : null,
                 );
+            }
+
+            $errors = MLModule::gi()->verifyItemByMarketplaceToGetMandatoryAttributes($sVariationValue, $variationTheme);
+            foreach ($errors as $error) {
+                if(isset($error['ERRORDATA'])) {//for generic API errors and API exceptions, there is no ERRORDATA
+                    $errorData = $error['ERRORDATA'];
+                    if ($error['ERRORLEVEL'] === 'FATAL' && is_array($errorData) && isset($errorData['error_categories']) && is_array($errorData['error_categories']) && in_array('MISSING_ATTRIBUTE', $errorData['error_categories'], true) && isset($errorData['error_attributeNames']) && is_array($errorData['error_attributeNames'])) {
+                        foreach ($errorData['error_attributeNames'] as $attributeName) {
+                            if (isset($result[$attributeName])) {
+                                $result[$attributeName]['required'] = true;
+                            }
+                        }
+
+                    }
+                }
+            }
+
+
+            $errors = MLMessage::gi()->getAll(ML_Core_Model_Message::ERROR);
+            if(!empty($errors)){
+                foreach ($errors as $error) {
+                    // messages added without data carry the placeholder string '&mdash;' here
+                    if (isset($error['additional']['data']) && is_array($error['additional']['data'])) {
+                        $errorData = $error['additional']['data'];
+                        if (is_array($errorData) && isset($errorData['error_categories']) && is_array($errorData['error_categories']) && in_array('MISSING_ATTRIBUTE', $errorData['error_categories'], true) && isset($errorData['error_attributeNames']) && is_array($errorData['error_attributeNames'])) {
+                            foreach ($errorData['error_attributeNames'] as $attributeName) {
+                                if (isset($result[$attributeName])) {
+                                    $result[$attributeName]['required'] = true;
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         
@@ -382,7 +520,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
         $newAdditionalAttributeIndex = 0;
         $positionOfIndexInAdditionalAttribute = 2;
  
-        if ($aResultFromDB) {
+        if(is_array($aResultFromDB)) {
             foreach ($aResultFromDB as $key => $value) {
                 if (strpos($key, 'additional_attribute_') === 0) {
                     $additionalAttributes[$key] = $value;
@@ -489,7 +627,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
                     $aProductType = $this->oPrepareList->get('ProductType');
                     $aProductTypeFirst = reset($aProductType);
                     $sProductType = !empty($aProductType['[' . $sProductId . ']'][$sPrimaryCategoriesValue]) ? $aProductType['[' . $sProductId . ']'][$sPrimaryCategoriesValue] : (!empty($aProductTypeFirst[$sPrimaryCategoriesValue])? $aProductTypeFirst[$sPrimaryCategoriesValue]:null);
-                    if (!isset($aValueFix) || (strtolower($sPrimaryCategoriesValue) !== strtolower($aNames[1])) || ($sProductType !== $sCustomIdentifier)) {
+                    if (!isset($aValueFix) || (strtolower($sPrimaryCategoriesValue) !== strtolower($aNames[1]))) {
                         // cache db values
                         $hashParams = md5($aNames[1].$sCustomIdentifier.'ShopVariation');
                         if (!array_key_exists($hashParams, $this->variationCache)) {
@@ -503,7 +641,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
                         $aValue = $aValueFix;
                     }
 
-                    if ($aValue) {
+                    if (!empty($aValue) && is_array($aValue)) {
                         foreach ($aValue as $sKey => $aMatch) {
                             if (strtolower($sKey) === $aNames[2]) {
                                 $aField['value'] = $aMatch['Code'];
@@ -535,7 +673,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
         $sPrimaryCategoryValue = isset($sPrimaryCategory['[' . $sProductId . ']']) ? $sPrimaryCategory['[' . $sProductId . ']'] : reset($sPrimaryCategory);
         $sProductType = !empty($aProductType['[' . $sProductId . ']'][$sPrimaryCategoryValue]) ? $aProductType['[' . $sProductId . ']'][$sPrimaryCategoryValue] : (!empty($aProductTypeFirst[$sPrimaryCategoryValue]) ? $aProductTypeFirst[$sPrimaryCategoryValue] : null);
         if (!empty($sPrimaryCategory)) {
-            if ($sPrimaryCategoryValue === $sIdentifier && $sProductType == $sCustomIdentifier) {
+            if ($sPrimaryCategoryValue === $sIdentifier) {
                 $aShopVariation = $this->oPrepareList->get($sShopVariationField);
                 $aValue = isset($aShopVariation['[' . $sProductId . ']']) ? $aShopVariation['[' . $sProductId . ']'] : reset($aShopVariation);
                 // the ApplyData column is deprecated we do not use it anymore
@@ -561,7 +699,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
             $aValue = $this->variationCache[$hashParams];
         }
 
-        if ($aValue) {
+        if (!empty($aValue) && is_array($aValue)) {
             if ($sAttributeCode !== null) {
                 foreach ($aValue as $sKey => $aMatch) {
                     if ($sKey === $sAttributeCode) {
@@ -694,7 +832,7 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
                 }
             }
         } catch (MagnaException $e) {
-            echo print_m($e->getErrorArray(), 'Error: '.$e->getMessage(), true);
+            MLMessage::gi()->addDebug($e);
         }
 
         asort($aOut);
@@ -711,26 +849,156 @@ class ML_Amazon_Controller_Amazon_Prepare_Apply_Form extends ML_Form_Controller_
     }
     
     protected function shippingTemplateField(&$aField) {
-        $aDefaultTemplate = MLModule::gi()->getConfig('shipping.template');
-        $aTemplateName = MLModule::gi()->getConfig('shipping.template.name');
-        $aField['type']='select';
-        $aField['autooptional'] = false;
-        foreach ($aDefaultTemplate as $iKey => $sValue) {
-             $aField['values'][]= $aTemplateName[$iKey];
+        $aShippingGroups = MLModule::gi()->getMerchantShippingGroups();
+        $aField['type'] = 'select';
+        $aField['autooptional'] = true;
+        $aField['values'] = array('' => MLI18n::gi()->get('form_type_matching_select_optional'));
+
+        foreach ($aShippingGroups as $sKey => $sName) {
+            $aField['values'][$sKey] = $sName;
+        }
+
+        // Check if product has a prepared value directly from database (not from config fallback)
+        $aPreparedValues = $this->oPrepareList->get('shippingtemplate', true);
+        $sPreparedValue = null;
+        if (!empty($aPreparedValues)) {
+            $sPreparedValue = reset($aPreparedValues);
+        }
+
+        // Determine if this is a prepared product with a saved shipping template
+        $bHasPreparedValue = $sPreparedValue !== null && $sPreparedValue !== '';
+
+        if ($bHasPreparedValue) {
+            // Product has a prepared value - checkbox should NOT be active
+            // (optional['active'] = true means checkbox is NOT checked with negative logic)
+            $aField['optional']['active'] = true;
+
+            $sValue = (string)$sPreparedValue;
+            $sResolvedKey = MLModule::gi()->resolveShippingGroupKey($sValue, $aShippingGroups);
+
+            if (isset($aShippingGroups[$sResolvedKey])) {
+                $aField['value'] = $sResolvedKey;
+            } else {
+                // Resolved value is not a valid enum key - mark as invalid
+                $sInvalidLabel = MLI18n::gi()->get('amazon_prepare_apply_form__field__shippingtemplate__invalid');
+                $aField['values'][$sValue] = $sInvalidLabel . ': ' . $sResolvedKey;
+                $aField['value'] = $sValue;
+                if (!isset($aField['cssclasses'])) {
+                    $aField['cssclasses'] = array();
+                }
+                $aField['cssclasses'][] = 'ml-error';
+            }
+        } else {
+            // New product (no prepared value) - checkbox should be active (use config value)
+            // (optional['active'] = false means checkbox IS checked with negative logic)
+            $aField['optional']['active'] = false;
         }
     }
 
+
     /**
-     * "BopisStores" Field of Prepare Form
+     * In Amazon comes all errors from Amazon so don't need to show extra message
      *
-     * @param $aField
-     * @return void
+     * @param string $key The identifier for the missing free text attribute.
+     * @param array $aErrors The array of errors to be returned.
+     * @return array The array of errors including the added debug message.
      */
-    protected function bopisStoresField(&$aField) {
-        $shopData = MLShop::gi()->getShopInfo();
-        if ($shopData['DATA']['IsBopisPilot'] === 'yes') {
-            $aField['type'] = 'multipleselect';
-            $aField['values'] = MLModule::gi()->GetBopisStores();
+    protected function setMissingFreetextAttributesError($key, array $aErrors) {
+        MLMessage::gi()->addDebug($key . self::getMessage('_prepare_variations_error_free_text'));
+        return $aErrors;
+    }
+
+    /**
+     * In Amazon comes all errors from Amazon so don't need to show extra message
+     *
+     * @param $sAttributeName
+     * @param array $aErrors
+     * @return array
+     */
+    protected function setMissingRequiredAttrbiteError($sAttributeName, array $aErrors) {
+        MLMessage::gi()->addDebug(self::getMessage('_prepare_variations_error_text', array('attribute_name' => $sAttributeName)));
+        return $aErrors;
+    }
+
+    /**
+     * Get conditional rules from category details API response
+     *
+     * @param string $categoryId The category ID
+     * @return array Array of conditional rules
+     */
+    protected function getCategoryConditionalRules($categoryId) {
+        if (empty($categoryId) || $categoryId === 'none' || $categoryId === 'new') {
+            return array();
         }
+
+        try {
+            // Get category details from API
+            $categoryDetails = $this->callGetCategoryDetails($categoryId);
+
+            // Extract conditional rules from category details
+            if (isset($categoryDetails['DATA']['conditional_rules']) && is_array($categoryDetails['DATA']['conditional_rules'])) {
+                return $categoryDetails['DATA']['conditional_rules'];
+            }
+
+            // Check if it exists under a different key structure
+            if (isset($categoryDetails['DATA']['category_data']['conditional_rules'])) {
+                return $categoryDetails['DATA']['category_data']['conditional_rules'];
+            }
+
+        } catch (Exception $e) {
+            MLMessage::gi()->addDebug('Error fetching conditional rules for category ' . $categoryId . ': ' . $e->getMessage());
+        }
+
+        return array();
+    }
+
+    /**
+     * Get category attributes for conditional rules processing
+     *
+     * @param string $categoryId The category ID
+     * @return array Array of category attributes
+     */
+    protected function getCategoryAttributesForRules($categoryId) {
+        if (empty($categoryId) || $categoryId === 'none' || $categoryId === 'new') {
+            return array();
+        }
+
+        try {
+            // Get category details from API
+            $categoryDetails = $this->callGetCategoryDetails($categoryId);
+
+            // Extract attribute definitions (with values) from category details
+            $attributes = array();
+
+            // Get attributes from main category data with their values
+            if (isset($categoryDetails['DATA']['attributes']) && is_array($categoryDetails['DATA']['attributes'])) {
+                foreach ($categoryDetails['DATA']['attributes'] as $attrName => $attrData) {
+                    if (is_array($attrData) && isset($attrData['values'])) {
+                        $attributes[$attrName] = $attrData;
+                    }
+                }
+            }
+
+            // Get variation attributes if available
+            if (isset($categoryDetails['DATA']['variation_details']) && is_array($categoryDetails['DATA']['variation_details'])) {
+                foreach ($categoryDetails['DATA']['variation_details'] as $theme) {
+                    if (isset($theme['attributes']) && is_array($theme['attributes'])) {
+                        foreach ($theme['attributes'] as $attrName) {
+                            // Get the full attribute definition from the main attributes list
+                            if (isset($categoryDetails['DATA']['attributes'][$attrName])) {
+                                $attributes[$attrName] = $categoryDetails['DATA']['attributes'][$attrName];
+                            }
+                        }
+                    }
+                }
+            }
+
+            return $attributes;
+
+        } catch (Exception $e) {
+            MLMessage::gi()->addDebug('Error fetching category attributes for conditional rules for category ' . $categoryId . ': ' . $e->getMessage());
+        }
+
+        return array();
     }
 }

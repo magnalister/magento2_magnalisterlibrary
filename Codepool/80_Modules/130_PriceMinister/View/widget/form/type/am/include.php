@@ -28,7 +28,7 @@ if ($tabType !== 'variations') {
 
             $aSelectField = $this->getField($sId);
             $aSelectField['type'] = 'select';
-            $aSelectField['values'] = array('' => ML_AMAZON_LABEL_APPLY_PLEASE_SELECT) + $aAttribute['values'];
+            $aSelectField['values'] = array('' => MLI18n::gi()->ML_AMAZON_LABEL_APPLY_PLEASE_SELECT) + $aAttribute['values'];
             $aSelectField['value'] = $aMatchedAttributes;
             $aSelectField['name'] = $sName;
             $aSelectField['i18n'] = '';

@@ -61,7 +61,7 @@ try {
                 'success': function (data) {
                     jqml.unblockUI();
                     try {
-                        var data = $.parseJSON(data);
+                        var data = JSON.parse(data);
                     } catch (e) {
                     }
                     myConsole.log('ajax.success', data);

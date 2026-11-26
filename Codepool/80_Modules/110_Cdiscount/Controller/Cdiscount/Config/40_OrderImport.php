@@ -27,4 +27,15 @@ class ML_Cdiscount_Controller_Cdiscount_Config_OrderImport extends ML_Form_Contr
     public static function getTabActive() {
         return MLModule::gi()->isAuthed();
     }
+    
+    public function getI18nForm() {
+        $aForm = $this->getFormArray('aI18n');
+        $i18nForm = [];
+        
+        foreach ($aForm as $item) {
+            $i18nForm = array_merge($i18nForm, $item);
+        }
+
+        return $i18nForm;
+    }
 }

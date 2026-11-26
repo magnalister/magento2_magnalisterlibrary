@@ -15,11 +15,12 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
+MLFilesystem::gi()->loadClass('Productlist_Model_ProductListDependency_Abstract');
 abstract class ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract extends ML_Productlist_Model_ProductListDependency_Abstract {
     
     /**
      * render form-select for current filter
-     * @param \ML_Core_Controller_Abstract $oController
+     * @param ML_Core_Controller_Abstract $oController
      * @param string $sFilterName
      * @return string
      */
@@ -36,7 +37,7 @@ abstract class ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract 
     /**
      * validates filter-value
      * @param string $sValue
-     * @return \ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract
+     * @return ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract
      */
     public function setFilterValue($sValue) {
         if ($sValue !== null && in_array($sValue, array_keys($this->getFilterValues()))) {

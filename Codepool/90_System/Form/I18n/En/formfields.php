@@ -16,6 +16,8 @@
  * -----------------------------------------------------------------------------
  */
 
+MLI18n::gi()->{'formfields_orderimport.paymentmethod_label'} = 'Payment Methods of the Orders';
+MLI18n::gi()->{'formfields_orderimport.shippingmethod_label'} = 'Shipping Service of the Orders';
 MLI18n::gi()->add('formfields', array(
     'checkin.status' => array(
         'label' => 'Status Filter',
@@ -37,44 +39,33 @@ MLI18n::gi()->add('formfields', array(
     'stocksync.tomarketplace'                         => array(
         'label' => 'Stock Sync to Marketplace',
         'help' => '
-            Hint: idealo supports only "available" and "not available" for your offers.<br />
-            <br />
-            Stock shop > 0 = availible on {#i18n:sModuleName#}<br />
-            Stock shop < 1 = not avilible on {#i18n:sModuleName#}<br />
-            <br />
-            <br />
-            Function:<br />
-            Automatic synchronisation by CronJob (recommended)<br />
-            <br />
-            <br />
-            The function "Automatic Synchronisation by CronJob" checks the shop stock every 4 hours*<br />
-            <br />
-            <br />
-            By this procedure, the database values are checked for changes. The new data will be submitted, also when the changes had been set by an inventory management system.<br />
-            <br />
-            You can manually synchronize stock changes, by clicking the assigned button in the magnalister-header, next left to the ant-logo.<br />
-            <br />
-            Additionally, you can synchronize stock changes, by setting a own cronjob to your following shop-link:<br />
-            <i>{#setting:sSyncInventoryUrl#}</i><br />
-            <br />
-            Own cronjob-calls, exceeding a quarter of an hour will be blocked.<br />
-            <br />
-            <br />
-            Hint: The config value "Configuration" → "Presets" ...<br />
-            <br />
-            → "Orderlimit for one day" and<br />
-            → "shop stock"<br />
-            will be consided.
+            <strong>Automatic Synchronization via CronJob (recommended)</strong>
+
+            <p>Current {#setting:currentMarketplaceName#} stock will be synchronized with shop stock 4 hours after the last completed synchronization (depending on configuration). Values will be transferred from the database, including the changes that occur through an ERP or similar.</p>
+
+            <p>Manual comparison can be activated by clicking the corresponding button "Price and Stock Synchronization" in the upper right corner of the magnalister plugin.</p>
+
+            <p>Additionally, you can activate the stock comparison through CronJob (Enterprise tariff - maximum every quarter hour) with the link:<br>
+            <i>{#setting:sSyncInventoryUrl#}</i><br>
+            CronJob requests from customers not on the Enterprise tariff or more frequent than every quarter hour will be blocked.</p>
+
+            <p style="margin-top: 2em;"><strong>Note:</strong></p>
+            <ul class="ml-hint-list">
+                {#i18n:stocksync_tomarketplace_marketplace_additional_li#}
+                <li>The settings in "Configuration" &rarr; "Article Preparation" &rarr; "Stock Quantity" will be taken into account.</li>
+                {#i18n:stocksync_tomarketplace_shopsystem_additional_li#}
+            </ul>
+            {#i18n:stocksync_tomarketplace_additional_context#}
         ',
     ),
     'stocksync.frommarketplace' => array(
         'label' => 'Orderimport from {#setting:currentMarketplaceName#}',
-        'help' => 'For example: If 3 items are sold on idealo.de, the shop-stock will be reduced by 3 items, too.',
+        'help' => 'For example: If 3 items are sold on {#setting:currentMarketplaceName#}, the shop-stock will be reduced by 3 items, too.',
     ),
     'inventorysync.price' => array(
         'label' => 'Price Options',
         'help' => '
-            This function allows you to define other prices for idealo. These prices will be used in item upload as well as in the price synchronization.<br />
+            This function allows you to define other prices for {#setting:currentMarketplaceName#}. These prices will be used in item upload as well as in the price synchronization.<br />
             <br />
             <ul>
                 <li>Use a customer group, or define an own customer group where you place the prices for the marketplace.</li>
@@ -177,9 +168,6 @@ MLI18n::gi()->add('formfields', array(
         'help' => '
             Please enter how much of the inventory should be available on the marketplace.<br/>
             <br/>
-            You can change the individual item count directly under \'Upload\'. In this case it is recommended that you turn off automatic<br/>
-            synchronization under \'Synchronization of Inventory\' > \'Stock Sync to Marketplace\'.<br/>
-            <br/>
             To avoid overselling, you can activate \'Transfer shop inventory minus value from the right field\'.
             <br/>
             <strong>Example:</strong> Setting the value at 2 gives &#8594; Shop inventory: 10 &#8594; {#setting:currentMarketplaceName#} inventory: 8<br/>
@@ -199,7 +187,7 @@ MLI18n::gi()->add('formfields', array(
             For “Inventory Item Stock” you select “Transfer shop inventory” and enter “20” in this field. While upload the quantity will be taken from available inventory but not more then 20. The inventory synchronisation (if activated) will adapt the {#setting:currentMarketplaceName#} quantity to the shop-inventory as long as the shop-inventory is less then 20. If there are more then 20 in the inventory, the {#setting:currentMarketplaceName#} quantity is set to 20.<br /><br />
             Please insert “0” or let this field blank if you do not want a limitation.<br /><br />
             <strong>Hint:</strong>
-            If the “Inventory Item Stock” option “Flat amount (from the right field)” is selected, limitation has no effect.
+            If the “Inventory Item Stock” option “Enterprise amount (from the right field)” is selected, limitation has no effect.
         ',
     ),
     'priceoptions' => array(
@@ -224,8 +212,6 @@ MLI18n::gi()->add('formfields', array(
             <br />
             You can adjust the import-time individually, by configuring<br />
             "magnalister admin" → "Global Configuration" → "Orders Import".<br />
-            <br />
-            You can manually import orders, by clicking the assigned button in the magnalister-header, next left to the ant-logo.<br />
             <br />
             Additionally, you can call order imports by setting a own cronjob to your following shop-link:<br />
             <i>{#setting:sImportOrdersUrl#}</i><br />
@@ -270,7 +256,7 @@ MLI18n::gi()->add('formfields', array(
         ',
     ),
     'mwst.fallback' => array(
-        'label' => 'VAT on Non-Shop*** Items',
+        'label' => 'VAT on Non-Shop Items',
         'hint' => 'The tax rate to apply to non-Shop items on order imports, in %.',
         'help' => '
             If an item is not entered in the web-shop, magnalister uses the VAT from here since marketplaces give no details to VAT within the order import.<br />
@@ -291,9 +277,9 @@ MLI18n::gi()->add('formfields', array(
                     The status values from the database will be checked and transferred, including when the changes are only made to the database, for example, with an ERP. <br/><br/>
                     To do a manual comparison, which allows you to edit the order directly in the web shop, set the desired status there and then click \'refresh\'.<br/>
                     Click the button in the magnalister header (left of the shopping cart) to transfer the status immediately.<br/><br/>
-                    Additionally you can activate the Order Status Comparison through CronJob (flat tariff*** - maximum every 4 hours) with the link: <br/><br/>
+                    Additionally you can activate the Order Status Comparison through CronJob (Enterprise tariff - maximum every 15 minutes) with the link: <br/><br/>
                     <i>{#setting:sSyncOrderStatusUrl#}</i><br/><br/>
-                    Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours. 
+                    Some CronJob requests from customers who are not on the Enterprise plan or who run more frequently than every 15 minutes will be blocked. 
                 </dd>
             </dl>
         ',
@@ -531,6 +517,17 @@ If you use free text field matching, magnalister is not responsible for the corr
         'buttontext' => '{#i18n:form_text_choose#}',
 
     ),
+    'orderimport.blacklisting' => array(
+        'label'     => 'Suppress E-Mails to {#setting:currentMarketplaceName#} Customers',
+        'valuehint' => 'Blacklist {#setting:currentMarketplaceName#} customer e-mail address',
+        'help'      => 'The option "Blacklist {#setting:currentMarketplaceName#} customer e-mail address" is used to suppress e-mails that are sent from the shopping system (for orders imported via magnalister). This means that they will not reach the {#setting:currentMarketplaceName#} buyer.<br />
+<br />
+Important notes:
+<ul>
+    <li>Blacklisting is deactivated by default. If activated, you will receive a mailer daemon (information from the mail server that the email could not be delivered) the moment the shopping system sends an email to the {#setting:currentMarketplaceName#} buyer.<br /><br /></li>
+    <li>magnalister only puts the prefix "blacklisted-" in front of the {#setting:currentMarketplaceName#} e-mail address (e.g. blacklisted-customer@marketplace.de). If you still want to contact the {#setting:currentMarketplaceName#} buyer, simply remove the prefix "blacklisted-".</li>
+</ul>',
+    ),
 ));
 
 
@@ -555,3 +552,18 @@ MLI18n::gi()->{'formfields_config_uploadInvoiceOption_help_webshop'} = '<li><p>I
 
         <p>If your shop system has the ability to create invoices, they will be automatically uploaded to {#setting:currentMarketplaceName#} every 60
             minutes.</p></li>';
+
+MLI18n::gi()->{'formfields__price.signal__label'} = 'Decimal Amount';
+MLI18n::gi()->{'formfields__price.signal__hint'} = 'Decimal Amount';
+MLI18n::gi()->{'formfields__price.signal__help'} = 'This textfield shows the decimal value that will appear in the item price on Kaufland.<br/><br/>
+                <strong>Example:</strong> <br />
+Value in textfeld: 99 <br />
+                Original price: 5.58 <br />
+                Final amount: 5.99 <br /><br />
+This function is useful when marking the price up or down***. <br/>
+Leave this field empty if you do not wish to set any decimal amount. <br/>
+The format requires a maximum of 2 numbers.';
+
+MLI18n::gi()->stocksync_tomarketplace_additional_context = '';
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '';
+MLI18n::gi()->stocksync_tomarketplace_shopsystem_additional_li = '';

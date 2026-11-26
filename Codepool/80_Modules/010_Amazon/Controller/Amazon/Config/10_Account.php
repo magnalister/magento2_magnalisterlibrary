@@ -45,18 +45,34 @@ class ML_Amazon_Controller_Amazon_Config_Account extends ML_Form_Controller_Widg
     }
 
     /**
-     * @return string
+     * Currency of the Amazon site the merchant sells on, null when that site is unknown.
+     *
+     * Runs inside saveAction(), so it must not throw for a site it cannot resolve - see
+     * the docpool project "amazon - fba-vidr-vat-opt-in".
+     *
+     * @return string|null
      * @throws Exception
      */
     protected function getCurrencyOfAmazonSite() {
         $merchantDetails = MLModule::gi()->getMerchantDetails();
+        $sSite = null;
         if (isset($merchantDetails['MWSSite'])) {
+            $sSite = $merchantDetails['MWSSite'];
+        } else if (isset($this->aRequestFields['site']) && is_string($this->aRequestFields['site'])) {
+            // a posted site[] is an array and fatal as an array key on PHP 8
+            $sSite = $this->aRequestFields['site'];
+        }
+
+        if ($sSite !== null) {
             $aCurrencies = MLModule::gi()->getCurrencies();
-            if (isset($merchantDetails['MWSSite'])) {
-                return $aCurrencies[$merchantDetails['MWSSite']];
-            } else if (isset($this->aRequestFields['site'])) {
-                return $aCurrencies[$this->aRequestFields['site']];
-            }
+            // GetMarketplaces does not carry every site a merchant can sell on, so an
+            // unknown site leaves the currency unset instead of aborting the save.
+            return isset($aCurrencies[$sSite]) ? $aCurrencies[$sSite] : null;
+        }
+
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            // dev shops have no Amazon account to derive a currency from
+            return '';
         }
         throw new Exception('There is a problem to get the currency of Amazon');
     }

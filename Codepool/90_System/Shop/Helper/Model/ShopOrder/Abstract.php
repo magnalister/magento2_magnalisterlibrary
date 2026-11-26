@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -90,15 +90,24 @@ abstract class ML_Shop_Helper_Model_ShopOrder_Abstract {
             return false;
         }
 
+        $sNewOrderMarketplaceID = isset($this->aNewData['MPSpecific']['MOrderID'])
+            ? $this->aNewData['MPSpecific']['MOrderID']
+            : '';
         foreach ($this->aNewData['Totals'] as $aNewTotal) {
             $blFound = false;
             foreach ($this->aExistingOrderData['Totals'] as $aCurrentTotal) {
                 if ($aNewTotal['Type'] == $aCurrentTotal['Type']) {
                     $blFound = true;
-                    if ((float)$aCurrentTotal['Value'] != (float)$aNewTotal['Value']
-                        //|| // we don't need to compare the Tax , because it is false in ebay and most of the marketplaces
-                        //(float) $aCurrentTotal['Tax'] != (float) $aNewTotal['Tax']
-                    ) {
+                    // For Shipping totals on multi-item orders, the API sends per-item cost
+                    // while the existing order stores the combined total. Use orgValue (per-item
+                    // original value stored during merge) for correct comparison.
+                    // See: OTRS #2026032710000323, same approach as Shopify ShopOrder.
+                    if ($aNewTotal['Type'] == 'Shipping' && isset($aCurrentTotal['orgValue'][$sNewOrderMarketplaceID])) {
+                        $fExistingValue = (float)$aCurrentTotal['orgValue'][$sNewOrderMarketplaceID];
+                    } else {
+                        $fExistingValue = (float)$aCurrentTotal['Value'];
+                    }
+                    if ($fExistingValue != (float)$aNewTotal['Value']) {
                         return false;
                     }
                 }
@@ -149,4 +158,16 @@ abstract class ML_Shop_Helper_Model_ShopOrder_Abstract {
         }
         return $fDefaultProductTax;
     }
+
+    protected function getMarketplaceOrderId() {
+        if (!empty($this->aNewData['MPSpecific']['MetroOrderNumber'])) {
+            return $this->aNewData['MPSpecific']['MetroOrderNumber'];
+        } else if (!empty($this->aNewData['MPSpecific']['ExtendedOrderID'])) {
+            return $this->aNewData['MPSpecific']['ExtendedOrderID'];
+        } else if (!empty($this->aNewData['MPSpecific']['OttoOrderNumber'])) {
+            return $this->aNewData['MPSpecific']['OttoOrderNumber'];
+        }
+        return MLSetting::gi()->get('sCurrentOrderImportMarketplaceOrderId');
+    }
+
 }

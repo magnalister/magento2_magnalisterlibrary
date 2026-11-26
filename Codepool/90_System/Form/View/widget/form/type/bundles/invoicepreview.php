@@ -36,7 +36,7 @@ echo $aField['i18n']['buttontext'] ?>" id="invoice_preview"
                     let error = false;
                     jqml.unblockUI();
                     try {
-                        data = jqml.parseJSON(data);
+                        data = JSON.parse(data);
                         console.log(data)
                     } catch (e) {
                         console.log(e);

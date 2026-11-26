@@ -24,6 +24,12 @@ MLFilesystem::gi()->loadClass('Core_Controller_Abstract');
  */
 abstract class ML_Listings_Controller_Widget_Listings_ListingAbstract extends ML_Core_Controller_Abstract {
 
+    /**
+     * selectable items per page in the filter (widget_listings_misc_filter, like widget_productlist_filter)
+     */
+    protected $aItemLimitValues = array(50, 100, 200, 500);
+    protected $iDefaultItemLimit = null;
+    protected $iItemLimit = null;
 
     protected function setCurrentState(){
         foreach (array('sorting', 'page') as $sInput) {
@@ -32,5 +38,46 @@ abstract class ML_Listings_Controller_Widget_Listings_ListingAbstract extends ML
             }
         }
     }
-   
+
+    /**
+     * Returns the items per page selected in the filter and keeps it in the session (per marketplace and listing),
+     * so it stays when switching tabs.
+     * If the selection changes, the list starts again at page 1, because the current page may not exist anymore.
+     * So call it before the page is read from the request.
+     * @param int $iDefault
+     * @return int
+     */
+    protected function initItemLimit($iDefault) {
+        $this->iDefaultItemLimit = $this->iItemLimit = (int)$iDefault;
+        $aValues = $this->getItemLimitValues();
+        $sSessionKey = 'LISTINGS__itemLimit_'.MLModule::gi()->getMarketPlaceId().'_'.$this->getIdent();
+        $iSessionLimit = (int)MLSession::gi()->get($sSessionKey);
+        if (in_array($iSessionLimit, $aValues)) {
+            $this->iItemLimit = $iSessionLimit;
+        }
+        $iRequestLimit = (int)$this->getRequest('itemLimit');
+        if (in_array($iRequestLimit, $aValues) && $iRequestLimit != $this->iItemLimit) {
+            $this->iItemLimit = $iRequestLimit;
+            MLSession::gi()->set($sSessionKey, $iRequestLimit);
+            MLRequest::gi()->set('page', '1', true);
+        }
+        return $this->iItemLimit;
+    }
+
+    /**
+     * @return int[] selectable items per page, contains also the default of the listing
+     */
+    public function getItemLimitValues() {
+        $aValues = $this->aItemLimitValues;
+        if ($this->iDefaultItemLimit !== null && !in_array($this->iDefaultItemLimit, $aValues)) {
+            $aValues[] = $this->iDefaultItemLimit;
+            sort($aValues);
+        }
+        return $aValues;
+    }
+
+    public function getItemLimit() {
+        return $this->iItemLimit;
+    }
+
 }

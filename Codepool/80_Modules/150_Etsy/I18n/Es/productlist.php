@@ -11,23 +11,16 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-MLI18n::gi()->{'Etsy_Productlist_Header_sPreparedType'} = 'Tipo de subasta';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__OPEN__title'} = 'Estado preparado: abierto';
-MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__OPEN'} = 'Estado preparado: abierto';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__ERROR__title'} = 'Estado preparado: error';
-MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__ERROR'} = 'Estado preparado: error';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__OK__title'} = 'Estado preparado: completo';
-MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__OK'} = 'Estado preparado: completo';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedType__StoresFixedPrice'} = 'Precio fijo (tienda de Etsy)';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedType__FixedPriceItem'} = 'Precio fijo';
-MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedType__Chinese'} = 'Subasta china';
 
-MLI18n::gi()->{'Etsy_Productlist_Prepare_aResetValues__buttons__abort'} = 'cancelar';
+MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__OK__title'} = 'Estado preparado: completo';
+MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__ERROR__title'} = 'Estado preparado: error';
+MLI18n::gi()->{'Etsy_Productlist_Cell_aPreparedStatus__OPEN__title'} = 'Estado preparado: abierto';
+MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__OK'} = 'Estado preparado: completo';
+MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__ERROR'} = 'Estado preparado: error';
+MLI18n::gi()->{'Etsy_Productlist_Filter_aPreparedStatus__OPEN'} = 'Estado preparado: abierto';
 MLI18n::gi()->{'Etsy_Productlist_Prepare_sResetValuesButton'} = 'Anular (parcialmente) la preparación';
-MLI18n::gi()->{'Etsy_Productlist_Prepare_aResetValues__buttons__ok'} = 'ok';
-MLI18n::gi()->{'Etsy_Productlist_Prepare_aResetValues__checkboxes__unprepare'} = 'Cancelar completamente la preparación';
-MLI18n::gi()->{'Etsy_Productlist_Prepare_aResetValues__checkboxes__whenmade'} = 'Restablecer "Cuándo se hizo" al valor de configuración';
+MLI18n::gi()->{'Productlist_Prepare_aResetValues__checkboxes__reset_whenmade__label'} = 'Restablecer "Cuándo se hizo"';

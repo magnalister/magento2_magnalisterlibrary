@@ -65,4 +65,16 @@ class ML_Hitmeister_Helper_Model_Service_OrderData_Normalize extends ML_Modul_He
         return $this;
     }
 
+    protected function getShippingCode($aTotal) {
+        $shippingMethodValue = MLModule::gi()->getConfig('orderimport.shippingmethod');
+        if ('textfield' === $shippingMethodValue) {
+            $sShipping = MLModule::gi()->getConfig('orderimport.shippingmethod.name');
+            return $sShipping == '' ? MLModule::gi()->getMarketPlaceName() : $sShipping;
+        } elseif($shippingMethodValue === null){
+            return MLModule::gi()->getMarketPlaceName();
+        }else{
+            return $shippingMethodValue;
+        }
+    }
+
 }

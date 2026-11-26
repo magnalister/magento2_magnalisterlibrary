@@ -22,13 +22,16 @@ MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_InventoryAbst
 
 class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Controller_Widget_Listings_InventoryAbstract {
     protected $aParameters = array('controller');
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
 
     public static function getTabTitle() {
         return MLI18n::gi()->get('ML_GENERIC_INVENTORY');
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     /*
@@ -120,6 +123,7 @@ class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Contr
                 'Sorter' => 'quantity',
                 'Getter' => 'getQuantities',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'BidCount' => array(
                 'Label' => $oI18n->ricardo_inventory_listing_bid_count,
@@ -129,7 +133,7 @@ class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Contr
             ),
             'LastSync' => array(
                 'Label' => $oI18n->ML_LAST_SYNC,
-                'Sorter' => null,
+                'Sorter' => 'lastsync',
                 'Getter' => 'getItemLastSyncTime',
                 'Field' => null
             ),
@@ -160,7 +164,8 @@ class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Contr
             'price' => 'Price',
             'quantity' => 'Quantity',
             'dateadded' => 'DateAdded',
-            'startenddate' => 'StartEndDate'
+            'startenddate' => 'StartEndDate',
+            'lastsync' => 'LastSync'
         );
         $order = 'ASC';
         if (strpos($sorting, '-asc') !== false) {
@@ -252,14 +257,7 @@ class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Contr
     }
 
     protected function getQuantities($item) {
-        $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
-        if ($oProduct->exists()) {
-            $shopQuantity = $oProduct->getStock();
-        } else {
-            $shopQuantity = '&mdash;';
-        }
-
-        return '<td>'.$shopQuantity.' / '.$item['Quantity'].'</td>';
+        return '<td>'.$item['ShopQuantity'].' / '.$item['Quantity'].'</td>';
     }
 
     protected function getBidCount($item) {
@@ -342,7 +340,7 @@ class ML_Ricardo_Controller_Ricardo_Listings_Inventory extends ML_Listings_Contr
                     'ACTION' => 'ImportInventory'
                 ));
 
-                MLModul::gi()->setConfig('inventory.import', time());
+                MLModule::gi()->setConfig('inventory.import', time());
             } catch (MagnaException $e) {
                 $result = array(
                     'STATUS' => 'ERROR'

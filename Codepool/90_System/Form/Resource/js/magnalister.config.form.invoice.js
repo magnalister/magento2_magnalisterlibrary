@@ -19,16 +19,23 @@
     jqml(document).ready(function () {
         var invoiceMagnalisterGenerator = jqml(".ml-magnalisterInvoiceGenerator");
         var invoiceERPGenerator = jqml(".ml-erpInvoice");
+        // Shopify-specific configurable invoice metafield dropdowns; only shown
+        // when the upload option is set to "webshop". On other shop systems no
+        // element carries this class, so the toggle is a harmless no-op.
+        var invoiceWebshopMetafields = jqml('.ml-uploadInvoiceOption-webshop').closest('tr');
         var invoiceOption = jqml('.magnalisterForm .ml-uploadInvoiceOption');
 
         invoiceOption.on('change', function () {
             console.log(this.value);
             invoiceERPGenerator.hide();
             invoiceMagnalisterGenerator.hide();
+            invoiceWebshopMetafields.hide();
             if (this.value === 'magna') {
                 invoiceMagnalisterGenerator.show();
             } else if (this.value === 'erp') {
                 invoiceERPGenerator.show();
+            } else if (this.value === 'webshop') {
+                invoiceWebshopMetafields.show();
             }
         });
         invoiceOption.change();

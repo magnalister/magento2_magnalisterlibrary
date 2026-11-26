@@ -15,6 +15,6 @@
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
-MLI18n::gi()->{'sGuideContentsLink'} = 'http://wiki.magnalister.com/wiki/página_de_inicio';
-MLI18n::gi()->{'sGuideContentsRootLink'} = 'http://wiki.magnalister.com/';
+MLI18n::gi()->{'sGuideContentsLink'} = 'https://wiki.magnalister.com/wiki/página_de_inicio';
+MLI18n::gi()->{'sGuideContentsRootLink'} = 'https://wiki.magnalister.com/';
 MLI18n::gi()->{'sModuleNameGuide'} = 'Ayuda';

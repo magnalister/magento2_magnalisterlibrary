@@ -64,11 +64,9 @@ function amazonGetMarketplaces() {
 	) {
 		try {
 			$_MagnaSession[$_MagnaSession['mpID']]['Marketplaces'] = array();
-			
-			$result = MagnaConnector::gi()->submitRequest(array(
+			$result = MagnaConnector::gi()->submitRequestCached(array(
 				'ACTION' => 'GetMarketplaces',
-				'SUBSYSTEM' => 'Amazon',
-			));
+			), 24 * 60 * 60);
 			foreach ($result['DATA'] as $item) {
 				$_MagnaSession[$_MagnaSession['mpID']]['Marketplaces']['Sites'][$item['Key']] = fixHTMLUTF8Entities($item['Label']);
 				$_MagnaSession[$_MagnaSession['mpID']]['Marketplaces']['Currencies'][$item['Key']] = $item['Currency'];
@@ -79,45 +77,45 @@ function amazonGetMarketplaces() {
 	return $_MagnaSession[$_MagnaSession['mpID']]['Marketplaces'];
 }
 
-function amazonGetLeadtimeToShip($mpID, $pID) {
-    $iTime = MLDatabase::factory('amazon_prepare')->set('mpid', $mpID)->set('productsid', $pID)->get('shippingtime');
-    if ($iTime == '-') {
-        $iTime = ''; // empty string means use default setting of in amazon seller central of client
+/**
+ * Resolves the handling time (lead time to ship) of a product for Amazon.
+ *
+ * Order of precedence:
+ *  1. value stored in the product preparation
+ *  2. marketplace configuration 'leadtimetoship'
+ *
+ * Both hold the same kinds of value - a fixed number of days or the shop product field the value
+ * is read from per item - so both are resolved the same way, see
+ * ML_Amazon_Model_Modul::resolveLeadtimeToShip().
+ *
+ * An empty return value means: magnalister does not know a handling time for this
+ * product and the caller must not submit the field at all. Submitting an empty or
+ * non-numeric value makes Amazon fall back to the account default handling time and
+ * thereby overwrites the value the merchant maintains in Seller Central.
+ *
+ * @param int                                 $mpID
+ * @param int                                 $pID
+ * @param ML_Shop_Model_Product_Abstract|null $oProduct optional, saves reloading the product
+ * @return string numeric string, or '' when no value is known
+ */
+function amazonGetLeadtimeToShip($mpID, $pID, $oProduct = null) {
+    $mTime = MLDatabase::factory('amazon_prepare')->set('mpid', $mpID)->set('productsid', $pID)->get('shippingtime');
+
+    $mResolved = MLModule::gi()->resolveLeadtimeToShip($mTime, $pID, $oProduct);
+    if ($mResolved !== null) {
+        return $mResolved;
     }
-    if ($iTime == 'config' || $iTime == null) {
-        $iTime = MLModule::gi()->getConfig('leadtimetoship');
-    }
 
-    return $iTime;
+    return MLModule::gi()->getLeadtimeToShipFromConfig($pID, $oProduct);
 }
 
-function updateAmazonInventoryByEdit($mpID, $updateData) {
-	$updateItem = genericInventoryUpdateByEdit($mpID, $updateData);
-	if (!is_array($updateItem)) {
-		return;
-	}
-	$timeToShip = getDBConfigValue('amazon.leadtimetoship', $mpID, '');
-	if (!empty($timeToShip)) {
-		$updateItem['LeadtimeToShip'] = (int)$timeToShip;
-	}
-	#echo print_m($updateItem, '$updateItem');
-	magnaUpdateItems($mpID, array($updateItem), true);
-}
-
-function updateAmazonInventoryByOrder($mpID, $boughtItems, $subRelQuant = true) {
-	if (getDBConfigValue('amazon.stocksync.tomarketplace', $mpID, 'no') == 'no') {
-		return;
-	}
-	$data = genericInventoryUpdateByOrder($mpID, $boughtItems, $subRelQuant);
-	$timeToShip = getDBConfigValue('amazon.leadtimetoship', $mpID, '');
-	if (!empty($timeToShip)) {
-		foreach ($data as &$item) {
-			$item['LeadtimeToShip'] = (int)$timeToShip;
-		}
-	}
-	#echo print_m($data, '$data');
-	magnaUpdateItems($mpID, $data, true);
-}
+/*
+ * updateAmazonInventoryByEdit() and updateAmazonInventoryByOrder() used to live here. They had no
+ * caller left anywhere and called genericInventoryUpdateByEdit()/genericInventoryUpdateByOrder(),
+ * which were removed in d8c884a38 (2014) together with callback/inventoryUpdate.php, so any call
+ * ended in 'Call to undefined function'. The inventory now goes out through
+ * ML_Amazon_Model_Service_SyncInventory / AmazonSyncInventory.
+ */
 
 function loadCarrierCodes($mpID = false) {
     $aPost= MLRequest::gi()->data();

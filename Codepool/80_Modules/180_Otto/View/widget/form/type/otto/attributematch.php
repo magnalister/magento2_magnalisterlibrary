@@ -19,12 +19,12 @@
  * -----------------------------------------------------------------------------
  */
 
-/** @var ML_Form_Controller_Widget_Form_VariationsAbstract $this */
+/** @var ML_Form_Controller_Widget_Form_VariationsAbstract|ML_Otto_Controller_Otto_Prepare_Apply_Form $this */
 /** @var array $aField */
 
  if (!class_exists('ML', false))
      throw new Exception();
-$marketplaceName = MLModul::gi()->getMarketPlaceName();
+$marketplaceName = MLModule::gi()->getMarketPlaceName();
 
 $aParent = $this->getField(substr($aField['realname'], 0, -5));
 $aParentValue = isset($aParent['valuearr']) ? $aParent['valuearr'] : null;
@@ -164,9 +164,15 @@ if (is_array($aParentValue) && count($aParentValue) === 2 && reset($aParentValue
         $useShopValues = $this->getUseShopValues($sVariationValue, $sCustomIdentifier, $sMPAttributeCode);
         if (isset($useShopValues)) {
             $aNewField['useShopValues'] = $useShopValues;
+        } else if (isset($aNewField['values']) && !empty($aNewField['values'])) {
+            //we set to false in case there are all-ready matched values,
+            //and we have no useShopValues in database stored
+            $aNewField['useShopValues'] = false;
+        } else {
+            $aNewField['useShopValues'] = true;
         }
     }
-    $aNewField['notMatchIsSupported'] = MLFormHelper::getShopInstance()->shouldBeDisplayedAsVariationAttribute($sAttributeCode) && MLModul::gi()->isAttributeMatchingNotMatchOptionImplemented();
+    $aNewField['notMatchIsSupported'] = MLFormHelper::getShopInstance()->shouldBeDisplayedAsVariationAttribute($sAttributeCode) && MLModule::gi()->isAttributeMatchingNotMatchOptionImplemented();
     $this->includeType($aNewField);
 } else {
     // without this line the whole row is removed which removes needed controls

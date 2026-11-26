@@ -30,6 +30,7 @@ class ML_Magento2Etsy_Model_ProductList_Etsy_Prepare_Match extends ML_Magento2_M
             ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

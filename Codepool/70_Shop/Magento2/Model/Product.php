@@ -34,6 +34,12 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
      * @var Magento\Catalog\Model\Product
      */
     protected $oRealProduct = null;
+    /** @var array declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $aMessages = array();
+    /** @var array */
+    protected $aProductsConfig = array();
+    /** @var array|null null until getImages() fills it */
+    protected $aImages = null;
 
     /**
      * array of Mage_Catalog_Model_Product
@@ -79,8 +85,10 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
 
             if (!($oShopProduct instanceof \Magento\Catalog\Model\Product) && $this->get('id') !== 0) { // $this->get('id')!== 0 because of OldLib/php/modules/amazon/application/applicationviews.php line 556
                 $iId = $this->get('id').' + '.$oProduct->get('productsid');
-                $this->delete();
-                MLMessage::gi()->addDebug('One of selected product was deleted from shop now it is deleted from magnalister list too, please refresh the page : '.$iId);
+                if (!$this->blSuppressOrphanDelete) {
+                    $this->delete();
+                    MLMessage::gi()->addDebug('One of selected product was deleted from shop now it is deleted from magnalister list too, please refresh the page : '.$iId);
+                }
                 throw new Exception;
             }
 
@@ -410,12 +418,20 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
             if ($this->get('parentid') == 0) {
                 //Parent Product
                 $CoverImage = array();
-                $CoverImage[] = $storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA). 'catalog/product' . $product->getData('image');
+                $baseUrl = $product->getMediaConfig()->getBaseMediaUrl();
+                $CoverImage[] = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $product->getData('image');
+                if (!file_exists(current($CoverImage))) { // case: Image is on the URL, but not on the server (externally, redirected via web server config)
+                    $CoverImage = array ($baseUrl.$product->getData('image'));
+                }
                 foreach ($images as $image) {
-                    $baseUrl = $product->getMediaConfig()->getBaseMediaUrl();
-                    $imageUrl = $baseUrl . $image->getFile();
-                    //Note: Images has been sorted by position
-                    $aImgs[] = $imageUrl;
+                    if ($product->getData('image') != $image->getFile()) {
+                        $sImg = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $image->getFile();
+                        if (!file_exists($sImg)) {
+                            $sImg = $baseUrl . $image->getFile();
+                        }
+                        //Note: Images has been sorted by position
+                        $aImgs[] = $sImg;
+                    }
                 }
                 if ($this->getCorrespondingProductEntity()->getTypeId() == 'configurable') {
                     $variantsUsed = $this->getCorrespondingProductEntity()->getTypeInstance()->getUsedProducts($this->getCorrespondingProductEntity());
@@ -423,12 +439,19 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
                         $variationImages = $aRow->getMediaGalleryImages();
                         $variationProduct = $helperImport->getById($aRow->getId());
 
-                        $variationaImgs[] = $storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA). 'catalog/product' . $variationProduct->getData('image');
+                        $baseUrl = $variationProduct->getMediaConfig()->getBaseMediaUrl();
+                        $sVariationCover = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $variationProduct->getData('image');
+                        if (!file_exists($sVariationCover)) {
+                            $sVariationCover = $baseUrl . $variationProduct->getData('image');
+                        }
+                        $variationaImgs[] = $sVariationCover;
                         foreach ($variationImages as $value) {
                             if ($variationProduct->getData('image') != $value->getFile()) {
-                                $baseUrl = $variationProduct->getMediaConfig()->getBaseMediaUrl();
-                                $variationImageUrl = $baseUrl . $value->getFile();
-                                $variationaImgs[] = $variationImageUrl;
+                                $sVarImg = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $value->getFile();
+                                if (!file_exists($sVarImg)) {
+                                    $sVarImg = $baseUrl . $value->getFile();
+                                }
+                                $variationaImgs[] = $sVarImg;
                             }
                         }
                     }
@@ -436,12 +459,20 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
                 $aImgs = array_merge($CoverImage, $aImgs, $variationaImgs);
             } else {
                 $CoverImage = array();
-                $CoverImage[] = $storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA). 'catalog/product' . $product->getData('image');
+                $baseUrl = $product->getMediaConfig()->getBaseMediaUrl();
+                $CoverImage[] = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $product->getData('image');
+                if (!file_exists(current($CoverImage))) { // case: Image is on the URL, but not on the server (externally, redirected via web server config)
+                    $CoverImage = array ($baseUrl.$product->getData('image'));
+                }
                 foreach ($images as $image) {
-                    $baseUrl = $product->getMediaConfig()->getBaseMediaUrl();
-                    $imageUrl = $baseUrl . $image->getFile();
-                    //Note: Images has been sorted by position
-                    $aImgs[] = $imageUrl;
+                    if ($product->getData('image') != $image->getFile()) {
+                        $sImg = MLHttp::gi()->getShopImagePath() . 'catalog/product' . $image->getFile();
+                        if (!file_exists($sImg)) {
+                            $sImg = $baseUrl . $image->getFile();
+                        }
+                        //Note: Images has been sorted by position
+                        $aImgs[] = $sImg;
+                    }
                 }
                 $aImgs = array_merge($CoverImage, $aImgs);
             }
@@ -547,6 +578,10 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
      * @todo check price groups for special price
      */
     public function getSuggestedMarketplacePrice(\ML_Shop_Model_Price_Interface $oPrice, $blGros = true, $blFormated = false) {
+        $mLumpPrice = $this->getLumpMarketplacePrice($oPrice, $blFormated);
+        if ($mLumpPrice !== null) {
+            return $mLumpPrice;
+        }
         $this->load();
         $aConf = $oPrice->getPriceConfig();
 
@@ -757,13 +792,20 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
             return $iStock;
         } else { // variant
             if (!$oProductStockItem->getManageStock()) {
-                return 999;
+                return $this->getDefaultStockForUnmanagedItems();
             } elseif (!$oProductStockItem->getIsInStock()) {
                 return 0;
             } else {
                 return (int) $oProductStockItem->getQty();
             }
         }
+    }
+
+    /**
+     * @return int
+     */
+    public function getDefaultStockForUnmanagedItems(): int {
+        return 999;
     }
 
     /**
@@ -870,20 +912,33 @@ class ML_Magento2_Model_Product extends ML_Shop_Model_Product_Abstract {
     }
 
     /**
+     * Update stock via StockRegistryInterface — never via Product::save().
      *
+     * The product object returned by getCorrespondingProductEntity() is loaded
+     * under a non-admin store scope (setProductObjectConfiguration calls
+     * setStoreId($aConf['lang'])). Calling ->save() on it triggers
+     * Product::afterSave(), which unconditionally rewrites catalog_product_link
+     * via saveProductRelations() and can persist store-scoped attribute values
+     * back to the admin scope — both observable on shops with third-party
+     * extensions registered on catalog_product_save_after.
+     *
+     * StockRegistryInterface writes directly to cataloginventory_stock_item
+     * without invoking Product::save(), so no _afterSave observer can fire.
      *
      * @param int $iStock
      */
     public function setStock($iStock) {
         $oProduct = $this->getCorrespondingProductEntity();
-        if ($oProduct->isInStock()) {
-            $inStock = $iStock > 0 ? true : false;
-            return $oProduct
-                ->setStockData(array('qty' => $iStock, 'is_in_stock' => $inStock))
-                ->setQuantityAndStockStatus(array('qty' => $iStock, 'is_in_stock' => $inStock))
-                ->save();
+        if (!$oProduct->isInStock()) {
+            return;
         }
-
+        $stockRegistry = MLMagento2Alias::ObjectManagerProvider(
+            '\Magento\CatalogInventory\Api\StockRegistryInterface'
+        );
+        $stockItem = $stockRegistry->getStockItem($oProduct->getId());
+        $stockItem->setQty($iStock);
+        $stockItem->setIsInStock($iStock > 0);
+        return $stockRegistry->updateStockItemBySku($oProduct->getSku(), $stockItem);
     }
 
     /**

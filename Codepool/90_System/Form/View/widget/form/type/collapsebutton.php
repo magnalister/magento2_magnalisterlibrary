@@ -39,11 +39,17 @@ if ($tabType === 'variations') {
 }
 
 ?>
-<button type="button" class="mlCollapse" id="<?php echo $aField['id']?>" name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']);?>">
+<button type="button" class="mlCollapse ml-js-collapse-matching" id="<?php echo $aField['id']?>"
+    name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']);?>"
+    data-ml-collapse-target="attributeMatchedTable_<?php echo $selector ?>_sub">
     <span class="mlCollapse" name="<?php echo $aField['id']?>"></span>
 </button>
 <script>
     (function($) {
+        /*
+         * Initial collapse state for THIS server-rendered button (runs once at
+         * render time, syncing the chevron icon to the table visibility).
+         */
         $(document).ready(function() {
             var matchedTable = $('div#attributeMatchedTable_<?php echo $selector ?>_sub');
             if (matchedTable.css('display') == 'none') {
@@ -54,14 +60,31 @@ if ($tabType === 'variations') {
                 matchedTable.show();
             }
         });
-        
-        $('button[name="<?php echo MLHTTP::gi()->parseFormFieldName($aField['name']);?>"]').click(function() {
-            var matchedTable = $('div#attributeMatchedTable_<?php echo $selector ?>_sub');
+
+        /*
+         * Toggle the value-matching panel via ONE delegated handler instead of a
+         * per-button inline .click(). The optional-attributes table can be
+         * rendered more than once in the prepare form; under jQuery 3.x the
+         * inline binding script of a duplicated/AJAX-injected button does not run
+         * again, leaving that chevron without a handler (dead). A delegated
+         * handler on document covers server-rendered and later-injected buttons
+         * alike, so the per-button target is read from a data-* attribute and the
+         * chevron icon from the button's own child span at click time.
+         */
+        if (window.mlCollapseMatchingDelegated) {
+            return;
+        }
+        window.mlCollapseMatchingDelegated = true;
+
+        $(document).on('click', 'button.mlCollapse.ml-js-collapse-matching', function() {
+            var eButton = $(this),
+                matchedTable = $('div#' + eButton.attr('data-ml-collapse-target')),
+                eIcon = eButton.find('span.mlCollapse');
             if (matchedTable.css('display') == 'none') {
-                $('span.mlCollapse[name="<?php echo $aField['id']?>"]').css('background-position', '0 -23px');
+                eIcon.css('background-position', '0 -23px');
                 matchedTable.show();
             } else {
-                $('span.mlCollapse[name="<?php echo $aField['id']?>"]').css('background-position', '0 0px');
+                eIcon.css('background-position', '0 0px');
                 matchedTable.hide();
             }
         });

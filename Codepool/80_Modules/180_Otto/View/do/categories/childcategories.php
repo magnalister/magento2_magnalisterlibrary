@@ -51,7 +51,7 @@ MLSettingRegistry::gi()->addJs('select2/select2.min.js');
 
             jqml("#<?php echo $selectid ?>").select2({
                 ajax: {
-                    delay: 250, // wait 250 milliseconds before triggering the request
+                    delay: 250, /* wait 250 milliseconds before triggering the request */
                     url : "<?php echo $this->getCurrentURl(array('ajax' => 'true', 'method' => 'GetCategories')) ?>",
                     data: function (params) {
                         return {

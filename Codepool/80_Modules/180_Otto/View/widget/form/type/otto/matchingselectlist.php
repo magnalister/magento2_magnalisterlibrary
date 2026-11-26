@@ -31,6 +31,15 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
         <?php
         $i = 1;
         foreach ($aField['values'] as $sKey => $aValue) {
+            // Skip malformed rows that do not carry the expected Shop/Marketplace array structure
+            // (e.g. a scalar value), otherwise the offset accesses below fatal on PHP 8.
+            if (!is_array($aValue)
+                || !isset($aValue['Shop']) || !is_array($aValue['Shop'])
+                || !isset($aValue['Marketplace']) || !is_array($aValue['Marketplace'])
+            ) {
+                continue;
+            }
+
             //Initialising only some variables before showing attribute dropdowns
             $valueDeletedFromMp = false;
             $checkDeletedFromMp = false === strpos(strtolower($marketplaceDataType), 'text');
@@ -158,7 +167,7 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
                 <td id="free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i ?>"
                     style="border: none; display: none;">
                     <input type="hidden" disabled="disabled" id="hidden_<?php echo $sSelector . '_marketplace_value_' . $i ?>"
-                           name="<?php echo 'ml[field]' . $sName . '[' . $i . '][Marketplace][Key]' ?>" value="manual">
+                           name="<?php echo 'ml[field]' . $sName . '[' . $i . '][Marketplace][Key]' ?>" value="<?php echo isset($aValue['Marketplace']['Key']) && $aValue['Marketplace']['Key'] != null ? $aValue['Marketplace']['Key'] : 'manual'; ?>" >
                     <input type="text" id="text_for_upload_<?php echo $sSelector . '_marketplace_value_' . $i ?>"
                            style="width:100%;">
                 </td>
@@ -199,19 +208,19 @@ if (!empty($aField['values']) && is_array($aField['values'])) {
                         if ($(this).val() === "freetext") {
                             $('#<?php echo $sSelector . '_button_delete' . $i?>').hide();
                             $('#<?php echo $sSelector . '_button_add' . $i?>').show();
-                            $("td #free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").show();
+                            $("#free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").show();
                             $("#hidden_<?php echo $sSelector . '_marketplace_value_' . $i?>").removeAttr("disabled");
                         } else if(typeof previous['<?php echo $sSelector . '_marketplace_value_' . $i?>'] !== 'undefined' && previous['<?php echo $sSelector . '_marketplace_value_' . $i?>'] !== $(this).val() && $(this).val() === "notmatch"){
                             $('#<?php echo $sSelector . '_button_delete' . $i?>').hide();
                             $('#<?php echo $sSelector . '_button_add' . $i?>').show();
-                            $("td #free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
+                            $("#free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
                             $("#hidden_<?php echo $sSelector . '_marketplace_value_' . $i?>").attr("disabled", "disabled");
                             $('#<?php echo $sSelector . '_marketplace_value_' . $i?>').val($(this).val());
                             $('#<?php echo $sSelector . '_marketplace_key_' . $i?>').val($(this).val());
                         } else {
                             $('#<?php echo $sSelector . '_button_delete' . $i?>').show();
                             $('#<?php echo $sSelector . '_button_add' . $i?>').hide();
-                            $("td #free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
+                            $("#free_text_extra_<?php echo $sSelector . '_marketplace_value_' . $i?>").hide();
                             $("#hidden_<?php echo $sSelector . '_marketplace_value_' . $i?>").attr("disabled", "disabled");
                         }
                     }).trigger("change");

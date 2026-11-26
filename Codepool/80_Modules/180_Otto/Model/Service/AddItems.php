@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -68,6 +68,12 @@ class ML_Otto_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                                 $aAllImage = array_diff($aAllImage, $aProductData['Images']);
                             }
                             $aProductData['Images'] = $this->replaceImages($aProductData['Images']);
+                            // OTTO does not accept stock during product creation, so quantity is not part
+                            // of the prepare field definition. We still attach it here so the API can push
+                            // the initial stock once the product is active on OTTO — independent of the
+                            // Stock-Sync setting (when Stock-Sync is off, no UpdateItems ever carries it).
+                            // Uses the exact same source as the stock sync (SyncInventory::getStock).
+                            $aProductData['Quantity'] = $oVariant->getSuggestedMarketplaceStock(MLModule::gi()->getConfig('quantity.type'), MLModule::gi()->getConfig('quantity.value'), MLModule::gi()->getConfig('maxquantity'));
                             $aVariantProducts[] = $aProductData;
                         } catch (Exception $ex) {
                             MLMessage::gi()->addDebug($ex);
@@ -101,13 +107,13 @@ class ML_Otto_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
 
     /**
      * no need to upload
-     * @return ML_Modul_Model_Service_AddItems_Abstract|void
+     * @return void
      */
     protected function uploadItems() {
     }
 
     protected function getFieldDefinition() {
-        $aReturn = array(
+        return array(
             'SKU' => array('optional' => array('active' => true)),
             'ProductName' => array('optional' => array('active' => true)),
             'StandardPrice' => array('optional' => array('active' => true)),
@@ -118,35 +124,11 @@ class ML_Otto_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
             'Currency' => array('optional' => array('active' => true)),
             'DeliveryType' => array('optional' => array('active' => true)),
             'DeliveryTime' => array('optional' => array('active' => true)),
+            'ShippingProfile' => array('optional' => array('active' => true)),
+            'ProcessingTime' => array('optional' => array('active' => true)),
             'MarketplaceAttributes' => array('optional' => array('active' => true)),
             'CategoryIndependentAttributes' => array('optional' => array('active' => true)),
-
-
-/* ------- */
-//            Category independent attributes
-//            'EAN' => array('optional' => array('active' => true)),
-//            'brand' => array('optional' => array('active' => true)),
-//            'manufacturer' => array('optional' => array('active' => true)),
-//            'msrpPrice' => array('optional' => array('active' => true)),
-
-
-            // 'MasterSKU' => array('optional' => array('active' => true)),
-            // 'Quantity' => array('optional' => array('active' => true)),
-            // 'GTIN' => array('optional' => array('active' => true)),
-            // 'CategoryID' => array('optional' => array('active' => true)),
-            // 'Title' => array('optional' => array('active' => true)),
-            // 'ManufacturerPartNumber' => array('optional' => array('active' => true)),
-            // 'ManufacturersSuggestedRetailPrice' => array('optional' => array('active' => true)),
-            // 'ShortDescription' => array('optional' => array('active' => true)),
-            // 'Features' => array('optional' => array('active' => true)),
-            // 'ProcessingTime' => array('optional' => array('active' => true)),
-            // 'ShippingType' => array('optional' => array('active' => true)),
-            // // 'BusinessModel' => array('optional' => array('active' => true)),
-            // 'FreightForwarding' => array('optional' => array('active' => true)),
-            // 'ShippingCost' => array('optional' => array('active' => true)),
-            // 'MarketplaceAttributes' => array('optional' => array('active' => true)),
         );
-        return $aReturn;
     }
 
     /**
@@ -160,7 +142,9 @@ class ML_Otto_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         foreach ($aImages as $sImage) {
             try {
                 $aImage = MLImage::gi()->resizeImage($sImage, 'products', $iSize, $iSize);
-                $aOut[] = $aImage['url'];
+                if(is_array($aImage)) {
+                    $aOut[] = $aImage['url'];
+                }
             } catch (Exception $oEx) {//no image
             }
         }

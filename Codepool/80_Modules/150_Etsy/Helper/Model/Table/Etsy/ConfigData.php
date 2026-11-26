@@ -32,6 +32,33 @@ class ML_Etsy_Helper_Model_Table_Etsy_ConfigData extends ML_Form_Helper_Model_Ta
 
     }
 
+    public function returnpolicyField(&$aField) {
+        $returnPolicies = $this->callApi(array('ACTION' => 'GetReturnPolicies'), 12 * 12 * 60);
+
+        if (isset($returnPolicies['ReturnPolicies'])) {
+            // Optional field — prepend empty "Please choose" so the merchant can leave it unset.
+            // When empty, the API !empty() guard skips return_policy_id and Etsy applies no return policy.
+            $aField['values'][''] = MLI18n::gi()->{'form_type_matching_select_optional'};
+            foreach ($returnPolicies['ReturnPolicies'] as $returnPolicy) {
+                $aField['values'][$returnPolicy['returnPolicyId'].''] = $returnPolicy['title'];
+            }
+        } else {
+            $aField['values'][] = MLI18n::gi()->{'etsy_prepare_empty_list_return_policies'};
+        }
+    }
+
+    public function productionpartnerField(&$aField) {
+        $aField['values'] = MLModule::gi()->getProductionPartnerValues();
+    }
+
+    public function gpsrmanufacturerField(&$aField) {
+        $aField['values'] = MLModule::gi()->getEconomicOperatorValues(MLModule::gi()->getConfig('gpsrmanufacturer'));
+    }
+
+    public function gpsrresponsiblepersonField(&$aField) {
+        $aField['values'] = MLModule::gi()->getEconomicOperatorValues(MLModule::gi()->getConfig('gpsrresponsibleperson'));
+    }
+
     public function stocksync_toMarketplaceField(&$aField) {
         $aField['type'] = 'etsy_configsync';
         $aField['values'] = MLI18n::gi()->get('etsy_configform_sync_values');
@@ -56,6 +83,39 @@ class ML_Etsy_Helper_Model_Table_Etsy_ConfigData extends ML_Form_Helper_Model_Ta
             $aField['values'][] = 'No regions available';
         }
     }
+    public function processingprofileField(&$aField) {
+        $processingProfiles = $this->callApi(array('ACTION' => 'GetProcessingProfiles'), 120);
+
+        if (isset($processingProfiles['ProcessingProfiles'])) {
+            foreach ($processingProfiles['ProcessingProfiles'] as $readinessState => $groupedProcessingProfiles) {
+                if ($readinessState == 'ready_to_ship') {
+                    $aField['values'][MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_ready_to_ship'}] =
+                        $this->getProcessingProfileKeyPairValues($groupedProcessingProfiles);
+                } else {
+                    $aField['values'][MLI18n::gi()->{'etsy_config_item_preparation_readiness_state_made_to_order'}] =
+                        $this->getProcessingProfileKeyPairValues($groupedProcessingProfiles);
+                }
+            }
+        } else {
+            $aField['values'][] = MLI18n::gi()->{'etsy_prepare_empty_list_processing_profiles'};
+        }
+    }
+
+    private function getProcessingProfileKeyPairValues($processingProfiles) {
+        $result = array();
+        foreach ($processingProfiles as $processingProfile) {
+            $key = $processingProfile['readinessStateId'];
+            $value = $processingProfile['processingDaysDisplayLabel'];
+            $result[$key] = $value;
+        }
+
+        return $result;
+    }
+
+    public function processingprofilereadinessstateField(&$aField) {
+        $aField['values'] = MLModule::gi()->getListOfReadinessStates();
+    }
+
 
     private function getShippingProfileCountry(&$aField) {
         $countries = $this->callApi(array('ACTION' => 'GetCountries', 'SUBSYSTEM' => 'Core'), 100);
@@ -82,7 +142,7 @@ class ML_Etsy_Helper_Model_Table_Etsy_ConfigData extends ML_Form_Helper_Model_Ta
         if (MLModule::gi()->getMarketPlaceName() . ':' . MLModule::gi()->getMarketPlaceId() . '_prepare_variations' === $aRequest['controller']) {
             $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
         } else {
-            $aField['values'] = MLDatabase::factory( MLModul::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
+            $aField['values'] = MLDatabase::factory( MLModule::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
         }
     }
 
@@ -147,7 +207,7 @@ class ML_Etsy_Helper_Model_Table_Etsy_ConfigData extends ML_Form_Helper_Model_Ta
         $aFirstElement = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
 
         // Marketplace carriers
-        $apiMarketplaceCarriers = MLModul::gi()->getEtsyShippingSettings();
+        $apiMarketplaceCarriers = MLModule::gi()->getEtsyShippingSettings();
         foreach ($apiMarketplaceCarriers as $key => $marketplaceCarrier) {
             $marketplaceCarriers[$key] = $marketplaceCarrier;
         }
@@ -177,7 +237,7 @@ class ML_Etsy_Helper_Model_Table_Etsy_ConfigData extends ML_Form_Helper_Model_Ta
 
     public function carrierMatching($aField) {
         $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
-        $apiMarketplaceCarriers = MLModul::gi()->getEtsyShippingSettings();
+        $apiMarketplaceCarriers = MLModule::gi()->getEtsyShippingSettings();
 
         $aField['i18n']['matching'] = array(
             'titlesrc' => MLI18n::gi()->get('etsy_config_carrier_matching_title_marketplace_carrier'),

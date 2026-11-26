@@ -25,7 +25,7 @@ class ML_Otto_Controller_Otto_Listings extends ML_Tabs_Controller_Widget_Tabs_Fi
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }
 

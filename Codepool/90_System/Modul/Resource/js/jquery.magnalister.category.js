@@ -31,14 +31,14 @@
                     var element = anchor.closest('.ml-js-catMatch-element');
                     var child = element.find('ul.ml-js-catMatch-branch:first');
                     var toggle = element.find('.ml-js-catMatch-toggle:first');
-                    if ($.trim(child.html()) !== '') {
+                    if (String(child.html() ?? '').trim() !== '') {
                         blLoaded = true;
                     } else {
                         $.blockUI(blockUILoading);
                     }
                     var iInterval = setInterval(//wait for ajax
                         function () {
-                            if ($.trim(child.html()) !== '') {
+                            if (String(child.html() ?? '').trim() !== '') {
                                 $.unblockUI();
                                 if (toggle.hasClass('ml-js-catMatch-toggle-plus')) {
                                     toggle.removeClass('ml-js-catMatch-toggle-plus').addClass('ml-js-catMatch-toggle-minus');

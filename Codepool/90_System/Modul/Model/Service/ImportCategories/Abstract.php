@@ -41,7 +41,7 @@ abstract class ML_Modul_Model_Service_ImportCategories_Abstract extends ML_Modul
         'iGetCategoriesTimeout' => 0,
     );
 
-    protected $iImportCategoriesLimit = 3000;
+    protected $iImportCategoriesLimit = 500;
 
     public function __construct() {
         MLDatabase::getDbInstance()->logQueryTimes(false);
@@ -87,7 +87,7 @@ abstract class ML_Modul_Model_Service_ImportCategories_Abstract extends ML_Modul
             do {
                 $dCategories = array();
                 MagnaConnector::gi()->setTimeOutInSeconds($this->aRequestTimeouts['iGetCategoriesTimeout']);
-                $aResponse = MagnaConnector::gi()->submitRequest($aRequest);
+                $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest);
                 $this->log(
                     'Received '.count($aResponse['DATA']).' categories '.
                     '('.($aRequest['OFFSET'] + count($aResponse['DATA'])).' of '.$aResponse['NUMBEROFLISTINGS'].') '.

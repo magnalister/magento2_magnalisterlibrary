@@ -56,6 +56,47 @@ abstract class ML_Form_Controller_Widget_Form_Abstract extends ML_Core_Controlle
     abstract protected function construct();
 
     /**
+     * PERF (#612871): reduce a matched attribute-matching select from the full shop-attribute list
+     * (~2,475 grouped options) to ONLY its currently-selected option, keeping the option's optgroup
+     * (+ optGroupClass). The rest of the list is hydrated lazily on first select2:open via the
+     * front-end renderOptions() from the single inline attributesOptions JSON - the same path empty
+     * selects already use. This is what stops the ~8 MB / 74k-option page and the browser freeze.
+     *
+     * Lives on this shared ancestor so BOTH the apply-form controller
+     * (ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract) and the variations-tab
+     * controller (ML_Form_Controller_Widget_Form_VariationsAbstract) can call it - the
+     * categoryindependentattributes and variations views are rendered by either, depending on tab.
+     *
+     * Falls back to the full, unmodified list when there is no value, the value is non-scalar
+     * (multi-select match), the options are not an array, or the value is not found - the last case
+     * preserving the INVALID-marker behaviour in am/attributesselect.php.
+     *
+     * @param array $aOptions grouped shop-attribute list (group => [optGroupClass, key => option] | scalar)
+     * @param mixed $mValue   the currently-selected option key
+     * @return array
+     */
+    protected function shedAttributeOptionsToSelected($aOptions, $mValue)
+    {
+        if (empty($mValue) || is_array($mValue) || !is_array($aOptions)) {
+            return $aOptions;
+        }
+        foreach ($aOptions as $sGroupKey => $mGroupValue) {
+            if (is_array($mGroupValue)) {
+                if (array_key_exists($mValue, $mGroupValue)) {
+                    $aOne = array($mValue => $mGroupValue[$mValue]);
+                    if (array_key_exists('optGroupClass', $mGroupValue)) {
+                        $aOne['optGroupClass'] = $mGroupValue['optGroupClass'];
+                    }
+                    return array($sGroupKey => $aOne);
+                }
+            } elseif ((string)$sGroupKey === (string)$mValue) {
+                return array($sGroupKey => $mGroupValue);
+            }
+        }
+        return $aOptions;
+    }
+
+    /**
      * for type=bool2type
      */
     protected abstract function optionalIsActive($aField);

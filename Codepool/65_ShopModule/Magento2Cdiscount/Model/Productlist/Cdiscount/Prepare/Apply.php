@@ -19,6 +19,7 @@ class ML_Magento2Cdiscount_Model_ProductList_Cdiscount_Prepare_Apply extends ML_
             ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
         return $this;
     }

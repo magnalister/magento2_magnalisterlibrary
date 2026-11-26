@@ -1,0 +1,913 @@
+/**
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
+ *
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
+ *
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
+ */
+/*
+ * Page "AI-Assistent" (behaviour: magnalister.aiassistant.js).
+ * New plugin design (white cards, 12 px corners, magnalister red); everything is scoped to .ml-ai,
+ * so the page looks the same with or without the new page frame.
+ */
+
+.magna .ml-ai {
+    --ml-ai-fg: hsl(270 5% 12%);
+    --ml-ai-muted: hsl(240 4% 42%);
+    --ml-ai-line: hsl(240 6% 90%);
+    --ml-ai-soft: hsl(240 5% 96%);
+    --ml-ai-red: #e31a1c;
+    --ml-ai-red-dark: #c8151a;
+    --ml-ai-green: #3f9c4a;
+    --ml-ai-radius: 12px;
+    --ml-ai-shadow: 0 1px 3px rgba(16, 24, 40, .06);
+
+    max-width: 1080px;
+    margin: 24px auto 16px;
+    padding: 0 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ml-ai-fg);
+    text-align: left;
+}
+
+.magna .ml-ai *,
+.magna .ml-ai *::before,
+.magna .ml-ai *::after {
+    box-sizing: border-box;
+}
+
+/* magnalister.css styles headlines and lists globally */
+.magna .ml-ai h2,
+.magna .ml-ai h3,
+.magna .ml-ai h4 {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.magna .ml-ai ol,
+.magna .ml-ai ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* "body.magna div.magna div#content li" (with an id) makes every li an indented disc list item */
+.magna .ml-ai li {
+    list-style: none !important;
+}
+
+.magna .ml-ai-chat-steps li,
+.magna .ml-ai-chat-rows li {
+    display: flex !important;
+    padding-left: 0 !important;
+}
+
+.magna .ml-ai-step,
+.magna .ml-ai-panel li {
+    display: block !important;
+}
+
+.magna .ml-ai-step {
+    padding-left: 48px !important;
+}
+
+.magna .ml-ai-panel li {
+    padding-left: 30px !important;
+}
+
+/* "h2 span" shrinks the second part of the headline */
+.magna .ml-ai h2 span {
+    font-size: inherit;
+}
+
+.magna .ml-ai p {
+    margin: 0;
+}
+
+.magna .ml-ai svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
+.magna .ml-ai button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.magna .ml-ai code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+
+/* ── Hero ───────────────────────────────────────────────────── */
+
+.magna .ml-ai-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+    padding: 36px 40px;
+    background: #fff;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: var(--ml-ai-radius);
+    box-shadow: var(--ml-ai-shadow);
+}
+
+.magna .ml-ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(63, 156, 74, .1);
+    color: var(--ml-ai-green);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.magna .ml-ai-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.magna .ml-ai-hero h2 {
+    margin: 14px 0 10px;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+}
+
+.magna .ml-ai-lead {
+    font-size: 15px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-included {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px !important;
+    font-weight: 600;
+}
+
+.magna .ml-ai-included svg {
+    padding: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(63, 156, 74, .12);
+    color: var(--ml-ai-green);
+    stroke-width: 3;
+}
+
+.magna .ml-ai-footnote {
+    margin: 4px 0 0 28px !important;
+    font-size: 12px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 24px;
+}
+
+.magna .ml-ai-button {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ml-ai-red);
+    box-shadow: 0 1px 2px rgba(227, 26, 28, .3);
+    font-weight: 600;
+    color: #fff;
+}
+
+.magna a.ml-ai-button {
+    color: #fff;
+    text-decoration: none;
+}
+
+.magna .ml-ai-button:hover {
+    background: var(--ml-ai-red-dark);
+}
+
+.magna .ml-ai-clients {
+    font-size: 13px;
+    color: var(--ml-ai-muted);
+}
+
+/* ── Chat preview ───────────────────────────────────────────── */
+
+.magna .ml-ai-chat {
+    padding: 16px;
+    background: var(--ml-ai-soft);
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 16px;
+}
+
+/* all examples share one grid cell, so the preview keeps the height of the longest one while switching */
+.magna .ml-ai-chat-bodies {
+    display: grid;
+}
+
+.magna .ml-ai-chat-bodies > .ml-ai-chat-body {
+    grid-area: 1 / 1;
+}
+
+.magna .ml-ai .ml-ai-chat-bodies > .ml-ai-chat-body[hidden] {
+    display: block !important;
+    visibility: hidden;
+}
+
+.magna .ml-ai-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+}
+
+/* the "m" sticks out of the tile to the right and below, the icon's box includes that */
+.magna .ml-ai-chat-logo {
+    display: block;
+    width: 28px;
+    height: 28px;
+    margin: -3px 0;
+}
+
+.magna .ml-ai-chat-tag {
+    margin-left: auto;
+    padding: 1px 8px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 11.5px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-chat-question,
+.magna .ml-ai-bubble {
+    width: fit-content;
+    max-width: 92%;
+    padding: 10px 14px;
+    border-radius: 14px 14px 4px 14px;
+    background: var(--ml-ai-fg);
+    color: #fff;
+    font-weight: 500;
+}
+
+.magna .ml-ai-chat-question {
+    margin-left: auto !important;
+}
+
+.magna .ml-ai-chat-work {
+    margin: 12px 0 10px;
+    font-size: 13px;
+}
+
+.magna .ml-ai-chat-status {
+    margin-bottom: 6px !important;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-chat-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+    color: var(--ml-ai-muted);
+    opacity: .45;
+    transition: opacity .3s;
+}
+
+.magna .ml-ai-chat-steps li.is-done {
+    opacity: 1;
+}
+
+.magna .ml-ai-tick {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid hsl(240 5% 80%);
+    border-radius: 50%;
+    color: transparent;
+    transition: background .3s, border-color .3s, color .3s;
+}
+
+.magna .ml-ai-tick svg {
+    width: 10px;
+    height: 10px;
+    stroke-width: 3.5;
+}
+
+.magna .ml-ai-chat-steps li.is-done .ml-ai-tick {
+    border-color: var(--ml-ai-green);
+    background: var(--ml-ai-green);
+    color: #fff;
+}
+
+.magna .ml-ai-chat-answer {
+    padding: 6px 14px 10px;
+    background: #fff;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 12px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .4s, transform .4s;
+}
+
+.magna .ml-ai-chat-answer.is-shown {
+    opacity: 1;
+    transform: none;
+}
+
+.magna .ml-ai-chat-rows li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--ml-ai-line);
+}
+
+.magna .ml-ai-rank {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(227, 26, 28, .08);
+    color: var(--ml-ai-red-dark);
+    font-size: 12px;
+    font-weight: 700;
+    flex: none;
+}
+
+.magna .ml-ai-row-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.magna .ml-ai-row-name small {
+    font-size: 12px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-row-value {
+    margin-left: auto;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.magna .ml-ai-chat-foot {
+    padding-top: 8px;
+    font-size: 11.5px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-chips > span {
+    margin-right: 2px;
+}
+
+.magna .ml-ai-chip {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    color: var(--ml-ai-fg);
+}
+
+.magna .ml-ai-chip:hover {
+    border-color: hsl(240 5% 75%);
+}
+
+.magna .ml-ai-chip.is-active {
+    border-color: var(--ml-ai-fg);
+    background: var(--ml-ai-fg);
+    color: #fff;
+}
+
+/* autoplay: the active chip fills up until the next example starts */
+.magna .ml-ai-chip {
+    position: relative;
+    overflow: hidden;
+}
+
+.magna .ml-ai-chip.is-waiting::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: currentColor;
+    opacity: .6;
+    transform-origin: left;
+    animation: ml-ai-hold var(--ml-ai-hold, 4s) linear forwards;
+}
+
+@keyframes ml-ai-hold {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+/* ── Sections ───────────────────────────────────────────────── */
+
+.magna .ml-ai-section {
+    margin-top: 20px;
+    padding: 28px 40px 32px;
+    background: #fff;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: var(--ml-ai-radius);
+    box-shadow: var(--ml-ai-shadow);
+}
+
+.magna .ml-ai-section h3 {
+    font-size: 20px;
+    letter-spacing: -.02em;
+}
+
+.magna .ml-ai-section-lead {
+    margin-top: 4px !important;
+    color: var(--ml-ai-muted);
+}
+
+/* setup steps: numbered circles with a line between them */
+.magna .ml-ai-steps {
+    margin-top: 24px;
+    counter-reset: ml-ai-step;
+}
+
+.magna .ml-ai-step {
+    position: relative;
+    padding: 0 0 28px 48px;
+    counter-increment: ml-ai-step;
+}
+
+.magna .ml-ai-step:last-child {
+    padding-bottom: 0;
+}
+
+.magna .ml-ai-step::before {
+    content: counter(ml-ai-step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--ml-ai-red);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.magna .ml-ai-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 36px;
+    bottom: 6px;
+    left: 14.5px;
+    width: 1px;
+    background: var(--ml-ai-line);
+}
+
+.magna .ml-ai-step h4 {
+    padding-top: 4px;
+    font-size: 15px;
+}
+
+.magna .ml-ai-step > p {
+    margin-top: 2px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-step > .ml-ai-bubble {
+    margin-top: 12px;
+    color: #fff;
+}
+
+.magna .ml-ai-placeholder {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1.5px dashed hsl(38 90% 55%);
+    border-radius: 10px;
+    background: hsl(45 100% 96%);
+    font-size: 13px;
+    color: hsl(30 60% 28%);
+}
+
+.magna .ml-ai-placeholder-label {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 0 7px;
+    border-radius: 4px;
+    background: hsl(38 90% 55%);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.magna .ml-ai-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 10px;
+    background: var(--ml-ai-soft);
+}
+
+.magna .ml-ai-copy-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-copy code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.magna .ml-ai-copy-button {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 7px;
+    background: #fff;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    color: var(--ml-ai-fg);
+}
+
+.magna .ml-ai-copy-button.is-copied {
+    border-color: var(--ml-ai-green);
+    color: var(--ml-ai-green);
+}
+
+/* step 1: token on magnatools.com */
+.magna .ml-ai-substeps {
+    margin-top: 12px;
+    counter-reset: ml-ai-sub;
+}
+
+.magna .ml-ai-substeps li {
+    position: relative;
+    display: block !important;
+    padding: 3px 0 3px 30px !important;
+    counter-increment: ml-ai-sub;
+}
+
+.magna .ml-ai-substeps li::before {
+    content: counter(ml-ai-sub);
+    position: absolute;
+    top: 4px;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: hsl(240 5% 93%);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.magna .ml-ai-customer {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--ml-ai-soft);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+.magna a.ml-ai-button-secondary {
+    height: 36px;
+    margin-top: 14px;
+    padding: 0 14px;
+    border: 1px solid var(--ml-ai-line);
+    background: #fff;
+    box-shadow: none;
+    font-size: 13px;
+    color: var(--ml-ai-fg);
+    text-decoration: none;
+}
+
+.magna a.ml-ai-button-secondary:hover {
+    background: var(--ml-ai-soft);
+}
+
+/* step 2: connection data */
+.magna .ml-ai-connect {
+    margin-top: 12px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 10px;
+    background: var(--ml-ai-soft);
+}
+
+.magna .ml-ai-connect .ml-ai-copy {
+    min-height: 46px;
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.magna .ml-ai-connect .ml-ai-copy + .ml-ai-copy {
+    border-top: 1px solid var(--ml-ai-line);
+}
+
+.magna .ml-ai-connect .ml-ai-copy-label {
+    min-width: 120px;
+}
+
+/* a client that is not possible yet (ChatGPT): token and client choice only, with its note */
+.magna .ml-ai-step-client > .ml-ai-panel {
+    margin-top: 0;
+}
+
+.magna .ml-ai-step-client > .ml-ai-panel > p {
+    margin-top: 2px;
+    color: var(--ml-ai-muted);
+}
+
+/* Client entry for a config file */
+.magna .ml-ai-code {
+    position: relative;
+    margin-top: 12px;
+}
+
+.magna .ml-ai-code pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: hsl(240 6% 10%);
+    color: hsl(240 5% 92%);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.magna .ml-ai-code pre code {
+    font-size: inherit;
+    white-space: pre;
+}
+
+.magna .ml-ai-code .ml-ai-copy-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+/* client tabs as a segmented control */
+.magna .ml-ai-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 16px;
+    padding: 3px;
+    border-radius: 10px;
+    background: hsl(240 5% 93%);
+}
+
+.magna .ml-ai-tab {
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13px !important;
+    font-weight: 600;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-tab:hover {
+    color: var(--ml-ai-fg);
+}
+
+.magna .ml-ai-tab.is-active {
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .1);
+    color: var(--ml-ai-fg);
+}
+
+.magna .ml-ai-panel {
+    margin-top: 14px;
+}
+
+.magna .ml-ai-panel ol {
+    counter-reset: ml-ai-sub;
+}
+
+.magna .ml-ai-panel li {
+    position: relative;
+    padding: 3px 0 3px 30px;
+    counter-increment: ml-ai-sub;
+}
+
+.magna .ml-ai-panel li::before {
+    content: counter(ml-ai-sub);
+    position: absolute;
+    top: 4px;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: hsl(240 5% 93%);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.magna .ml-ai-alt {
+    margin-top: 14px;
+    padding: 0 14px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 12px;
+}
+
+.magna .ml-ai-alt summary {
+    padding: 11px 0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.magna .ml-ai-alt[open] {
+    padding-bottom: 14px;
+}
+
+.magna .ml-ai-note,
+.magna .ml-ai-hint {
+    margin-top: 10px !important;
+    font-size: 12.5px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-note {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--ml-ai-soft);
+}
+
+/* shop specific card */
+.magna .ml-ai-extra .ml-ai-bubble {
+    margin-top: 16px;
+}
+
+.magna .ml-ai-extra-setup {
+    margin-top: 16px !important;
+}
+
+.magna .ml-ai-extra-url {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--ml-ai-soft);
+    font-weight: 600;
+}
+
+/* trust */
+.magna .ml-ai-trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.magna .ml-ai-trust-card {
+    padding: 18px;
+    border: 1px solid var(--ml-ai-line);
+    border-radius: 10px;
+}
+
+.magna .ml-ai-trust-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    background: rgba(227, 26, 28, .08);
+    color: var(--ml-ai-red);
+}
+
+.magna .ml-ai-trust-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.magna .ml-ai-trust-card h4 {
+    font-size: 14px;
+}
+
+.magna .ml-ai-trust-card p {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--ml-ai-muted);
+}
+
+.magna .ml-ai-feedback {
+    margin: 20px 0 0 !important;
+    font-size: 13px;
+    color: var(--ml-ai-muted);
+    text-align: center;
+}
+
+.magna .ml-ai-feedback strong {
+    color: var(--ml-ai-fg);
+}
+
+/* ── Narrow iframe ──────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+    .magna .ml-ai-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+        padding: 28px 24px;
+    }
+
+    .magna .ml-ai-section {
+        padding: 24px;
+    }
+
+    .magna .ml-ai-trust-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .magna .ml-ai-chat-answer,
+    .magna .ml-ai-chat-steps li,
+    .magna .ml-ai-tick {
+        transition: none;
+    }
+}
+
+.magna .ml-ai [hidden] {
+    display: none !important;
+}

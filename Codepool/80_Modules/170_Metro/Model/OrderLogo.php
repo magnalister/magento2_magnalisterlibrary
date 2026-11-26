@@ -18,6 +18,9 @@
 
 class ML_Metro_Model_OrderLogo{
 	public function getLogo(ML_Shop_Model_Order_Abstract $oOrder) {
-        return 'metro_orderview.png';
+        $sDestination = MLDatabase::factory('config')->set('mpid', $oOrder->get('mpid'))
+            ->set('mkey', 'shippingdestination')->get('value');
+        $sLogo = ($sDestination === 'ES_MAIN') ? 'makro_es' : 'metro';
+        return $sLogo.'_orderview.png';
 	}
 }

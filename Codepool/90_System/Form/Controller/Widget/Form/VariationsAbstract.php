@@ -188,6 +188,25 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
                     $value['Error'] = false;
                     $isSelectedAttribute = $key === $aActions['saveaction'];
 
+                    if ((isset($value['Code']) && $value['Code'] === '') || (isset($value['Values']) && empty($value['Values']) && $value['Values'] !== '0')) {
+                        if (isset($value['Required']) && $value['Required']) {
+                            if ($savePrepare || $isSelectedAttribute) {
+                                if ($savePrepare) {
+                                    $aErrors[] = self::getMessage('_prepare_variations_error_text',
+                                        array('attribute_name' => $sAttributeName));
+                                }
+                                $value['Error'] = true;
+                            }
+                        }
+
+                        // $key should be unset whenever condition (isset($value['Required']) && $value['Required'] && $savePrepare)
+                        // is not true.
+                        if (!isset($value['Required']) || !$value['Required'] || !$savePrepare) {
+                            unset($aMatching[$key]);
+                        }
+
+                        continue;
+                    }
                     // this field is only available on attributes that are FreeText Kind
                     // this is used to improve auto matching if checked no matched values will be saved
                     // we will use shop values and do the matching during product upload
@@ -203,26 +222,6 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
                         if (!isset($value['Code'])) {
                             // this will happen only if attribute was matched and then it was deleted from the shop
                             $value['Code'] = '';
-                        }
-
-                        if ($value['Code'] === '' || (empty($value['Values']) && $value['Values'] !== '0')) {
-                            if (isset($value['Required']) && $value['Required']) {
-                                if ($savePrepare || $isSelectedAttribute) {
-                                    if ($savePrepare) {
-                                        $aErrors[] = self::getMessage('_prepare_variations_error_text',
-                                            array('attribute_name' => $sAttributeName));
-                                    }
-                                    $value['Error'] = true;
-                                }
-                            }
-
-                            // $key should be unset whenever condition (isset($value['Required']) && $value['Required'] && $savePrepare)
-                            // is not true.
-                            if (!isset($value['Required']) || !$value['Required'] || !$savePrepare) {
-                                unset($aMatching[$key]);
-                            }
-
-                            continue;
                         }
 
                         if (!is_array($value['Values']) || !isset($value['Values']['FreeText'])) {
@@ -313,6 +312,11 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
                             }
                         }
                     }
+                }
+
+                $validationErrorMessage = MLFormHelper::getPrepareAMCommonInstance()->validateMatchedAttributes($aMatching);
+                if ($validationErrorMessage !== null) {
+                    $aErrors[] = $validationErrorMessage;
                 }
 
                 $oVariantMatching->set('Identifier', $sIdentifier)
@@ -592,6 +596,8 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
                     'dataType' => !empty($value['type']) ? $value['type'] : 'text',
                     'categoryId' => !empty($value['categoryId']) ? $value['categoryId'] : null,
                     'attributeId' => !empty($value['id']) ? $value['id'] : null,
+                    'custom' => !empty($value['custom']) ? $value['custom'] : false,
+                    'editableName' => !empty($value['editableName']) ? $value['editableName'] : false,
                 );
             }
         }
@@ -669,6 +675,32 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
         return $result;
     }
 
+    /**
+     * Returns the stored date format for a matched attribute from the database.
+     * Used to format date-type metafield values before sending them to the marketplace.
+     *
+     * @param string $sIdentifier Variation identifier (e.g. main category)
+     * @param string $sCustomIdentifier Custom identifier (e.g. variation theme)
+     * @param string|null $sAttributeCode Marketplace attribute code
+     * @return string|null PHP date format string (e.g. 'd.m.Y') or null if not set
+     */
+    protected function getDateFormat($sIdentifier, $sCustomIdentifier, $sAttributeCode = null) {
+        $aValue = $this->getAttributesFromDB($sIdentifier, $sCustomIdentifier);
+        $result = null;
+        if ($aValue) {
+            if ($sAttributeCode !== null) {
+                foreach ($aValue as $sKey => $aMatch) {
+                    if ($sKey === $sAttributeCode && isset($aMatch['DateFormat'])) {
+                        $result = $aMatch['DateFormat'];
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $result;
+    }
+
     protected function getErrorValue($sIdentifier, $sCustomIdentifier, $sAttributeCode) {
         $aValue = $this->getAttributesFromDB($sIdentifier, $sCustomIdentifier);
         foreach ($aValue as $sKey => $aMatch) {
@@ -686,9 +718,8 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
 
     protected function getShopAttributes() {
         if ($this->shopAttributes == null) {
-            $this->shopAttributes = MLFormHelper::getShopInstance()->getGroupedAttributesForMatching();
+            $this->shopAttributes = MLFormHelper::getPrepareAMCommonInstance()->getSortedShopAttributes();
         }
-
         return $this->shopAttributes;
     }
 
@@ -813,7 +844,7 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
 
         $bFoundDifferent = false;
         while (($aPreparedData = MLDatabase::getDbInstance()->fetchNext($aPreparedDataQuery)) && !$bFoundDifferent) {
-            if (!empty($aPreparedData)) {
+            if (!empty($aPreparedData) && !empty($aPreparedData[$sShopVariationField])) {
                 $aPreparedDataValue = json_decode($aPreparedData[$sShopVariationField], true);
                 if ($aPreparedDataValue != $aValue) {
                     MLMessage::gi()->addNotice(self::getMessage('_prepare_variations_notice', array('category_name' => $sIdentifierName)));
@@ -972,5 +1003,233 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
     public function getManipulateMarketplaceAttributeValues($values) {
         return MLFormHelper::getPrepareAMCommonInstance()->getManipulateMarketplaceAttributeValues($values);
 
+    }
+
+    /**
+     * Implement the function in marketplace to add extra field set for attributes matching
+     *
+     */
+    protected function getExtraFieldset($mParentValue) {
+
+    }
+
+
+    /**
+     * Implement the function in marketplace to add fields to extra field set for attributes matching
+     *
+     * @param $aSubfield
+     * @param $aSubfieldExtra
+     * @param $aAjaxField
+     * @return void
+     */
+    protected function populateExtraFieldsetFields($aSubfield, $aSubfieldExtra, $aAjaxField) {
+
+    }
+
+    protected function getExtraFieldsetView($aExtraFieldsetOptional) {
+
+    }
+
+    /**
+     * Implement the function in marketplace to get the type of the values for extra field set in attributes matching
+     *
+     */
+    protected function getExtraFieldsetType() {
+        return null;
+    }
+
+    protected function isAttributeExtra($key) {
+        return false;
+    }
+    protected function getVariationGroup() {
+        return MLFormHelper::getPrepareAMCommonInstance()->getVariationGroup(
+            $this->getField('variationgroups.value', 'value'),
+            $this->getField('attributename', 'value')
+        );
+    }
+
+    function initializeShopAttributeSelections($aShopAttributes) {
+        return MLFormHelper::getPrepareAMCommonInstance()->initializeShopAttributeSelections($aShopAttributes);
+    }
+
+    /**
+     * Handle AJAX requests from React component
+     *
+     * This method intercepts AJAX calls from the React component and routes them to appropriate
+     * reactAction* methods based on the 'action' parameter.
+     */
+    public function renderAjax() {
+        $action = MLRequest::gi()->data('action') ? ucfirst(MLRequest::gi()->data('action')) : null;
+        if ($action !== null && method_exists($this, "reactAction".ucfirst($action))) {
+            try {
+                header('Access-Control-Allow-Origin: *');
+                header('Content-type: application/json');
+                header('Cache-Control: no-cache, must-revalidate');
+
+                $response = $this->{"reactAction".ucfirst($action)}();
+            } catch (\Exception $ex) {
+                $response = array('success' => false, 'error' => array($ex->getMessage(), $ex->getFile().':'.$ex->getLine(),$ex->getTraceAsString()));
+            }
+            $response = $this->addAjaxDebugBar($response);
+            echo json_encode($response);
+            MagnalisterFunctions::stop();
+        } else {
+            parent::renderAjax();
+        }
+    }
+
+    /**
+     * Get shop attribute values for a specific attribute code (lazy loading)
+     *
+     * This is called by React when user selects a shop attribute that has values
+     * to populate the value matching table.
+     *
+     * @return array ['success' => true, 'values' => ['key' => 'label', ...]]
+     */
+    private function reactActionGetShopAttributeValues() {
+        $sAttributeCode = MLRequest::gi()->data('attributeCode');
+        if (!empty($sAttributeCode)) {
+            $values = MLFormHelper::getPrepareAMCommonInstance()->getShopAttributeValues($sAttributeCode);
+            return array('success' => true, 'values' => $values);
+        }
+        throw new \Exception('Invalid attribute code');
+    }
+
+    /**
+     * Save attribute matching from React component (category-level)
+     *
+     * This method receives a single attribute's data from React and saves it to the
+     * magnalister_amazon_variationmatching table (category-level matching, not product-level).
+     *
+     * Key differences from PrepareWithVariationMatchingAbstract:
+     * - No ProductsID (category-level, not product-level)
+     * - No ShopVariationId (no deduplication needed for categories)
+     * - Saves directly to variationmatching table
+     * - No need to load/merge with existing data (full JSON replacement)
+     *
+     * Handles:
+     * - Adding/Updating attributes (actionType=save or not specified)
+     * - Deleting attributes (actionType=delete)
+     *
+     * Request parameters:
+     * - attributeKey: The Amazon attribute key (e.g., "collar_style__value")
+     * - attributeData: JSON-encoded attribute matching data
+     *   {
+     *     "Code": "shop_attribute_code",
+     *     "Values": [...matching values...] or {"AttributeValue": "..."} or {"FreeText": "..."}
+     *   }
+     * - variationGroup: Category identifier
+     * - customIdentifier: Custom identifier (optional)
+     * - actionType: 'save' or 'delete'
+     *
+     * @return array ['success' => true, 'message' => '...']
+     */
+    private function reactActionSaveAttributeMatching() {
+        $attributeKey = MLRequest::gi()->data('attributeKey');
+        $variationGroup = MLRequest::gi()->data('variationGroup');
+        $customIdentifier = MLRequest::gi()->data('customIdentifier', '');
+        $actionType = MLRequest::gi()->data('actionType', 'save'); // 'save' or 'delete'
+        $attributeData = MLRequest::gi()->data('attributeData');
+
+        // Decode JSON data
+        $attributeData = json_decode($attributeData, true);
+
+        // Load existing matching data for this category
+        $existingData = $this->getAttributesFromDB($variationGroup, $customIdentifier);
+        if (!is_array($existingData)) {
+            $existingData = array();
+        }
+
+        if ($actionType === 'delete') {
+            // Remove the attribute from the matching data
+            if (isset($existingData[$attributeKey])) {
+                unset($existingData[$attributeKey]);
+            }
+        } else {
+            // Add or update the attribute in the matching data
+            $existingData[$attributeKey] = $attributeData;
+        }
+
+        // Save the updated matching data back to the database
+        $oVariantMatching = $this->getVariationDb();
+        $oVariantMatching
+            ->set('Identifier', $variationGroup)
+            ->set('CustomIdentifier', empty($customIdentifier) ? '' : $customIdentifier)
+            ->set('ShopVariation', json_encode($existingData))
+            ->set('ModificationDate', date('Y-m-d H:i:s'))
+            ->save();
+
+        // Clear cache for this variation
+        $hashParams = md5($variationGroup.$customIdentifier.'ShopVariation');
+        if (isset($this->variationCache[$hashParams])) {
+            unset($this->variationCache[$hashParams]);
+        }
+
+        return array(
+            'success' => true,
+            'message' => $actionType === 'delete' ? 'Attribute deleted successfully' : 'Attribute saved successfully'
+        );
+    }
+
+    /**
+     * Merge a React batch into the category-level attribute matching.
+     *
+     * Deletions intentionally remain the responsibility of the single-attribute
+     * endpoint, so an incomplete batch cannot remove unrelated stored mappings.
+     * Protected so renderAjax() honors marketplace overrides, such as Temu's
+     * scoped batch handler for multiple components sharing the same category.
+     *
+     * @return array
+     * @throws \Exception If required parameters are missing
+     */
+    protected function reactActionSaveAttributeMatchingBatch() {
+        $variationGroup = MLRequest::gi()->data('variationGroup');
+        $customIdentifier = MLRequest::gi()->data('customIdentifier', '');
+        $attributesDataRaw = MLRequest::gi()->data('attributesData');
+        $attributesData = null;
+
+        if ($attributesDataRaw !== null && $attributesDataRaw !== '') {
+            $attributesData = json_decode($attributesDataRaw, true);
+        }
+
+        if (empty($variationGroup) || empty($attributesData) || !is_array($attributesData)) {
+            throw new \Exception('Invalid parameters: variationGroup and attributesData are required');
+        }
+
+        $existingData = $this->getAttributesFromDB($variationGroup, $customIdentifier);
+        if (!is_array($existingData)) {
+            $existingData = array();
+        }
+
+        foreach ($attributesData as $attributeKey => $attributeData) {
+            $incomingHasCode = is_array($attributeData)
+                && isset($attributeData['Code'])
+                && $attributeData['Code'] !== '';
+            $existingHasCode = isset($existingData[$attributeKey])
+                && is_array($existingData[$attributeKey])
+                && isset($existingData[$attributeKey]['Code'])
+                && $existingData[$attributeKey]['Code'] !== '';
+            if (!$incomingHasCode && $existingHasCode) {
+                continue;
+            }
+            $existingData[$attributeKey] = $attributeData;
+        }
+
+        $this->getVariationDb()
+            ->set('Identifier', $variationGroup)
+            ->set('CustomIdentifier', empty($customIdentifier) ? '' : $customIdentifier)
+            ->set('ShopVariation', json_encode($existingData))
+            ->set('ModificationDate', date('Y-m-d H:i:s'))
+            ->save();
+
+        $hashParams = md5($variationGroup.$customIdentifier.'ShopVariation');
+        if (array_key_exists($hashParams, $this->variationCache)) {
+            unset($this->variationCache[$hashParams]);
+        }
+
+        return array(
+            'success' => true,
+            'message' => 'Batch attribute matching saved successfully'
+        );
     }
 }

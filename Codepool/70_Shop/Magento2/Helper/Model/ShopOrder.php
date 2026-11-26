@@ -143,12 +143,13 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
         }
         $oShopOrder->setBillingAddress($aBillingAddress);
         $oShopOrder->setShippingAddress($aShippingAddress);
-
-        if($this->aNewData['Order']['Payed']){
+        $generateInvoiceConfig = MLModule::gi()->getConfig('general.order.invoice');
+        if($this->aNewData['Order']['Payed'] && $generateInvoiceConfig !== '0'){
             $this->createInvoice($this->oCurrentShopOrder);
         }
 
-        if($this->aNewData['Order']['Shipped']){
+        $generateShippingConfig = MLModule::gi()->getConfig('general.order.shipping');
+        if($this->aNewData['Order']['Shipped'] && $generateShippingConfig !== '0'){
             $this->createShipping($this->oCurrentShopOrder);
         }
 
@@ -291,16 +292,21 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $oTransaction->addCommitCallback(array($this->oCurrentShopOrder, 'place'));
             $oTransaction->addCommitCallback(array($this->oCurrentShopOrder, 'save'));
             $oTransaction->save();
-            if($aData['Order']['Payed']){
+            $generateInvoiceConfig = MLModule::gi()->getConfig('general.order.invoice');
+            if($aData['Order']['Payed'] && $generateInvoiceConfig !== '0'){
                 $this->createInvoice($this->oCurrentShopOrder);
             }
 
-            if($aData['Order']['Shipped']){
+            $generateShippingConfig = MLModule::gi()->getConfig('general.order.shipping');
+            if($aData['Order']['Shipped'] && $generateShippingConfig !== '0'){
                 $this->createShipping($this->oCurrentShopOrder);
             }
 
             $orderRepository = MLMagento2Alias::CreateObjectManagerProvider('Magento\Sales\Api\OrderRepositoryInterface');
             $orderRepository->save($this->oCurrentShopOrder);
+
+            // create "sales_order_tax" and "sales_order_tax_item" database table entries
+            $this->addTaxEntriesToDb($aShippingCost, $storeID);
 
             //Forcing "new" state to get all option such as "Create Invoices" , "Create Shipped" and ... in order detail of new order
             //Forcing Configured order status in magnalister->marketplaces->Order Import
@@ -310,6 +316,11 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                 $order->setState('new');// set the "new" state to get all option such as "Create Invoices" , "Create Shipped" and ... in order detail of new order
             }
             $order->setStatus($orderStatus);// set the configured status to the order
+            // If we get a UTC formatted string we need to convert it back to the database format
+            if (preg_match('/^\d{4}(-\d{2}){2}T\d{2}(:\d{2}){2}Z$/', $aData['Order']['DatePurchased'])) {
+                $aData['Order']['DatePurchased'] = (new \DateTime($aData['Order']['DatePurchased']))
+                    ->format('Y-m-d H:i:s');
+            }
             $order->setCreatedAt($aData['Order']['DatePurchased']);// set Order Date as Purchase date
             $order->save();
 
@@ -327,10 +338,140 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $this->oOrder->set('current_orders_id', $this->oCurrentShopOrder->getId());
 
         } catch (\Exception $ex) {
+            $aDebugInfo = array(
+                'PHP' => __METHOD__.'('.__LINE__.')',
+                'Exception' => $ex->getMessage(),
+                'ExceptionClass' => get_class($ex),
+            );
+            if ($ex->getPrevious() !== null) {
+                $aDebugInfo['PreviousException'] = $ex->getPrevious()->getMessage();
+                $aDebugInfo['PreviousExceptionClass'] = get_class($ex->getPrevious());
+            }
+
+            // Detect a Magento increment_id sequence reset/desync (duplicate on SALES_ORDER_INCREMENT_ID_STORE_ID).
+            // Happens when sequence_order_<store> is behind MAX(increment_id) in sales_order
+            // (e.g. after a DB restore/migration). Pure Magento DB state, not a magnalister data problem.
+            $sCombinedExceptionMessage = $ex->getMessage();
+            if (isset($aDebugInfo['PreviousException'])) {
+                $sCombinedExceptionMessage .= ' '.$aDebugInfo['PreviousException'];
+            }
+            if (strpos($sCombinedExceptionMessage, '1062') !== false
+                && strpos($sCombinedExceptionMessage, 'SALES_ORDER_INCREMENT_ID_STORE_ID') !== false) {
+                $aDebugInfo['Diagnosis'] = 'Magento increment_id sequence reset: sequence_order_<store> is behind '
+                    .'MAX(increment_id) in sales_order. Raise the AUTO_INCREMENT of the store sequence table '
+                    .'above the highest assigned value '
+                    .'(e.g. ALTER TABLE sequence_order_<store> AUTO_INCREMENT = <max+buffer>). '
+                    .'Not a magnalister data problem.';
+            }
+
+            try {
+                if ($this->oCurrentShopOrder !== null) {
+                    $aDebugInfo['OrderIncrementId'] = $this->oCurrentShopOrder->getIncrementId();
+                    $aDebugInfo['OrderEntityId'] = $this->oCurrentShopOrder->getEntityId();
+                    $aDebugInfo['ExtOrderId'] = $this->oCurrentShopOrder->getExtOrderId();
+                }
+            } catch (\Throwable $ignore) {
+            }
+            MLLog::gi()->add(MLSetting::gi()->get('sCurrentOrderImportLogFileName'), $aDebugInfo);
             MLMessage::gi()->addDebug($ex);
             throw $ex;
         }
         return $aData;
+    }
+
+    protected function addTaxEntriesToDb( $aShippingCost, $storeID)
+    {
+        try {
+            /** @var \Magento\Tax\Model\Sales\Order\TaxFactory $orderTaxFactory */
+            $orderTaxFactory = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Tax\Model\Sales\Order\TaxFactory');
+            /** @var \Magento\Sales\Model\Order\Tax\ItemFactory $taxItemFactory */
+            $taxItemFactory = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Sales\Model\Order\Tax\ItemFactory');
+
+            $existsSelect = $this->getMagento2Db()->getConnection(ResourceConnection::DEFAULT_CONNECTION)->select()->from('tax_calculation');
+
+            /** @var \Magento\Tax\Model\ResourceModel\Calculation\Rate\Collection $taxCalcRateCollection */
+            $taxCalcRateCollection = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Tax\Model\ResourceModel\Calculation\Rate\Collection');
+            $taxCalcRateCollection->addFieldToFilter('tax_country_id', $this->oCurrentShopOrder->getShippingAddress()->getCountryId());
+            $taxCalcRateCollection->joinTitle($storeID)
+                ->getSelect()
+                ->exists($existsSelect, 'main_table.tax_calculation_rate_id = tax_calculation.tax_calculation_rate_id', true);
+
+            /** @var \Magento\Tax\Model\ResourceModel\Calculation\Rate $taxCalcRate */
+            foreach ($taxCalcRateCollection->getItems() as $taxCalcRate) {
+                $taxCode = $taxCalcRate->getData('code');
+                $taxTitle = ($taxCalcRate->getData('title')) ?: $taxCode;
+            }
+
+            $fMaxTaxRate = $this->getTaxRate();
+
+            $data = [
+                'order_id' => $this->oCurrentShopOrder->getEntityId(),
+                'code' => $taxCode ?? MLI18n::gi()->get('Magento2_Orderimport_mwst'),
+                'title' => $taxTitle ?? MLI18n::gi()->get('Magento2_Orderimport_mwst'),
+                'hidden' => 0,
+                'percent' => $fMaxTaxRate,
+                'priority' => 0,
+                'position' => 0,
+                'amount' => $this->fTotalAmountTax,
+                'base_amount' => $this->fTotalAmountTax,
+                'process' => 0,
+                'base_real_amount' => $this->fTotalAmountTax,
+            ];
+
+            $orderTax = $orderTaxFactory->create();
+            $result = $orderTax->setData($data)->save();
+
+            // product tax
+            foreach ($this->oCurrentShopOrder->getItems() as $item) {
+
+                if(('simple' == $item->getProductType()) && ($item->getParentItemId()))
+                {
+                    continue;
+                }
+
+                $data = [
+                    'item_id' => $item->getItemId(),
+                    'tax_id' => $result->getTaxId(),
+                    'tax_percent' => $item->getTaxPercent(),
+                    'associated_item_id' => null,
+                    'amount' => $item->getTaxAmount(),
+                    'base_amount' => $item->getBaseTaxAmount(),
+                    'real_amount' => $item->getTaxAmount(), // should be same as tax
+                    'real_base_amount' => $item->getBaseTaxAmount(), // should be same as base tax
+                    'taxable_item_type' => 'product',
+                ];
+
+                $taxItem = $taxItemFactory->create();
+                $taxItem->setData($data)->save();
+            }
+
+            // shipping cost tax
+            $data = [
+                'item_id' => null,
+                'tax_id' => $result->getTaxId(),
+                'tax_percent' => $fMaxTaxRate,
+                'associated_item_id' => null,
+                'amount' => $aShippingCost['shippingTaxAmount'],
+                'base_amount' => $aShippingCost['shippingTaxAmount'],
+                'real_amount' => $aShippingCost['shippingTaxAmount'], // should be same as tax
+                'real_base_amount' => $aShippingCost['shippingTaxAmount'], // should be same as base tax
+                'taxable_item_type' => 'shipping',
+            ];
+
+            $taxItem = $taxItemFactory->create();
+            $taxItem->setData($data)->save();
+        }catch (\Throwable $ex){
+            MLLog::gi()->add(MLSetting::gi()->get('sCurrentOrderImportLogFileName'), array(
+                'MOrderId' => MLSetting::gi()->get('sCurrentOrderImportMarketplaceOrderId'),
+                'PHP' => __METHOD__.'('.__LINE__.')',
+                'Exception' => array(
+                    'class' => get_class($ex),
+                    'message' => $ex->getMessage(),
+                ),
+            ));
+            MLMessage::gi()->addDebug($ex);
+        }
+
     }
 
     /**
@@ -474,14 +615,18 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                 default:
                 {
                     if ((float)$aTotal['Value'] !== 0.0) {
-                        $aTotalProducts[] = [
+                        $aTotalProduct = [
                             'SKU'        => $aTotal['SKU'] ?? '',
                             'ItemTitle'  => (isset($aTotal['Code']) && $aTotal['Code'] !== '') ? $aTotal['Code'] : $aTotal['Type'],
                             'Quantity'   => 1,
                             'Price'      => $aTotal['Value'],
                             'Tax'        => array_key_exists('Tax', $aTotal) ? $aTotal['Tax'] : false,
-                            'ForceMPTax' => false
+                            'ForceMPTax' => isset($aTotal['ForceMPTax']) && $aTotal['ForceMPTax'] ? true : false
                         ];
+                        if (!empty($aTotal['ReverseCharge'])) {
+                            $aTotalProduct['ReverseCharge'] = true;
+                        }
+                        $aTotalProducts[] = $aTotalProduct;
 
                     }
                     break;
@@ -510,7 +655,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
         // that are already added on the order and new products
         foreach ($aProducts as $aProduct) {
             $sSKU = $aProduct['SKU'] ?? '';
-            $oProduct = MLMagento2Alias::getProductModel()->getByMarketplaceSKU($sSKU);
+            $oProduct = $this->getProductByMarketplaceSku($sSKU);
 
             $blFound = false;
             $iProductQuantity = (int)$aProduct['Quantity'];
@@ -521,7 +666,8 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                     foreach ($aExistingProducts as $key => $item) {
                         // we check if the product is found in shop if the product has exactly the same quantity and price
                         // we do this because we do not want to duplicate the product in case we update order on eBay
-                        if ((integer)$item->getQtyOrdered() === $iProductQuantity && ((float)$item->getPriceInclTax() === $fProductPrice)) {
+                        // PHP 8.5: the (integer) cast is deprecated, (int) is the same cast and works in all PHP versions
+                        if ((int)$item->getQtyOrdered() === $iProductQuantity && ((float)$item->getPriceInclTax() === $fProductPrice)) {
                             if (trim($aProduct) === '' && $item->getName() === $aProduct['ItemTitle']) {//in ebay sku could be empty
                                 $blFound = true;
                             } else if (trim($sSKU) !== '') {
@@ -548,7 +694,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             }
 
             /** @var \Magento\Sales\Model\Order\Item $oOrderItem */
-            $oOrderItem = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Sales\Model\Order\Item');
+            $oOrderItem = $this->createMagentoObject('\Magento\Sales\Model\Order\Item');
             $oChildOrderItem = null;
             $oOrderItem->setStoreId($storeID)
                 ->setQuoteItemId(0)
@@ -590,7 +736,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                     && $oProduct->get('ProductsId') != $oProduct->getParent()->get('ProductsId')
                 ) {
                     //Product with variations
-                    $oConfigModel = MLMagento2Alias::CreateObjectManagerProvider('\Magento\ConfigurableProduct\Model\Product\Type\Configurable');
+                    $oConfigModel = $this->createMagentoObject('\Magento\ConfigurableProduct\Model\Product\Type\Configurable');
                     $oParentProduct = $oProduct->getParent()->getCorrespondingProductEntity();
                     $oChildOrderItem = clone $oOrderItem;
                     $oChildOrderItem
@@ -622,10 +768,10 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                     //Simple product
 
                     //get the object product if it is a product with simple type
-                    $oProductModel = MLMagento2Alias::CreateObjectManagerProvider('Magento\Catalog\Model\Product\Type\Simple');
+                    $oProductModel = $this->createMagentoObject('Magento\Catalog\Model\Product\Type\Simple');
                     if ($oShopProduct->getTypeId() === 'downloadable') {
                         //get the object product if it is a product with virtual(downloadable) type
-                        $oProductModel = MLMagento2Alias::CreateObjectManagerProvider('Magento\Downloadable\Model\Product\Type');
+                        $oProductModel = $this->createMagentoObject('Magento\Downloadable\Model\Product\Type');
                     }
                     $buyRequest = new \Magento\Framework\DataObject($dataObject);
                     $oProductModel->prepareForCart($buyRequest, $oShopProduct);
@@ -635,8 +781,30 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                     $oOrderItem->setProductId($oShopProduct->getId())
                         ->setProductType($oShopProduct->getTypeId());
                 }
+            } elseif ($this->keepsReverseChargeRate($aProduct, $mMarketplaceTax)) {
+                // already netted by the reverse-charge deduction; the fallback would deduct again
+                $fProductTaxRate = $mMarketplaceTax;
+                $oOrderItem->setProductType('simple');
+                $oOrderItem->setName($aProduct['ItemTitle']);
             } else {
-                $fProductTaxRate = isset($mMarketplaceTax) ? $mMarketplaceTax : $this->getTaxRate();
+                /** @var \Magento\Catalog\Model\Product $nonShopProduct */
+                // create a fake product for non-shop products to calculate taxes based on configured tax class id and customer addresses
+                $nonShopProduct = $this->createMagentoObject('\Magento\Catalog\Model\Product');
+                $nonShopProduct->setStoreId($this->getStoreId());
+                // in case the configuration is not set for nonshopproducttaxclassid
+                // we will use getFallbackTax
+                $nonShopProductTaxClassId = MLModule::gi()->getConfig('nonshopproducttaxclassid');
+                if (empty($nonShopProductTaxClassId)) {
+                    // Config not set - use fallback immediately
+                    $fProductTaxRate = $this->getFallbackTax();
+                } else {
+                    $nonShopProduct->setTaxClassId($nonShopProductTaxClassId);
+                    // added logic to calculate tax for non-shop products based on shipping address, billing address and product tax class id
+                    $fProductTaxRate = isset($mMarketplaceTax) ? $mMarketplaceTax : MLHelper::gi('Model_Product_Magento2Tax')->getTax($nonShopProduct, $this->aNewData['AddressSets']);
+                    // in case we cannot calculate the tax rate based on tax class id and customer's shipping and billing addresses,
+                    // we use the fallback tax rate set in the configuration "Fallback VAT on Non-Shop Items"
+                    $fProductTaxRate = $fProductTaxRate > 0 ? $fProductTaxRate : $this->getFallbackTax();
+                }
                 $oOrderItem->setProductType('simple');
                 $oOrderItem->setName($aProduct['ItemTitle']);
             }
@@ -644,8 +812,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $price = $this->getProductPrice($fProductPrice, $iProductQuantity, $fProductTaxRate);
             // price for current currency
             // Net or gross price based on configuration
-            $priceDisplayConfig = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Framework\App\Config\ScopeConfigInterface');
-            $priceDisplayValue =  $priceDisplayConfig->getValue('sectionid/groupid/fieldid', \Magento\Store\Model\ScopeInterface::SCOPE_STORE);
+            $priceDisplayValue = $this->getPriceDisplayValue();
             $fOriginalPrice = isset($priceDisplayValue) && $priceDisplayValue == 2 ? $price['grossPrice'] : $price['netPrice'];
 
             $oOrderItem->setOriginalPrice($fOriginalPrice)
@@ -665,6 +832,30 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             }
         }
         return $aItems;
+    }
+
+    /**
+     * @param string $sSKU
+     * @return ML_Magento2_Model_Product
+     */
+    protected function getProductByMarketplaceSku($sSKU) {
+        return MLMagento2Alias::getProductModel()->getByMarketplaceSKU($sSKU);
+    }
+
+    /**
+     * @param string $sClass
+     * @return mixed a new instance from the Magento object manager
+     */
+    protected function createMagentoObject($sClass) {
+        return MLMagento2Alias::CreateObjectManagerProvider($sClass);
+    }
+
+    /**
+     * @return mixed the store's price display setting, 2 shows gross prices
+     */
+    protected function getPriceDisplayValue() {
+        $priceDisplayConfig = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Framework\App\Config\ScopeConfigInterface');
+        return $priceDisplayConfig->getValue('sectionid/groupid/fieldid', \Magento\Store\Model\ScopeInterface::SCOPE_STORE);
     }
 
     /**
@@ -734,6 +925,19 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
     }
 
     /**
+     * Whether a line the shop has no article for keeps its forced rate, 0 included: only a line
+     * the Amazon reverse-charge deduction already netted. Keyed on the 'ReverseCharge' marker,
+     * never on ForceMPTax alone, which other marketplaces send too; may be generalised once proven.
+     *
+     * @param array $aProduct
+     * @param float|null $mMarketplaceTax the rate the line forces, null when it forces none
+     * @return bool
+     */
+    protected function keepsReverseChargeRate($aProduct, $mMarketplaceTax) {
+        return !empty($aProduct['ReverseCharge']) && $mMarketplaceTax !== null;
+    }
+
+    /**
      * Try to find customer in Magento 2 by email. If it doesn't exist, it creates new customer, at the end it returns customer id
      * @return Magento\Customer\Model\Backend\Customer\Interceptor|Magento\Customer\Model\Customer\Interceptor  new created or existing customer entity
      * @throws Exception
@@ -753,7 +957,8 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $defaultShippingId = $oCustomer->getDefaultShipping();
             $defaultBillingId = $oCustomer->getDefaultBilling();
         }
-
+        //$aAddress['Gender'] value come from magnalister API and it is like: 'f' or 'm' or 'null'
+        //getGenderId() function get the 'f' and return '2', get the 'm' return '1' and get the 'null' return '3'
         $sGenderId = $this->getGenderId($aAddress['Gender']);
         $oDefaultShippingAddress = $this->getAddress($this->aNewData['AddressSets']['Shipping'], true, $defaultShippingId);
         $oDefaultBillingAddress = $this->getAddress($this->aNewData['AddressSets']['Billing'], true, $defaultBillingId);
@@ -773,12 +978,20 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $oStore = $this->getMagentoStore();
             $websiteId = $this->getMagentoStore()->getWebsiteId();
 
+            //get the prefix customer name with the condition if $gender === 'f' ? 'Ms.' : 'Mr.' else  $gender = NULL
+            $GenderPrefix = $this->getTranslateGenderPrefix($aAddress['Gender']);
+            // Validate DayOfBirth for Magento 2 strict type checking
+            $dobValue = null;
+            if (isset($aAddress['DayOfBirth']) && is_string($aAddress['DayOfBirth']) && $aAddress['DayOfBirth'] !== '') {
+                $dobValue = $aAddress['DayOfBirth'];
+            }
+
             $oCustomer->setWebsiteId($websiteId)
                 ->setStore($oStore)
                 ->setFirstname($aAddress['Firstname'])
-                ->setDob($aAddress['DayOfBirth'])
+                ->setDob($dobValue)
                 ->setLastname($aAddress['Lastname'])
-                ->setPrefix($aAddress['Gender'] === 'f' ? 'Ms.' : 'Mr.')
+                ->setPrefix($GenderPrefix)
                 ->setGender($sGenderId)
                 ->setMobile($aAddress['Phone'])
                 ->setEmail($aAddress['EMail'])
@@ -831,7 +1044,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
         // Validation and manipulation of address fields so data can be added into magento 2
         $this->validateAndModifyAddressFields($aAddress);
 
-        $street = (isset($this->aNewData['MPSpecific']['DeliveryPackstation']['PackstationID']) ) ? array('Packstation ' . $this->aNewData['MPSpecific']['DeliveryPackstation']['PackstationID']) : array($aAddress['StreetAddress']);
+        $street = (isset($this->aNewData['MPSpecific']['DeliveryPackstation']['PackstationID']) ) ? array('Packstation ' . $this->aNewData['MPSpecific']['DeliveryPackstation']['PackstationID']) : array($aAddress['StreetAddress'] . (isset($aAddress['AddressAddition']) ? "\n" . $aAddress['AddressAddition'] : ''));
 
         if ($customerAddress) {
             //customer address
@@ -847,10 +1060,11 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             //order address
             $address = MLMagento2Alias::CreateObjectManagerProvider('\Magento\Sales\Model\Order\Address');
         }
-
+        //get the prefix customer name with the condition if $gender === 'f' ? 'Ms.' : 'Mr.' else  $gender = NULL
+        $GenderPrefix = $this->getTranslateGenderPrefix($aAddress['Gender']);
 
         $address->setCompany($aAddress['Company'])
-            ->setPrefix($aAddress['Gender'] === 'f' ? 'Ms.' : 'Mr.')
+            ->setPrefix($GenderPrefix)
             ->setFirstname($aAddress['Firstname'])
             ->setLastname($aAddress['Lastname'])
             ->setTelephone($aAddress['Phone'])
@@ -887,7 +1101,8 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
         foreach ($activeShipping as $carrier) {
             $carrierCode = $carrier->getCarrierCode(). '_' .$carrier->getCarrierCode();
             if ($carrierCode == $carrierCodeConfig) {
-                $carrierName = !empty($carrierName) ? $carrierName : $carrier->getConfigData('title');;
+                $carrierTitle = $carrier->getConfigData('title');
+                $carrierName = !empty($carrierTitle) ? $carrierTitle : $carrierName;
                 break;
             }
         }
@@ -913,12 +1128,19 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
 
 
     /**
-     * @param $sGender === 'f' ? 'mrs' : 'mr'
+     * @param $sGender === 'f' ? 'Female' : 'Male'
      * @return mixed
      */
     protected function getGenderId($sGender) {
-        $sGender = $sGender === 'f' ? 'Female' : 'Male';
+        if($sGender != null){
+            $sGender = $sGender === 'f' ? 'Female' : 'Male';
+        }else{
+            $sGender = 'Not Specified';
+        }
+
+
         $attributeRepository = MLMagento2Alias::ObjectManagerProvider('Magento\Eav\Model\AttributeRepository');
+        //the functionality get the "male" to return "1" ,get the "Female" to return "2" and get the "Not Specified" to return "3"
         $genderId = $attributeRepository->get(Magento\Customer\Api\CustomerMetadataInterface::ENTITY_TYPE_CUSTOMER, Magento\Customer\Api\Data\CustomerInterface::GENDER)
             ->getSource()->getOptionId($sGender);
         return $genderId;
@@ -1041,7 +1263,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
      * @return null
      * @throws Exception
      */
-    public function getOrderState(string $orderStatus) {
+    public function getOrderState($orderStatus) {
         $connection = $this->getMagento2Db();
         $tblSalesOrder = $connection->getTableName('sales_order_status_state');
         $orderState = $connection->getConnection(ResourceConnection::DEFAULT_CONNECTION)->fetchRow('SELECT state FROM `'.$tblSalesOrder.'` WHERE status="'.$orderStatus.'"');
@@ -1109,6 +1331,19 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
             $aAddress['Firstname'] = preg_replace($re, '_', $aAddress['Firstname']);
             $aAddress['Lastname'] = preg_replace($re, '_', $aAddress['Lastname']);
         }
+    }
+
+    /**
+     * @param $gender === 'f' ? 'mrs' : 'mr'
+     * @return mixed
+     */
+    protected function getTranslateGenderPrefix($gender){
+        if ($gender != null) {
+            $gender = $gender === 'f' ? 'Ms.' : 'Mr.';
+        }else{
+            $gender = NULL;
+        }
+        return $gender;
     }
 }
 

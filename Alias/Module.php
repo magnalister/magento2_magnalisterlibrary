@@ -37,5 +37,13 @@ class MLModule {
         return ML::gi()->instance('helper_model_table_' . MLModule::gi()->getMarketPlaceName() . '_preparedata');
 
     }
-    
+
+    /**
+     * @return ML_Base_Helper_Marketplace|object
+     *
+     */
+    public static function getMarketplaceHelper() {
+        return MLHelper::gi('Marketplace');
+
+    }
 }

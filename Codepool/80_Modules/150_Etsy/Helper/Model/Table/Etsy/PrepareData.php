@@ -74,6 +74,48 @@ class ML_Etsy_Helper_Model_Table_Etsy_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = $this->getFirstValue($aField);
     }
 
+    public function returnpolicyField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    public function productionpartnerField(&$aField) {
+        $mValue = $this->getFirstValue($aField);
+        // multi select needs an array; a single id may still be stored from before
+        if (is_array($mValue)) {
+            $aField['value'] = array_values(array_filter($mValue, 'strlen'));
+        } elseif ($mValue !== null && $mValue !== '') {
+            $aField['value'] = array((string)$mValue);
+        } else {
+            $aField['value'] = array();
+        }
+    }
+
+    public function gpsrmanufacturerField(&$aField) {
+        $aField['value'] = $this->getGpsrFieldValue($aField);
+    }
+
+    public function gpsrresponsiblepersonField(&$aField) {
+        $aField['value'] = $this->getGpsrFieldValue($aField);
+    }
+
+    /**
+     * GPSR fields are no prepare defaults: the empty value means "default of the
+     * configuration" and is resolved at upload (like the return policy). So a
+     * product that was prepared before the fields existed follows the
+     * configuration, and a later change of the default reaches it as well.
+     *
+     * @param array $aField
+     * @return string
+     */
+    protected function getGpsrFieldValue($aField) {
+        $mValue = $this->getFirstValue($aField);
+        return is_scalar($mValue) ? (string)$mValue : '';
+    }
+
+    public function processingprofileField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
     public function shippingprofileorigincountryField(&$aField) {
         $this->getShippingProfileCountry($aField);
     }

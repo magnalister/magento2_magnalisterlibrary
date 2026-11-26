@@ -27,8 +27,10 @@ class ML_Magento2PriceMinister_Model_ProductList_PriceMinister_Prepare_Match ext
             ->limit()
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter')
+            ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

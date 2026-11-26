@@ -20,7 +20,7 @@ if (!class_exists('ML', false))
 
 $expires = '';
 try {
-    $expires .= MLModul::gi()->getConfig('token.expires');
+    $expires .= MLModule::gi()->getConfig('token.expires');
     $firstToken = '';
     if (!empty($expires)) {
         if (is_numeric($expires))
@@ -47,7 +47,7 @@ try {
                     jqml.unblockUI();
                     let error = false;
                     try {
-                        data = jqml.parseJSON(data);
+                        data = JSON.parse(data);
                         console.log(data)
                     } catch (e) {
                         console.log(e);

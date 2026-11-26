@@ -303,6 +303,15 @@ abstract class ML_Productlist_Model_ProductList_Abstract{
 
                     if (isset($attribute['Values']) && is_array($attribute['Values'])) {
                         foreach ($attribute['Values'] as $attributeValue) {
+                            // Check if attributeValue has the expected matching structure (Shop.Key)
+                            if (!is_array($attributeValue) || !isset($attributeValue['Shop']) || !is_array($attributeValue['Shop'])) {
+                                continue; // Skip values that don't have the matching structure
+                            }
+
+                            if (!isset($attributeValue['Shop']['Key'])) {
+                                continue; // Skip if Shop.Key doesn't exist
+                            }
+
                             if (!is_array($attributeValue['Shop']['Key'])) {
                                 $attributeValue['Shop']['Key'] = array($attributeValue['Shop']['Key']);
                             }

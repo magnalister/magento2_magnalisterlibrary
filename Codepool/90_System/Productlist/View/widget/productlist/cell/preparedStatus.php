@@ -46,6 +46,19 @@ if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {
                     </td>
                 <?php } ?>
             </tr>
+            <?php
+            if (ML_Productlist_Model_ProductListDependency_Abstract::isProductCrossPrepared($oProduct->get('id'))) {
+                $sCrossPrepareType = ML_Productlist_Model_ProductListDependency_Abstract::getCurrentPrepareType();
+                $sCrossLabel = ($sCrossPrepareType === 'apply')
+                    ? MLI18n::gi()->get('Productlist_CrossPrepared_sTypeMatch')
+                    : MLI18n::gi()->get('Productlist_CrossPrepared_sTypeApply');
+                ?>
+                <tr>
+                    <td colspan="<?php echo count($aPreparedData); ?>">
+                        <span class="ml-cross-prepared-type"><?php echo $sCrossLabel; ?></span>
+                    </td>
+                </tr>
+            <?php } ?>
         </table>
     <?php } catch (Exception $oEx) {
         MLMessage::gi()->addDebug($oEx);

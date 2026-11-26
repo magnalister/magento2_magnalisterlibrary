@@ -32,6 +32,8 @@ class ML_Check24_Helper_Model_Service_Product {
      */
     protected $oVariant = null;
     protected $aData = null;
+    /** @var string set in setProduct(); declared so PHP 8.2+ does not create it dynamically (OTRS 615886) */
+    protected $sPrepareType = '';
 
     public function __call($sName, $mValue) {
         return $sName . '()';
@@ -92,7 +94,7 @@ class ML_Check24_Helper_Model_Service_Product {
             ) as $sField) {
                 if (method_exists($this, 'get' . $sField)) {
                     $mValue = $this->{'get' . $sField}();
-                    if (is_array($mValue)) {
+                    if (is_array($mValue) && !empty($mValue)) {
                         foreach ($mValue as $sKey => $mCurrentValue) {
                             if (empty($mCurrentValue)) {
                                 unset($mValue[$sKey]);
@@ -100,7 +102,7 @@ class ML_Check24_Helper_Model_Service_Product {
                         }
                         $mValue = empty($mValue) ? null : $mValue;
                     }
-                    if ($mValue !== null) {
+                    if ($mValue !== null ) {
                         $aData[$sField] = $mValue;
                     }
                 } else {
@@ -113,6 +115,17 @@ class ML_Check24_Helper_Model_Service_Product {
             $this->aData = $aData;
         }
         return $this->aData;
+    }
+
+    private function GPSRFieldUmlauts($sFieldName) {
+        if ((strpos($sFieldName, 'Hersteller') === false)) {
+            return $sFieldName;
+        }
+        if ($sFieldName == 'Hersteller_Strasse_Hausnummer') {
+            return 'Hersteller_Straße_Hausnummer';
+        }
+        // other 'Hersteller' fields have no special characters
+        return $sFieldName;
     }
 
     protected function getSKU() {
@@ -185,11 +198,19 @@ class ML_Check24_Helper_Model_Service_Product {
     }
 
     protected function getShippingTime() {
-        return $this->oPrepare->get('ShippingTime');
+        $value = $this->oPrepare->get('ShippingTime');
+        if(empty($value)) {
+            $value= '1';
+        }
+        return $value;
     }
 
     protected function getShippingCost() {
-        return $this->oPrepare->get('ShippingCost');
+        $value = $this->oPrepare->get('ShippingCost');
+        if(empty($value)) {
+            $value= '1';
+        }
+        return $value;
     }
 
     protected function getDeliveryMode() {
@@ -233,7 +254,14 @@ class ML_Check24_Helper_Model_Service_Product {
     }
 
     protected function getWeight() {
-        return $this->oVariant->getWeight();
+        //in shopware 6 the weight is inheritance of parent product and the variaton weight is null by default
+        $value = $this->oVariant->getWeight();
+        //check if the variation weight is empty, fill it parent weight
+        if(empty($value)){
+            $ParentProduct = $this->oVariant->get('ParentId') === '0' ? $this->oVariant : $this->oVariant->getParent();
+            $value=  $ParentProduct->getWeight();
+        }
+        return $value;
     }
 
     protected function getCategoryPath() {

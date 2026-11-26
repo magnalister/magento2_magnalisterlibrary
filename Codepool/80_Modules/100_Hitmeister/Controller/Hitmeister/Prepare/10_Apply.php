@@ -20,8 +20,15 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selecti
 
 class ML_Hitmeister_Controller_Hitmeister_Prepare_Apply extends ML_Productlist_Controller_Widget_ProductList_Selection {
 
+    protected $aPreparationResetFields = array(
+        'reset_title' => 'Title',
+        'reset_subtitle' => 'Subtitle',
+        'reset_description' => 'Description',
+        'reset_pictures' => 'Images',
+        'reset_attributes' => 'ShopVariation',
+    );
     public static function getTabTitle() {
-        return MLI18n::gi()->get('hitmeister_prepare_apply');
+        return MLI18n::gi()->get('module_tab_label_create_new_product');
     }
     
     public static function getTabDefault () {
@@ -54,24 +61,31 @@ class ML_Hitmeister_Controller_Hitmeister_Prepare_Apply extends ML_Productlist_C
                             }
                             case 'resetdescription':{//set products description of hitmeister to actual product-description
                                 if($oModel->exists()){
-                                    $sLang = MLModul::gi()->getConfig('lang');
+                                    $sLang = MLModule::gi()->getConfig('lang');
 
-                                    MLProduct::factory()->set('id',$iPid)->setLang($sLang);
-                                    $sName = MLProduct::factory()->set('id',$iPid)->getName();
+                                    // one instance for title, description and images, so all three come from the
+                                    // configured language; setLang() is not chained because the Magento adapters return nothing
+                                    /* @var $oProduct ML_Shop_Model_Product_Abstract */
+                                    $oProduct = MLProduct::factory()->set('id', $iPid);
+                                    $oProduct->setLang($sLang);
+
+                                    $sName = $oProduct->getName();
                                     if (isset($sName) === true) {
                                         $oModel->set('Title', $sName)->save();
                                     } else {
                                         $oModel->set('Title', '')->save();
                                     }
 
-                                    $sDescription = MLProduct::factory()->set('id',$iPid)->getDescription();
+                                    /* @var $oPrepareHelper ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData */
+                                    $oPrepareHelper = MLHelper::gi('Model_Table_Hitmeister_PrepareData');
+                                    $sDescription = $oPrepareHelper->setProduct($oProduct)->getShopDescription();
                                     if (isset($sDescription) === true) {
                                         $oModel->set('Description', $sDescription)->save();
                                     } else {
                                         $oModel->set('Description', '')->save();
                                     }
 
-                                    $aImages = MLProduct::factory()->set('id',$iPid)->getImages();
+                                    $aImages = $oProduct->getImages();
                                     if (empty($aImages) === false) {
                                         $aIds = array();
                                         foreach ($aImages as $sImagePath) {

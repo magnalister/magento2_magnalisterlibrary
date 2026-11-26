@@ -65,7 +65,7 @@ class ML_MercadoLivre_Controller_MercadoLivre_Listings_Inventory extends ML_List
 			),
 			'LastSync' => array (
 				'Label' => $oI18n->ML_GENERIC_LASTSYNC,
-				'Sorter' => null,
+				'Sorter' => 'lastsync',
 				'Getter' => 'getItemLastSyncTime',
 				'Field' => null
 			),

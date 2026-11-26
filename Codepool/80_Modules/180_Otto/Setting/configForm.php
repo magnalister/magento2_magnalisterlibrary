@@ -34,6 +34,7 @@ MLSetting::gi()->add('otto_config_priceandstock', array(
 
 MLSetting::gi()->add('otto_config_order', array(
     'orderimport' => '{#setting:formgroups_otto__orderimport#}',
+    'guidelines' => '{#setting:formgroups_otto__guidelines#}',
     'mwst' => '{#setting:formgroups__mwst#}',
     'orderstatusimport' => '{#setting:formgroups_otto__orderstatusimport#}',
     'paymentandshipping' => '{#setting:formgroups_otto_paymentandshipping#}',

@@ -49,6 +49,7 @@ if($sIfStatement) { ?>
                 <?php echo str_replace(array('<', '>', '"', '&amp;hellip;'), array('&lt;', '&gt;', '&quot;', '&hellip;'), fixHTMLUTF8Entities($aItem['title'])); ?>
             <?php } ?>
             <?php echo str_replace(array('<', '>', '"', '&amp;hellip;'), array('&lt;', '&gt;', '&quot;', '&hellip;'), fixHTMLUTF8Entities($aItem['label'])); ?>
+            <?php if (!empty($aItem['badge'])) { ?><b class="ml-tab-badge"><?php echo $aItem['badge'] ?></b><?php } ?>
         </a>
         <?php if ($translationData) { ?>
             <div class="ml-translate-toolbar">

@@ -58,7 +58,7 @@
     } catch (Exception $oEx) {
         MLSetting::gi()->set('catSelectorJSInit', true);
         ?>
-        <script type="text/javascript">//<![CDATA[
+        <script type="text/javascript">/*<![CDATA[*/
             (function($) {
                 function escapeSelector(s){
                     return s.replace( /(:|\.|\[|\])/g, "\\$1" );
@@ -88,5 +88,5 @@
                     });
                 });
             })(jqml);
-        //]]></script>
+        /*]]>*/</script>
 <?php } ?>

@@ -21,7 +21,7 @@ MLFilesystem::gi()->loadClass('Productlist_Controller_Widget_ProductList_Selecti
 class ML_PriceMinister_Controller_PriceMinister_Prepare_Match extends ML_Productlist_Controller_Widget_ProductList_Selection {
     
     public static function getTabTitle() {
-        return MLI18n::gi()->get('ML_AMAZON_PRODUCT_MATCHING');
+        return MLI18n::gi()->get('module_tab_label_product_matching');
     }
     
     public static function getTabDefault () {

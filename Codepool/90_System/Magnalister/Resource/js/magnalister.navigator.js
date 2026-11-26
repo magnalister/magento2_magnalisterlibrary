@@ -1,33 +1,159 @@
 (function ($) {
     $(document).ready(function () {
-        const tabsBox = document.querySelector(".ml-tabs-box");
-        let marketplaceDiv = document.querySelector('.ml-wrapper');
-        let staticTabsDiv = document.querySelector('#ml-static-tabs')
-        let tabLine = document.querySelector('.ml-tabLine');
-        let lastScrollTop = 0;
-        let previousWindowWidth = window.innerWidth;
-        const icons = document.querySelectorAll('.ml-icon');
-        const tab = document.querySelector('.ml-tabs-box');
+        const marketplaceDiv = document.querySelector('.ml-wrapper');
+        // Without marketplace tabs there is no scrollable strip to manage.
+        if (!marketplaceDiv) {
+            return;
+        }
+        const staticTabsDiv = document.querySelector('#ml-static-tabs');
+        const tabLine = document.querySelector('.ml-tabLine');
+        const icons = marketplaceDiv.querySelectorAll('.ml-icon');
+        const tab = marketplaceDiv.querySelector('.ml-tabs-box');
 
         icons.forEach(icon => {
             icon.addEventListener('click', () => {
-                tab.style = "";
                 tab.scrollLeft += icon.firstElementChild.classList.contains('ml-arrow-slider-right') ? 150 : -150;
             })
         });
 
         tab.addEventListener('scroll', (e)=>{
             magnalisterUpdateIcons(e.target.scrollLeft);
-        })
+        });
+
+        // Wheel scroll with progressive acceleration:
+        // Each consecutive wheel event within RAPID_WINDOW_MS in the same direction
+        // increases the streak, which scales the per-tick scroll amount.
+        // After 2 rapid scrolls, the per-tick distance starts growing until MAX_STEP.
+        const BASE_STEP = 50;
+        const MAX_STEP = 300;
+        const STEP_INCREMENT = 40;
+        const RAPID_WINDOW_MS = 220;
+        let wheelLastTime = 0;
+        let wheelStreak = 0;
+        let wheelLastDir = 0;
+
+        tab.addEventListener('wheel', (e)=>{
+            e.preventDefault();
+            const now = Date.now();
+            const dir = e.deltaY < 0 ? -1 : 1;
+            const sinceLast = now - wheelLastTime;
+
+            if (sinceLast < RAPID_WINDOW_MS && dir === wheelLastDir) {
+                wheelStreak++;
+            } else {
+                wheelStreak = 0;
+            }
+            wheelLastTime = now;
+            wheelLastDir = dir;
+
+            let step = BASE_STEP;
+            if (wheelStreak >= 2) {
+                step = Math.min(BASE_STEP + (wheelStreak - 1) * STEP_INCREMENT, MAX_STEP);
+            }
+
+            tab.scrollBy({
+                left: dir * step,
+                behavior: 'auto'
+            });
+        });
+
+        // ------- Marketplace search / filter -------
+        const searchWrap = document.querySelector('.ml-marketplace-search');
+        if (searchWrap) {
+            const searchInput = searchWrap.querySelector('.ml-marketplace-search-input');
+            const searchToggle = searchWrap.querySelector('.ml-marketplace-search-toggle');
+            const searchClear = searchWrap.querySelector('.ml-marketplace-search-clear');
+
+            function magnalisterGetTabLabel(li) {
+                const a = li.querySelector('a');
+                if (!a) return '';
+                const parts = [];
+                if (a.title) parts.push(a.title);
+                const img = a.querySelector('img');
+                if (img && img.alt) parts.push(img.alt);
+                parts.push(a.textContent || '');
+                return parts.join(' ').toLowerCase();
+            }
+
+            function magnalisterApplySearch(rawQuery) {
+                const query = (rawQuery || '').trim().toLowerCase();
+                const liTabs = document.querySelectorAll('.ml-wrapper .ml-tabs-box li');
+                liTabs.forEach(li => {
+                    if (!query) {
+                        li.classList.remove('ml-filtered-out');
+                        return;
+                    }
+                    const label = magnalisterGetTabLabel(li);
+                    if (label.indexOf(query) !== -1) {
+                        li.classList.remove('ml-filtered-out');
+                    } else {
+                        li.classList.add('ml-filtered-out');
+                    }
+                });
+
+                // Reset horizontal scroll so filtered matches are visible.
+                if (query) {
+                    tab.scrollLeft = 0;
+                }
+                magnalisterUpdateIcons(tab.scrollLeft);
+                searchWrap.classList.toggle('ml-has-query', !!query);
+            }
+
+            function magnalisterOpenSearch() {
+                searchWrap.classList.add('ml-search-open');
+                searchInput.focus();
+            }
+
+            function magnalisterCloseSearch() {
+                searchInput.value = '';
+                magnalisterApplySearch('');
+                searchWrap.classList.remove('ml-search-open');
+            }
+
+            searchToggle.addEventListener('click', () => {
+                if (searchWrap.classList.contains('ml-search-open')) {
+                    magnalisterCloseSearch();
+                } else {
+                    magnalisterOpenSearch();
+                }
+            });
+
+            searchClear.addEventListener('click', () => {
+                magnalisterCloseSearch();
+            });
+
+            searchInput.addEventListener('input', (e) => {
+                magnalisterApplySearch(e.target.value);
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    magnalisterCloseSearch();
+                }
+            });
+
+            searchInput.addEventListener('blur', () => {
+                if (!searchInput.value.trim()) {
+                    searchWrap.classList.remove('ml-search-open');
+                }
+            });
+        }
 
         function magnalisterScrollSelectedTabToView() {
+            const selected = marketplaceDiv.querySelector('li.selected');
 
-            const selected = document.querySelector(".ml-wrapper li.selected");
-
-            if (selected !== null && selected.getBoundingClientRect().bottom > 0) {
-                selected.scrollIntoView({behavior: 'instant', block: 'center', inline: 'center'});
+            if (selected !== null) {
+                // Move the tab strip only. Element.scrollIntoView() scrolls every scrollable
+                // ancestor as well - the page and, inside an iframe, the shop admin around
+                // it - which pushed the page out of view vertically.
+                const boxRect = tab.getBoundingClientRect();
+                const selectedRect = selected.getBoundingClientRect();
+                tab.scrollTo({
+                    left: tab.scrollLeft + (selectedRect.left + selectedRect.width / 2) - (boxRect.left + boxRect.width / 2),
+                    behavior: 'instant'
+                });
             }
-            magnalisterCheckSelectedElementInContainer('scrollInView');
+            magnalisterUpdateIcons(tab.scrollLeft);
         }
 
         function magnalisterCheckSelectedElementInContainer(movementType) {
@@ -42,7 +168,7 @@
             }
 
             if (selectedElement) {
-                let scrollVal = Math.round(tabsBox.scrollLeft);
+                let scrollVal = Math.round(tab.scrollLeft);
                 const selectedElementRect = selectedElement.getBoundingClientRect();
                 const containerRect = container.getBoundingClientRect();
                 let isFirstArrow = 38;
@@ -65,115 +191,73 @@
             }
         }
 
-        let tableWrap = document.querySelector('#tableWrap');
-        let tableWrapPaddingLeft = getComputedStyle(tableWrap).paddingLeft;
-
-        function magnalisterHandleWindowResize() {
-            let currentWindowWidth = window.innerWidth;
-            let changedWindowWidth = previousWindowWidth - currentWindowWidth;
-            let currentTableWrap = document.querySelector('#tableWrap');
-            let liWidthAllTabs = 0;
-            let liTabs =document.querySelectorAll('.ml-wrapper .ml-tabs-box li');
-
-            for (let i=0; i<liTabs.length; i++) {
-                liWidthAllTabs +=  liTabs[i].offsetWidth + 3;
+        // The search only earns its place when tabs are actually hidden — the same
+        // situation that shows the left/right scroll arrows.
+        //
+        // The test deliberately measures the space available with NO search widget at
+        // all. Measuring the space that is left over *after* reserving room for the
+        // widget would be circular: hiding it frees 48px, which can make the tabs fit,
+        // which hides it again. Comparing against the widget-less width makes the
+        // decision monotone, so it settles on the first pass.
+        function magnalisterUpdateSearchAvailability() {
+            // While the search is open, tabs are filtered and their measured total is
+            // meaningless — and yanking the widget away mid-typing would be hostile.
+            if (!searchWrap || searchWrap.classList.contains('ml-search-open')) {
+                return;
             }
+            const spaceWithoutSearch = tabLine.clientWidth - staticTabsDiv.offsetWidth - 3;
+            const needed = magnalisterGetAllTabsWidth() > spaceWithoutSearch;
 
-            currentTableWrapPaddingLeft = getComputedStyle(currentTableWrap).paddingLeft;
-
-            let padding = 0;
-            if ( parseInt(currentTableWrapPaddingLeft) > parseInt(tableWrapPaddingLeft)) {
-                padding = (parseInt(currentTableWrapPaddingLeft) - parseInt(tableWrapPaddingLeft)) * 2;
-            } else {
-                padding = 0;
+            if (needed === searchWrap.classList.contains('ml-search-available')) {
+                return;
             }
-
-            tableWrapPaddingLeft = currentTableWrapPaddingLeft;
-            let width;
-            if (currentWindowWidth < previousWindowWidth) {
-                if(marketplaceDiv.offsetWidth+staticTabsDiv.offsetWidth === tabLine.offsetWidth) {
-                    width = marketplaceDiv.offsetWidth - 3 - changedWindowWidth;
-                    marketplaceDiv.style.width = width + 'px';
-                }
-            } else {
-                if ((liWidthAllTabs > marketplaceDiv.offsetWidth && currentWindowWidth >800)) {
-                    width = marketplaceDiv.offsetWidth - 3 - changedWindowWidth - padding;
-                    if (width > liWidthAllTabs) {
-                        width = liWidthAllTabs;
-                    }
-                }
-                marketplaceDiv.style.width = width + 'px';
-
+            searchWrap.classList.toggle('ml-search-available', needed);
+            tabLine.classList.toggle('ml-tabs-overflow', needed);
+            if (!needed && typeof magnalisterCloseSearch === 'function') {
+                // All tabs are visible again — drop any active filter with the widget.
+                magnalisterCloseSearch();
             }
-
-            previousWindowWidth = currentWindowWidth;
-
-            magnalisterScrollSelectedTabToView();
         }
 
-        function magnalisterHandleWindowLoad() {
-            let currentWindowWidth = window.innerWidth;
-            let prestashop = document.querySelector('.prestashop');
-            let woocommerce = document.querySelector('.woocommerce');
-            reduceWidth = 0;
+        function magnalisterGetAllTabsWidth() {
             let liWidthAllTabs = 0;
-
-            liTabs =document.querySelectorAll('.ml-wrapper .ml-tabs-box li');
-
-            for (let i=0; i<liTabs.length; i++) {
-                liWidthAllTabs +=  liTabs[i].offsetWidth + 3;
+            const liTabs = document.querySelectorAll('.ml-wrapper .ml-tabs-box li');
+            for (let i = 0; i < liTabs.length; i++) {
+                liWidthAllTabs += liTabs[i].offsetWidth + 3;
             }
-
-            if (prestashop) {
-                reduceWidth = document.querySelector('.main-menu').offsetWidth;
-                currentWindowWidth -= reduceWidth;
-            }
-            if (woocommerce) {
-                reduceWidth = document.querySelector('#adminmenu').offsetWidth - 20;
-                currentWindowWidth -= reduceWidth;
-            }
-
-            tableWrapPaddingLeft = document.querySelector('#tableWrap').style.paddingLeft;
-
-            if (currentWindowWidth-2+parseInt(tableWrapPaddingLeft) < marketplaceDiv.offsetWidth + staticTabsDiv.offsetWidth) {
-                width = marketplaceDiv.offsetWidth - (marketplaceDiv.offsetWidth+staticTabsDiv.offsetWidth-currentWindowWidth) - 150;
-
-                marketplaceDiv.style.width = (width-3) + 'px';
-            }
-
-            if ((marketplaceDiv.offsetWidth + staticTabsDiv.offsetWidth < tabLine.clientWidth) && (marketplaceDiv.offsetWidth < liWidthAllTabs)) {
-                width = tabLine.clientWidth-staticTabsDiv.offsetWidth;
-                if (width > liWidthAllTabs) {
-                    width = liWidthAllTabs+3;
-                }
-                marketplaceDiv.style.width = (width-3) + 'px';
-            }
-
-            if (liWidthAllTabs <= marketplaceDiv.offsetWidth) {
-                icons[1].classList.add('ml-hide')
-                marketplaceDiv.style.paddingRight = '0';
-            } else {
-                icons[1].classList.remove('ml-hide')
-                marketplaceDiv.style.paddingRight = '3px';
-            }
-
-            magnalisterScrollSelectedTabToView();
+            return liWidthAllTabs;
         }
 
         function magnalisterUpdateIcons(scrolled_width) {
-            const clientWidth = marketplaceDiv.offsetWidth;
             icons[0].classList.toggle('ml-hide', scrolled_width <= 1);
-            let liTabs =document.querySelectorAll('.ml-wrapper .ml-tabs-box li');
-            liWidthAllTabs = 0;
-            for (let i=0; i<liTabs.length; i++) {
-                liWidthAllTabs +=  liTabs[i].offsetWidth + 3;
-            }
-            icons[1].classList.toggle('ml-hide', (liWidthAllTabs) - (clientWidth + scrolled_width) <= 1);
+            icons[1].classList.toggle('ml-hide', (tab.scrollWidth - tab.clientWidth) - scrolled_width <= 1);
             magnalisterCheckSelectedElementInContainer();
         }
 
-        window.addEventListener('resize', magnalisterHandleWindowResize);
-        window.addEventListener('load', magnalisterHandleWindowLoad);
+        // The width of the tab strip is plain CSS flexbox (see .ml-wrapper in
+        // magnalister.css), so it always fits the line. Only the search, the arrows
+        // and the position of the selected tab have to follow size changes.
+        function magnalisterUpdateLayout() {
+            magnalisterUpdateSearchAvailability();
+            magnalisterScrollSelectedTabToView();
+        }
+
+        // A ResizeObserver also catches width changes without a window resize, e.g. a
+        // vertical scrollbar appearing once the content has loaded.
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(magnalisterUpdateLayout).observe(tabLine);
+        } else {
+            window.addEventListener('resize', magnalisterUpdateLayout);
+        }
+
+        // In jQuery 3.x, $(document).ready() may fire after window 'load' event,
+        // so the load handler would never be called. Run immediately if already loaded.
+        // Tab widths are only final once the marketplace logos have loaded.
+        if (document.readyState === 'complete') {
+            magnalisterUpdateLayout();
+        } else {
+            window.addEventListener('load', magnalisterUpdateLayout);
+        }
     })
 })(jqml);
 

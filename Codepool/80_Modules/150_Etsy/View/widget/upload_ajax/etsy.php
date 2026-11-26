@@ -25,10 +25,6 @@
  if (!class_exists('ML', false))
      throw new Exception();
 ?>
-<div style="display:none;" id="js-ml-modal-uploadConfirmPurge" title="<?php echo MLI18n::gi()->get('ML_HINT_HEADLINE_CONFIRM_PURGE'); ?>">
-    <?php echo MLI18n::gi()->get('etsy_checkin_purge_popup_text'); ?>
-</div>
-
 <?php if (MLModule::gi()->getConfig('checkin.dontshowwarning') !== '1') { ?>
     <div id="js-ml-modal-uploadWarning" style="display:none;" title="<?php echo MLI18n::gi()->get('ML_STATUS_FILTER_SYNC_ITEM') ?>">
         <p><?php echo MLI18n::gi()->get('etsy_checkin_popup_text') ?></p>
@@ -134,35 +130,8 @@
                 }
             }
 
-            jqml('.js-marketplace-upload').on("click forceClick", function (event) {
-                var btn = this;
-                var form = jqml(this.form);
-                if (form.find('[value="checkinPurge"]').length > 0 && event.type === 'click') {
-                    var eModal = jqml("#js-ml-modal-uploadConfirmPurge");
-                    eModal.dialog({
-                        modal: true,
-                        width: '600px',
-                        buttons: [
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_ABORT'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    return false;
-                                }
-                            },
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_OK'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    mlEtsyUploadShowWarning(btn);
-                                    return false;
-                                }
-                            }
-                        ]
-                    });
-                } else {
-                    mlEtsyUploadShowWarning(btn);
-                }
+            jqml('.js-marketplace-upload').on("click", function () {
+                mlEtsyUploadShowWarning(this);
 
                 return false;
             });

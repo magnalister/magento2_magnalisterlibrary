@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -55,13 +55,13 @@ MLI18n::gi()->{'ebay_configform_sync_chinese_values__auto'} = '{#i18n:ebay_confi
 MLI18n::gi()->{'ebay_configform_sync_chinese_values__no'} = '{#i18n:ebay_config_general_nosync#}';
 MLI18n::gi()->{'ebay_configform_orderimport_payment_values__textfield__title'} = 'From textfield';
 MLI18n::gi()->{'ebay_configform_orderimport_payment_values__textfield__textoption'} = '1';
-MLI18n::gi()->{'ebay_configform_orderimport_payment_values__matching__title'} = 'Automatic allocation';
+MLI18n::gi()->{'ebay_configform_orderimport_payment_values__matching__title'} = 'Adopt payment method from {#setting:currentMarketplaceName#}';
 MLI18n::gi()->{'ebay_configform_orderimport_shipping_values__textfield__title'} = 'From textfield';
 MLI18n::gi()->{'ebay_configform_orderimport_shipping_values__textfield__textoption'} = '1';
-MLI18n::gi()->{'ebay_configform_orderimport_shipping_values__matching__title'} = 'Automatic allocation';
-MLI18n::gi()->{'configform_strikeprice_kind_values__OldPrice'} = 'old price';
+MLI18n::gi()->{'ebay_configform_orderimport_shipping_values__matching__title'} = 'Adopt shipping method from {#setting:currentMarketplaceName#}';
+MLI18n::gi()->{'configform_strikeprice_kind_values__OldPrice'} = 'original price';
 /*MLI18n::gi()->{'configform_strikeprice_kind_values__OldeBayPrice'} = 'old eBay price';*/
-MLI18n::gi()->{'configform_strikeprice_kind_values__ManufacturersPrice'} = 'Manufacturer\'s MRSP';
+MLI18n::gi()->{'configform_strikeprice_kind_values__ManufacturersPrice'} = 'RRP';
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.active__label'} = '';
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.active__valuehint'} = 'Activate Strike Prices';
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.active__alert'} = '<span style="color:#e31a1c;font-weight:bold">Activate Strike Prices</span><br /><br /><b>Please note:</b>Strike prices are only available on eBay for merchants with <b>premium</b> or <b>platinum</b> stores (for more details on the different eBay store options, see the eBay help pages).<br /><br />If you do not use an eBay plan that includes strike through prices and you still try to upload strike price items, <b>eBay will reject these items with an error message.</b>';
@@ -70,7 +70,7 @@ MLI18n::gi()->{'ebay_config_price__field__strikepriceoptions__help'} = '{#i18n:c
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.group__label'} = '';
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.kind__label'} = '{#i18n:configform_price_field_priceoptions_kind_label#}';
 MLI18n::gi()->{'ebay_config_price__field__strikeprice.kind__hint'} = '';
-MLI18n::gi()->{'ebay_config_price__field__strikeprice.kind__help'} = '<span style="color:#e31a1c;font-weight:bold">The Crossed Out Price on eBay Equals the Manufacturer\'s MSRP</span><br /><br />If the crossed out price is the manufacturer\'s MSRP and you want to display this information on eBay, enable the option.';
+MLI18n::gi()->{'ebay_config_price__field__strikeprice.kind__help'} = '<p><span style="color:#e31a1c;font-weight:bold;font-size:19px;line-height: 25px;">The Strikethrough Price on eBay Equals the Manufacturer\'s RRP</span></p>If the strikethrough pricing is the manufacturer\'s RRP and you want to display this information on eBay, enable the option.';
 MLI18n::gi()->{'ebay_configform_refund_reasons_values__BUYER_CANCEL'} = 'The buyer has cancelled the order.';
 MLI18n::gi()->{'ebay_configform_refund_reasons_values__SELLER_CANCEL'} = 'The seller has cancelled the order.';
 MLI18n::gi()->{'ebay_configform_refund_reasons_values__ITEM_NOT_RECEIVED'} = 'The buyer has not received the item(s)';
@@ -134,13 +134,20 @@ MLI18n::gi()->{'ebay_config_account__legend__tabident'} = 'Tab';
 MLI18n::gi()->{'ebay_config_account__field__tabident__label'} = '{#i18n:ML_LABEL_TAB_IDENT#}';
 MLI18n::gi()->{'ebay_config_account__field__tabident__help'} = '{#i18n:ML_TEXT_TAB_IDENT#}';
 MLI18n::gi()->{'ebay_config_account__field__username__label'} = 'eBay Username';
-MLI18n::gi()->{'ebay_config_account__field__username__help'} = 'Please enter your eBay username.';
+MLI18n::gi()->{'ebay_config_account__field__username__help'} = 'During the authorization process, your eBay username will be automatically filled in after you click “Request / Change Token” and will appear in this field.';
 MLI18n::gi()->{'ebay_config_account__field__username__hint'} = '';
 MLI18n::gi()->{'ebay_config_account__field__token__label'} = 'eBay Token';
 MLI18n::gi()->{'ebay_config_account__field__token__help'} = 'To apply for a new eBay token, please click the button.<br>
 If this does not open eBay in a new window, please deactivate your popup blocker.<br><br>
 The token is needed to allow you to access eBay via the magnalister interface.<br>
 Please follow the steps in the eBay window to apply for a token and connect your online Shop with eBay via magnalister.';
+MLI18n::gi()->{'ebay_config_token_popup_header'} = 'Authorize magnalister for eBay';
+MLI18n::gi()->{'ebay_config_token_popup_content'} = '
+<p>You are about to request or update an eBay token to connect the magnalister plugin.</p>
+<p>You will now be redirected to eBay to complete the authorization process.</p>
+<p><strong>Important:</strong> Before continuing, please log out of all eBay accounts.</p>
+<p>If you remain logged in, the token may be issued for the wrong eBay account, which could stop orders from importing and prevent price synchronization.</p>
+';
 MLI18n::gi()->{'ebay_config_account__field__site__label'} = 'eBay Site';
 MLI18n::gi()->{'ebay_config_account__field__site__help'} = 'For which country should your products be listed?';
 MLI18n::gi()->{'ebay_config_account__field__currency__label'} = 'Currency';
@@ -175,7 +182,7 @@ Error reports from eBay will also be made in the selected language.';
 MLI18n::gi()->{'ebay_config_prepare__field__dispatchtimemax__label'} = 'Lead Time';
 MLI18n::gi()->{'ebay_config_prepare__field__dispatchtimemax__help'} = 'Maximum amount of time required before the item is shipped. This will be visible on eBay.';
 MLI18n::gi()->{'ebay_config_prepare__field__topten__label'} = 'Category Quick-Selection';
-MLI18n::gi()->{'ebay_config_prepare__field__topten__help'} = 'Show the Quick Select Category under Prepare Items.';
+MLI18n::gi()->{'ebay_config_prepare__field__topten__help'} = 'Enables the Category Quick Selection under "Prepare Items". When preparing a product, the category dropdown will show an additional "Quick Select Category" group at the top containing your most frequently used categories. The selected value determines the maximum number of recently used categories shown in that group. "All" displays all previously used categories without any limit.';
 MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__label'} = 'Gallery Images';
 MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__help'} = '<b>Gallery Images</b><br /><br />
                 Gallery images appear in the search result list on eBay. This improves the visibility of your items, and thus also the potential selling outcome.<br /><br />
@@ -184,35 +191,35 @@ MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__help'} = '<b>Gallery Im
                 <b>eBay Fees</b><br /><br />
                 &quot;Gallery Plus&quot; is <span style="color:#e31a1c">subject to fee on eBay</span> in some categories! RedGecko GmbH does not care responsibility for any eBay fees caused.<br /><br />
                 <b>Further information</b><br /><br />
-                Please refer to the <a href="http://pages.ebay.com/help/sell/gallery-upgrade.html" target="_blank">eBay help pages</a> for further information.';
+                Please refer to the <a href="https://www.ebay.com/help/selling/listings/adding-pictures-listings?id=4148" target="_blank">eBay help pages</a> for further information.';
 MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__hint'} = 'Gallery<br />("Plus" can be <span style="color:#e31a1c">subject of fee</span> in some categories)';
 MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__alert__Plus__title'} = 'Please note';
-MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__alert__Plus__content'} = 'Gallery Plus means a  pop-up window with a bigger view of the item, when the customer points with the mouse on the item within the search result list. Please note that the image size must be <b>at least 800x800 px</b>.<br /><br />The usage of <b>Gallery Plus</b> can <span style="color:#e31a1c">cause extra fees</span> in some eBay categories. See <a href="http://pages.ebay.com/help/sell/gallery-upgrade.html" target="_blank">eBay help page</a> for details.<br /><br />RedGecko GmbH is not responsible for any costs caused.';
+MLI18n::gi()->{'ebay_config_prepare__field__gallerytype__alert__Plus__content'} = 'Gallery Plus means a  pop-up window with a bigger view of the item, when the customer points with the mouse on the item within the search result list. Please note that the image size must be <b>at least 800x800 px</b>.<br /><br />The usage of <b>Gallery Plus</b> can <span style="color:#e31a1c">cause extra fees</span> in some eBay categories. See <a href="https://www.ebay.com/help/selling/listings/adding-pictures-listings?id=4148" target="_blank">eBay help page</a> for details.<br /><br />RedGecko GmbH is not responsible for any costs caused.';
 MLI18n::gi()->{'ebay_config_prepare__field__variationdimensionforpictures__label'} = 'Picture Pack Variation dimension';
 MLI18n::gi()->{'ebay_config_prepare__field__variationdimensionforpictures__help'} = 'If you have variation images stored along with your product data, the Picture Pack will submit them to eBay with the product upload.<br />
                 eBay allows only one variation dimension: If you take e.g. color, the main picture on eBay&apos;s product page will change whenever the buyer chooses an other color.<br /><br />
                 This setting here is the default value. You can change it in the preparation form for each product.<br />
                 If you want to change it afterwards, you have to prepare and upload the product anew.';
-MLI18n::gi()->{'ebay_config_prepare__field__paymentsellerprofile__label'} = 'frame conditions: Payment methods';
-MLI18n::gi()->{'ebay_config_prepare__field__paymentsellerprofile__help'} = 'You use the “frame conditions for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be chosen individually. Conditions are now taken from the eBay profile.<br /><br />
+MLI18n::gi()->{'ebay_config_prepare__field__paymentsellerprofile__label'} = 'Business policies: Payment methods';
+MLI18n::gi()->{'ebay_config_prepare__field__paymentsellerprofile__help'} = 'You use the “Business policies for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be chosen individually. Conditions are now taken from the eBay profile.<br /><br />
 Please select the prefared profile for payment conditions. This is mandantory. You can select a different profile in the item preparation if you have several profiles on eBay.
 ';
 MLI18n::gi()->{'ebay_config_prepare__field__paymentsellerprofile__help_subfields'} = '<b>Hint:</b><br />
 This field is not editable since you are using the eBay frame-conditions. Please use the selection-field
-<b>frame condition: Payment methods</b> to determine the profile for payment conditions.';
+<b>Business policies: Payment methods</b> to determine the profile for payment conditions.';
 MLI18n::gi()->{'ebay_config_prepare__field__paymentmethods__label'} = 'Payment Methods';
 MLI18n::gi()->{'ebay_config_prepare__field__paymentmethods__help'} = 'Preferences for payment methods ( multi-select with Ctrl+click).<br /><br />Here you can select the payment methods provided by eBay.<br /><br />If you use „eBay Managed Payments", eBay will not provide any further information about the payment method used by the buyer.';
 MLI18n::gi()->{'ebay_config_prepare__field__paypal.address__label'} = 'PayPal E-Mail Address';
 MLI18n::gi()->{'ebay_config_prepare__field__paypal.address__help'} = 'The emails address provided to eBay for PayPal payments. This is required to upload eBay store items.';
 MLI18n::gi()->{'ebay_config_prepare__field__paymentinstructions__label'} = 'Payment Instructions';
 MLI18n::gi()->{'ebay_config_prepare__field__paymentinstructions__help'} = 'Please enter text here that should appear in the item page under \'Seller\'s Payment Instructions\'***. Maximum 500 characters (text only, no HTML). ';
-MLI18n::gi()->{'ebay_config_prepare__field__shippingsellerprofile__label'} = 'frame conditions: Shipment';
+MLI18n::gi()->{'ebay_config_prepare__field__shippingsellerprofile__label'} = 'Business policies: Shipment';
 MLI18n::gi()->{'ebay_config_prepare__field__shippingsellerprofile__help'} = '<b>Selection of frame-condition-profile for shipment</b><br /><br />
-You use the “frame conditions for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be chosen individually. Conditions are now taken from the eBay profile.<br /><br />
+You use the “Business policies for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be chosen individually. Conditions are now taken from the eBay profile.<br /><br />
 Please select the prefared profile for shipping conditions. This is mandantory. You can select a different profile in the item preparation if you have several profiles on eBay.';
 MLI18n::gi()->{'ebay_config_prepare__field__shippingsellerprofile__help_subfields'} = '<b>Hint:</b><br />
 This field is not editable since you are using the eBay frame-conditions. Please use the selection-field
-<b>frame condition: shipping methods</b> to determine the profile for shipping conditions.';
+<b>Business policies: shipping methods</b> to determine the profile for shipping conditions.';
 MLI18n::gi()->{'ebay_config_prepare__field__shippinglocalcontainer__label'} = 'Domestic Shipping';
 MLI18n::gi()->{'ebay_config_prepare__field__shippinglocalcontainer__help'} = 'Please choose one or more shipping methods to set as standard. <br /><br />Enter a number under Shipping Costs (without currency specification), or "=WEIGHT" to set the shipping costs according to the item weight.
 <div class="ui-dialog-titlebar ">
@@ -241,14 +248,14 @@ MLI18n::gi()->{'ebay_config_prepare__field__shippinginternationalprofile__option
 MLI18n::gi()->{'ebay_config_prepare__field__shippinginternationalprofile__notavailible'} = 'Only when `<i>International Shipping</i>` is activated.';
 MLI18n::gi()->{'ebay_config_prepare__field__shippinginternationalprofile__optional__select__false'} = 'Don&apos;t use Shipping Profile';
 MLI18n::gi()->{'ebay_config_prepare__field__shippinginternationalprofile__optional__select__true'} = 'Use Shipping Profile';
-MLI18n::gi()->{'ebay_config_prepare__field__returnsellerprofile__label'} = 'frame conditions: Reshipment';
+MLI18n::gi()->{'ebay_config_prepare__field__returnsellerprofile__label'} = 'Business policies: Reshipment';
 MLI18n::gi()->{'ebay_config_prepare__field__returnsellerprofile__help'} = '<b>Selection of frame-condition-profile for reshipment</b><br /><br />
-You use the “Frame conditions for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
+You use the “Business policies for offers” function on eBay. That means that payment-, shipping- and reshipment conditions can’t be individually chosen. Conditions are now taken from the eBay profile.<br /><br />
 Please select the prefared profile for reshipment conditions. This is mandantory. You can select a different profile in the item preparation if you have several profiles on eBay.
 ';
 MLI18n::gi()->{'ebay_config_prepare__field__returnsellerprofile__help_subfields'} = '<b>Hint:</b><br />
 This field is not editable since you are using the eBay frame-conditions. Please use the selection-field
-<b>frame condition: reshipment</b> to determine the profile for reshipment conditions.';
+<b>Business policies: reshipment</b> to determine the profile for reshipment conditions.';
 MLI18n::gi()->{'ebay_config_prepare__field__returnpolicy.returnsaccepted__label'} = 'Returns Accepted';
 MLI18n::gi()->{'ebay_config_prepare__field__returnpolicy.returnswithin__label'} = 'Returns Within ';
 MLI18n::gi()->{'ebay_config_prepare__field__returnpolicy.returnswithin__help'} = 'Time period within which returns will be accepted.';
@@ -259,6 +266,10 @@ MLI18n::gi()->{'ebay_config_prepare__field__usevariations__label'} = 'Variations
 MLI18n::gi()->{'ebay_config_prepare__field__usevariations__help'} = 'Products that are available with variations (such as size or colour) in your Shop will be transferred with these variations to eBay.<br /><br /> The Quantity setting will then apply to each individual variation.<br /><br />
 <b>Example:</b> If you have 8 of an item in blue, 5 in green and 2 in black, under Quantity you have selected "Transfer Shop inventory minus value from the right field", and entered "2" in the field, the item will them be available as 6 in blue and 3 in green.<br /><br /><b>Please note:</b>It may occur that a variation you are using (such as size or colour) will also appear in the Attribute Selection for the category. In this case your variation will be used instead of the attribute.';
 MLI18n::gi()->{'ebay_config_prepare__field__usevariations__valuehint'} = 'Transfer variations';
+MLI18n::gi()->{'ebay_config_prepare__field__baseprice.variations.disable__label'} = 'Base price in variation names';
+MLI18n::gi()->{'ebay_config_prepare__field__baseprice.variations.disable__help'} = 'By default, for variation listings with different base prices per variant, the base price is automatically appended to the variation name (e.g. "0.5 l (2.50 EUR / Litre)").<br /><br />This is necessary because eBay does not support dedicated base price fields at the variation level.<br /><br /><b>Important note:</b> eBay does not allow changing variation names after listing. The base price in the variation name cannot be updated after price changes and will be displayed as outdated.<br /><br /><span style="color:#e31a1c"><b>Legal notice:</b> Enabling this option (disabling base prices in variation names) may have legal consequences in some countries. In Germany, the Price Indication Regulation (PAngV) requires that for products sold by weight, volume, length or area, the base price per unit must be displayed for each variation. Missing base price information can lead to cease-and-desist notices (e.g. by the IDO Verband). Please check the legal requirements of your country.</span>';
+MLI18n::gi()->{'ebay_config_prepare__field__baseprice.variations.disable__valuehint'} = 'Disable base price in variation names';
+MLI18n::gi()->{'ebay_config_prepare__field__baseprice.variations.disable__alert'} = '<b>Legal Notice</b><br /><br />You are about to disable base price information in variation names.<br /><br />In some countries (e.g. Germany), displaying the base price per unit is legally required (PAngV). Since eBay does not provide dedicated fields for per-variation base prices, the variation name is the only place where the base price can be displayed for each variant.<br /><br /><b>Missing base price information can lead to cease-and-desist notices</b> (e.g. by the IDO Verband, approx. 232 EUR per notice).<br /><br />Do you want to proceed?';
 MLI18n::gi()->{'ebay_config_prepare__field__useprefilledinfo__label'} = 'Product Information';
 MLI18n::gi()->{'ebay_config_prepare__field__useprefilledinfo__help'} = 'Function activated: Show the eBay product information, if found. Only applicable if EAN is used.';
 MLI18n::gi()->{'ebay_config_prepare__field__useprefilledinfo__valuehint'} = 'show eBay prefilled Product information';
@@ -266,6 +277,14 @@ MLI18n::gi()->{'ebay_config_prepare__field__privatelisting__label'} = 'Private L
 MLI18n::gi()->{'ebay_config_prepare__field__privatelisting__help'} = 'Activate this setting to mark listings as \'Private\'. This will make your buyer/bidder list not publicly visible. <span style="color:#e31a1c">requires payment</span> ';
 MLI18n::gi()->{'ebay_config_prepare__field__privatelisting__hint'} = '{#i18n:ebay_prepare_apply_form__field__privatelisting__hint#}';
 MLI18n::gi()->{'ebay_config_prepare__field__privatelisting__valuehint'} = 'Make buyer/bidder list private';
+MLI18n::gi()->{'ebay_config_prepare__field__autopay__label'} = 'AutoPay';
+MLI18n::gi()->{'ebay_config_prepare__field__autopay__valuehint'} = 'Require immediate payment when buyer uses Buy It Now.';
+MLI18n::gi()->{'ebay_config_prepare__field__autopay__help'} = 'Function activated: Require immediate payment when buyer uses Buy It Now.<br /><br />
+<strong>Notes:</strong><ul>
+<li>This function is not available for all sellers. Check in your eBay account if you are authorized for this, or apply for authorization from eBay if necessary.</li><br />
+<li>This function is not applicable in all categories, especially not in real estate categories. If you don\'t see a checkbox for it in the item preparation, it\'s not applicable.</li><br />
+<li>For auction-style listings, the function only applies if no bid has been placed yet and a buyer purchases at the Buy It Now price.</li></ul>';
+MLI18n::gi()->{'ebay_config_prepare__field__autopay__hint'} = '{#i18n:ebay_prepare_apply_form__field__autopay__hint#}';
 MLI18n::gi()->{'ebay_config_prepare__field__restrictedtobusiness__label'} = 'Restrict to Business';
 MLI18n::gi()->{'ebay_config_prepare__field__restrictedtobusiness__help'} = 'Only business customers are allowed to buy the items.';
 MLI18n::gi()->{'ebay_config_prepare__field__restrictedtobusiness__valuehint'} = 'Items can be bought only by business customers';
@@ -297,10 +316,14 @@ MLI18n::gi()->{'ebay_config_prepare__field__picturepack__valuehint'} = 'activate
 MLI18n::gi()->{'ebay_config_prepare__field__productfield.brand__label'} = 'Brand';
 MLI18n::gi()->{'ebay_config_prepare__field__productfield.tecdocktype__label'} = 'TecDoc KType';
 MLI18n::gi()->{'ebay_config_prepare__field__productfield.tecdocktype__help'} = '<strong>For Motor parts only</strong><br /><br />
-                If you store the TecDoc KType in your Shop`s database, and you want to use it also for eBay listings, 
-                choose the database table and column where the KType is stored.<br /><br />
+                If you store the <strong>TecDoc KType</strong> in your Shop, and you want to use it also for eBay listings, 
+                choose the product property where the KType is stored.<br /><br />
                 The KType will be then (if existent for the given item) transferred to eBay,
-                 so that the item can be found easily on the basis of the TecDoc compatibility list.';
+                so that the item can be found easily on the basis of the TecDoc compatibility list.';
+MLI18n::gi()->{'ebay_config_prepare__field__productfield.tecdocktypeconstraints__label'} = 'TecDoc KType Constraints';
+MLI18n::gi()->{'ebay_config_prepare__field__productfield.tecdocktypeconstraints__help'} = '<strong>For Motor parts only</strong><br /><br />
+		If you store the <strong>TecDoc KType</strong> in the store and transfer it to eBay, you can choose the product property here where you have notes on restrictions that should be displayed accordingly on eBay.<br /><br />
+		Only use this field if you are also transferring <strong>TecDoc KType</strong> (or ePID numbers for motorcycles).';
 MLI18n::gi()->{'ebay_config_prepare__field__fixed.quantity__label'} = 'Number of items';
 MLI18n::gi()->{'ebay_config_prepare__field__fixed.quantity__help'} = 'Please enter how much of the inventory should be available on the marketplace.<br/>
                         <br/>
@@ -326,21 +349,6 @@ If the “number of items” option is “global (from the right field)”, limi
 MLI18n::gi()->{'ebay_config_prepare__field__chinese.quantity__label'} = 'Number of Items';
 MLI18n::gi()->{'ebay_config_prepare__field__fixed.duration__label'} = 'Listings Duration';
 MLI18n::gi()->{'ebay_config_prepare__field__fixed.duration__help'} = 'Preparation for the duration of fixed-price-listings. The configuration can be changed in the item preparation.';
-MLI18n::gi()->{'ebay_config_prepare__field__ebayplus__label'} = 'eBay Plus';
-MLI18n::gi()->{'ebay_config_prepare__field__ebayplus__valuehint'} = 'Publish article with eBay Plus';
-MLI18n::gi()->{'ebay_config_prepare__field__ebayplus__help'} = '<a href="http://verkaeuferportal.ebay.de/ebay-plus" target="_blank">eBay Plus</a> can be activated via the eBay account if eBay unlocked the function for you. This feature is only offered for eBay Germany at the moment.<br /><br />
-The here found checkbox is a presetting for the upload via magnalister. It can be clicked when eBay Plus is active in your account. It has no influence on the presetting for eBay articles (this can only be activated via your eBay account).<br /><br />
-If the checkbox is not selectable even though you activated the function on eBay, please save your configuration ones (magnalister recalls the recent configuration from eBay at this connection).<br /><br />
-<b>Hint:</b>
-<ul>
-<li>Additional conditions must be complied for eBay Plus listings:
-1 month reshipment period, possibility of paypal-payment, a <a href="http://verkaeuferportal.ebay.de/versand-bei-ebay-plus" target="_blank">shipping method that is accredited by eBay</a>.
-We do <b>not get replay</b> from eBay if those conditions are correct. You have to take care yourself for that. </li>
-<li>
-Please allow purchase order change (via order synchronisation) or use the function &quotonly import orders that are marked paid&quot (vie order import). The eBay plus label is not transmitted with the first order note. It will be transmitted soon as the buyer selected payment and shipping methods.</li>
-<li>
-It sometimes appeares that eBay plus orders are transmitted without authorized payment methods. An advance notice will be shown in the detailed order-view in such cases.</li></ul>
-';
 MLI18n::gi()->{'ebay_config_prepare__field__chinese.duration__label'} = 'Duration of the Online-auction';
 MLI18n::gi()->{'ebay_config_prepare__field__chinese.duration__help'} = 'Presetting for auction duration. This setting can be changed in the item preparation.';
 MLI18n::gi()->{'ebay_config_price__legend__price'} = 'Price Calculation';
@@ -355,21 +363,23 @@ MLI18n::gi()->{'ebay_config_price__field__fixed.price.factor__label'} = '';
 MLI18n::gi()->{'ebay_config_price__field__fixed.price.factor__hint'} = '';
 MLI18n::gi()->{'ebay_config_price__field__fixed.price.signal__label'} = 'Decimal Amount';
 MLI18n::gi()->{'ebay_config_price__field__fixed.price.signal__hint'} = 'Decimal Amount';
-MLI18n::gi()->{'ebay_config_price__field__fixed.price.signal__help'} = 'This textfield shows the decimal value that will appear in the item price on eBay.<br/><br/>
+MLI18n::gi()->{'ebay_config_price__field__fixed.price.signal__help'} = '<p>This textfield shows the decimal value that will appear in the item price on eBay.</p>
                 <strong>Example:</strong> <br />
-Value in textfeld: 99 <br />
+                Value in textfeld: 99 <br />
                 Original price: 5.58 <br />
-                Final amount: 5.99 <br /><br />
+                Final amount: 5.99 <br /><p>
 This function is useful when marking the price up or down***. <br/>
 Leave this field empty if you do not wish to set any decimal amount. <br/>
-The format requires a maximum of 2 numbers.';
+The format requires a maximum of 2 numbers.</p>';
 MLI18n::gi()->{'ebay_config_price__field__fixed.priceoptions__label'} = 'Sales Price from Customer Group';
 MLI18n::gi()->{'ebay_config_price__field__fixed.priceoptions__help'} = '{#i18n:configform_price_field_priceoptions_help#}';
 MLI18n::gi()->{'ebay_config_price__field__fixed.priceoptions__hint'} = '';
 MLI18n::gi()->{'ebay_config_price__field__fixed.price.group__label'} = '';
 MLI18n::gi()->{'ebay_config_price__field__fixed.price.group__hint'} = '';
 MLI18n::gi()->{'ebay_config_price__field__chinese.price__label'} = 'Start Price';
-MLI18n::gi()->{'ebay_config_price__field__chinese.price__help'} = 'Please enter a price markup or markdown, either in percentage or fixed amount. Use a minus sign (-) before the amount to denote markdown. \'Fixed Price\' means that the value entered here will be directly transferred (for example, if you want to always use a start price of 1 euro). ';
+MLI18n::gi()->{'ebay_config_price__field__chinese.price__help'} = 'Please enter a price markup or markdown, either in percentage or fixed amount. Use a minus sign (-) before the amount to denote markdown.<br/><br/>
+<b>Pre-defined price (from the right field):</b> The value entered in the right field is used directly as start price for all items, independent of the shop price (for example, if you want to always use a start price of 1 euro). The default value is 1.00. The field "Decimal Amount" is not used in this case.<br/><br/>
+<b>Note:</b> eBay only accepts start prices of 1 or higher.';
 MLI18n::gi()->{'ebay_config_price__field__chinese.price.addkind__label'} = '';
 MLI18n::gi()->{'ebay_config_price__field__chinese.price.addkind__hint'} = '';
 MLI18n::gi()->{'ebay_config_price__field__chinese.price.factor__label'} = '';
@@ -452,32 +462,130 @@ Note that eBay allows a maximum of 2 re-listings.
 <br />
 Read more about this topic on the eBay help pages (search term "Relist item").';
 MLI18n::gi()->{'ebay_config_sync__field__syncrelisting__valuehint'} = 'Enable Auto-Relisting';
-MLI18n::gi()->{'ebay_config_sync__field__syncproperties__label'} = 'EAN, MPN & Manufacuter Sync';
-MLI18n::gi()->{'ebay_config_sync__field__syncproperties__help'} = 'If you activate the EAN &amp; MPN Synchronisation, you can transfer the corresponding values by one click (using the new synchronisation button left from the order import button) to eBay.<br />
+MLI18n::gi()->{'ebay_config_sync__field__syncproperties__label'} = 'EAN, MPN & Manufacturer Sync';
+MLI18n::gi()->{'ebay_config_sync__field__syncproperties__help'} = 'If you activate the EAN &amp; MPN Synchronisation, you can transfer the corresponding values to eBay with one click (using the synchronisation button to the left of the order import button).<br />
 <br />
-                           This will also synchronise items not listed on magnalister. The eBay inventory count will be given by the item number, as long as it is identical on both eBay and your web shop (compare at &ldquo;magnalister&rdquo; > &ldquo;eBay&rdquo; > &ldquo;Inventory&rdquo;). The very first synchronisation of this can take up to 24 hours.<br />
+                           This will also synchronise items not listed via magnalister, as long as their item number is identical on eBay and in your web shop, so that they can be matched (compare &ldquo;magnalister&rdquo; &gt; &ldquo;eBay&rdquo; &gt; &ldquo;Inventory&rdquo;). The very first synchronisation can take up to 24 hours.<br />
                            <br />
-                           For <b>Variations</b>, the EAN of the master item is used, if no EAN for the variation is found in the shop database (the most shop systems of the OsCommerce family can&apos;t handle variation EAN&apos;s). If there&apos;s no EAN for the master item, and not all the variations have EAN&apos;s, one of the existing EAN&apos;s will be used also for the remaining variations of the item. If you have the &quot;EAN &amp; MPN Synchronisation&quot; AddOn booked, the values are completed also during the &quot;normal&quot; Price- and Stock Synchronization.<br />
+                           If a field is empty in your web shop, the value stored on eBay is kept. A valid EAN from your web shop replaces the EAN on eBay.<br />
+                           <br />
+                           For <b>Variations</b>, the EAN of each variation is transferred separately. If a variation has no EAN, its EAN on eBay is kept. If it has none on eBay either, the eBay placeholder (&quot;Does not apply&quot;) is set. The EAN of the master item is not copied to the variations.<br />
+                           During the &quot;normal&quot; price and stock synchronisation, variations without an EAN are completed: with the EAN this variation already has on eBay, otherwise with the eBay EAN of another variation of the same listing.<br />
+                           <br />
+                           Before transferring, magnalister checks every EAN from your web shop for length and check digit (EAN-8, UPC, EAN-13, GTIN-14, ISBN-10 and ISBN-13). Invalid values, e.g., internal manufacturer codes, are not sent to eBay. The identifier on eBay is then kept, and a notice with the SKU and the rejected value appears in the error log.<br />
                            <br />
                            *In the EAN field you can also enter the ISBN or UPC. magnalister will automatically recognise which identification number you have provided.<br /><br />
-                           <b>Important</b> for osCommerce: Install EAN expansion<br />
-                           osCommerce has by default no field for EAN. Please contact us for details, how to extend the shop database and forms, so that the EAN can be handled.<br /><br />
+                           <b>Important</b> for osCommerce: Install the EAN extension<br />
+                           osCommerce has no EAN field by default. Please contact us for details on how to extend the shop database and forms so that the EAN can be handled.<br /><br />
                            <b>Tips:</b><br />
                            eBay allows you to transfer placeholder numbers for EAN and MPN instead of the real number. Products with these placeholder numbers will be ranked lower on eBay, meaning they won&rsquo;t be found as easily.<br />
                            <br />
-                           magnalister transfers these eBay placeholder numbers for items where no EAN or MPN have been found, in order to allow you to make changes to existing items.<br />';
-MLI18n::gi()->{'ebay_config_sync__field__syncproperties__valuehint'} = 'Activate EAN, MPN & Manufacuter Sync';
+                           magnalister transfers these eBay placeholder numbers for items where no EAN or MPN has been found, neither in your web shop nor on eBay, in order to allow you to make changes to existing items. Existing values on eBay are not replaced by placeholders.<br />';
+MLI18n::gi()->{'ebay_config_sync__field__syncproperties__valuehint'} = 'Activate EAN, MPN & Manufacturer Sync';
 MLI18n::gi()->{'ebay_config_sync__field__stocksync.tomarketplace__label'} = 'Stock Sync to Marketplace';
 MLI18n::gi()->{'ebay_config_sync__field__stocksync.tomarketplace__hint'} = '';
-MLI18n::gi()->{'ebay_config_sync__field__stocksync.tomarketplace__help'} = '<dl>
-            <dt>Automatic Synchronization via CronJob (recommended)</dt>
-                    <dd>Current eBay stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff or if the request is made more than once every 4 hours. 
-</dd>
-                    <b>Note:</b> The settings in ‘Configuration’, ‘Adjusting Procedure’ and ‘Inventory Item Count’ will be taken into account.';
+MLI18n::gi()->{'ebay_config_sync__field__stocksync.tomarketplace__help'} = '<section>
+  <h2>Automatic Synchronization via Cron Job (Recommended)</h2>
+  <p>
+  The “Automatic Synchronization” feature updates the current eBay inventory to match the shop inventory every
+  4 hours (starting at 12:00 a.m.), depending on your configuration (optionally with stock reduction applied).
+</p>
+
+<p>
+  During this process, the values stored in the database are verified and applied — even if changes were made
+  directly in the database, for example by an ERP system.
+</p>
+
+<p>
+  You can trigger a manual synchronization at any time by clicking the
+  <strong>”Price and Inventory Synchronization”</strong> button in the top-right corner of the magnalister plugin.
+</p>
+
+<p>
+  In addition, Enterprise plan users can trigger inventory synchronization (up to every 15 minutes) via their own
+  cron job by calling the following link to their shop:
+</p>
+
+<p><i>{#setting:sSyncInventoryUrl#}</i></p>
+
+<p>
+  Customer-initiated cron job calls will be blocked if you are not on the Enterprise plan or if they are executed
+  more frequently than every 15 minutes.
+</p>
+
+<p>
+  <strong>Note:</strong> The settings under “Configuration” → “Product Preparation” → “Stock Quantity” are taken into account.
+</p>
+<hr />
+  <h2>Special Considerations When Syncing eBay Variations</h2>
+
+  <h3>1) Shop Variation Product ↔ eBay Variation Listing (1:1)</h3>
+  <p>
+    If a product in your <strong>shop</strong> and on <strong>eBay</strong> is set up as a
+    <strong>variation product</strong>, and both have the <strong>same variations</strong>
+    (e.g. color and size), the following applies:
+  </p>
+
+  <ul>
+    <li>
+      <strong>Prices and stock levels</strong> are synced for
+      <strong>each individual variation</strong> (based on your configuration settings).
+    </li>
+    <li>
+      If the eBay listing contains <strong>additional variations</strong> that do not exist
+      in the shop, those variations will <strong>not be affected</strong> by the sync.
+    </li>
+  </ul>
+
+  <h4>Changes made in the shop</h4>
+  <ul>
+    <li>
+      If you <strong>add a new variation</strong> in the shop, it will be
+      <strong>created on eBay</strong>.
+    </li>
+    <li>
+      If you <strong>delete a variation</strong> in the shop, it will
+      <strong>not be deleted on eBay</strong>. It will simply
+      <strong>no longer be synchronized</strong>.
+      <ul>
+        <li>
+          If you want to effectively remove it from eBay, set the
+          <strong>stock level to 0</strong> in the shop. This will sync the stock as 0 to eBay.
+        </li>
+      </ul>
+    </li>
+  </ul>
+
+  <br />
+
+  <h3>2) Multiple Shop Products → One eBay Variation Listing (Many-to-One)</h3>
+  <p>
+    It is also possible to sync <strong>multiple products in the shop</strong>
+    (variation products or single products) to
+    <strong>one single variation listing on eBay</strong>.
+  </p>
+
+  <p>
+    This works as long as the <strong>SKUs match</strong>.
+  </p>
+
+  <h4>Important in this setup</h4>
+  <ul>
+    <li>
+      <strong>No new variations will be created on eBay</strong> if you add a new
+      variation or a new product in the shop.
+      <ul>
+        <li>New variation in the shop → <strong>not automatically added</strong> to eBay</li>
+        <li>New product in the shop → <strong>not automatically added</strong> to eBay</li>
+      </ul>
+    </li>
+    <li>
+      In this scenario, only the <strong>existing matching SKUs</strong> are synchronized
+      (price and stock). The eBay listing structure itself will
+      <strong>not be expanded automatically</strong>.
+    </li>
+  </ul>
+</section>{#i18n:stocksync_tomarketplace_additional_context#}';
 MLI18n::gi()->{'ebay_config_sync__field__stocksync.frommarketplace__label'} = 'Stock Sync from Marketplace';
 MLI18n::gi()->{'ebay_config_sync__field__stocksync.frommarketplace__hint'} = '';
 MLI18n::gi()->{'ebay_config_sync__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on eBay, the Shop inventory will be reduced by 3.<br /><br />
@@ -488,28 +596,15 @@ MLI18n::gi()->{'ebay_config_sync__field__inventorysync.price__help'} = '<dl>
             <dt>Automatic Synchronization via CronJob (recommended)</dt>
                     <dd>The function ‘Automatic Synchronization’ synchronizes the eBay price with the Shop price every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
 Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff - maximum every 4 hours) with the link:<br>
+Additionally, you can activate the stock comparison through CronJon (Enterprise tariff - maximum every 4 hours) with the link:<br>
             <i>{#setting:sSyncInventoryUrl#}</i><br>
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff or if the request is made more than once every 4 hours. 
+Some CronJob requests may be blocked, if they are made through customers not on the Enterprise tariff or if the request is made more than once every 4 hours. 
 </dd>
                     <b>Note:</b> The settings in ‘Configuration’, ‘Adjusting Procedure’ and ‘Inventory Item Count’ will be taken into account.
 ';
 MLI18n::gi()->{'ebay_config_sync__field__chinese.stocksync.tomarketplace__label'} = 'Stock Sync to Marketplace';
-MLI18n::gi()->{'ebay_config_sync__field__chinese.stocksync.tomarketplace__help'} = '<dl>
-                                <dt>Automatic synchronisation by CronJob (recommended)</dt>
-                                    <dd>The function "Automatic Synchronisation by CronJob" checks the shop stock every 4 hours, and deletes eBay Auctions for Items which are no longer available in the shop.<br /><br />
-                                        By this procedure, the database values are checked for changes. The new data will be submitted, also when the changes had been set
-                                        by an inventory management system.<br><br>
-                                        You can manually synchronize stock changes, by clicking the assigned button in the magnalister-header, next left to the ant-logo.<br><br>
-                                        Additionally, you can synchronize stock changes, by setting a own cronjob to your following shop-link:<br>
-                                        <i>http://www.YourShop.com/magnaCallback.php?do=SyncInventory</i><br><br>
-                                        Setting an own cronjob is permitted for customers within the service plan "Flat", only.<br><br>
-                                        Own cronjob-calls, exceeding a quarter of an hour, or calls from customers, who are not within the service plan "Flat", will be blocked.                                             
-                                <dt>Order / stock quantity reduction</dt>
-                                    <dd>If the stock is decreased to 0 by an Order in the shop, or by by editing the item in shop, the resp. eBay auction is deleted.
-                                    <br>Changes within the database only (e.g. by an inventory management system), will <b>not</b> be captured and submitted!</dd>
-                            </dl><br>
-                            <b>Notice:</b> <ul><li>As soon as Bids have been made for an Auction, it cannot be deleted.</li></ul>';
+MLI18n::gi()->{'ebay_config_sync__field__chinese.stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
+MLI18n::gi()->stocksync_tomarketplace_marketplace_additional_li = '<li>As soon as bids have been made for an auction, it cannot be deleted.</li>';
 MLI18n::gi()->{'ebay_config_sync__field__chinese.stocksync.frommarketplace__label'} = 'Stock Sync from Marketplace';
 MLI18n::gi()->{'ebay_config_sync__field__chinese.stocksync.frommarketplace__help'} = 'For example, if an item is purchased three times on eBay, the Shop inventory will be reduced by 3.';
 MLI18n::gi()->{'ebay_config_sync__field__chinese.inventorysync.price__label'} = 'Item Price';
@@ -521,8 +616,8 @@ MLI18n::gi()->{'ebay_config_sync__field__chinese.inventorysync.price__help'} = '
                                         You can manually synchronize price changes, by clicking the assigned button in the magnalister-header, next left to the ant-logo.<br/><br/>
                                         Additionally, you can synchronize price changes, by setting a own cronjob to your following shop-link:<br/>
                                         <i>http://www.YourShop.com/magnaCallback.php?do=SyncInventory</i><br/><br/>
-                                        Setting an own cronjob is permitted for customers within the service plan "Flat", only.<br/><br/>
-                                        Own cronjob-calls, exceeding a quarter of an hour, or calls from customers, who are not within the service plan "Flat", will be blocked.                                             
+                                        Setting an own cronjob is permitted for customers within the service plan "Enterprise", only.<br/><br/>
+                                        Own cronjob-calls, exceeding a quarter of an hour, or calls from customers, who are not within the service plan "Enterprise", will be blocked.                                             
                             </dl><br/>
                             <b>Notices:</b><ul><li>Settings in "Configuration" &rarr; "Price Calculation" will be provided.</li>
                             <li>As soon as Bids have been made for an Auction, no changes are alowed.</li></ul>';
@@ -563,7 +658,7 @@ If you do not want an order summary, please select every status.***';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shop__label'} = '{#i18n:form_config_orderimport_shop_lable#}';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shop__hint'} = '';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shop__help'} = '{#i18n:form_config_orderimport_shop_help#}';
-MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.blacklisting__label'} = 'Suppress eBay Shipping Notification';
+MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.blacklisting__label'} = 'Suppress E-Mails an eBay Customers';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.blacklisting__valuehint'} = 'Blacklist eBay\'s customer e-mail address';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.blacklisting__help'} = '
 <b>Avoid Shipping Notifications to eBay Buyers</b><br />
@@ -589,16 +684,16 @@ MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shippingmethod__labe
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shippingmethod__help'} = 'Shipping method that will apply to all orders imported from eBay. Standard: “Marketplace”<br><br>
 This setting is necessary for the invoice and shipping notice, and for editing orders later in the Shop or via ERP.';
 MLI18n::gi()->{'ebay_config_orderimport__field__orderimport.shippingmethod__hint'} = '';
-MLI18n::gi()->{'ebay_config_orderimport__field__mwstfallback__label'} = 'VAT on Non-Shop*** Items';
+MLI18n::gi()->{'ebay_config_orderimport__field__mwstfallback__label'} = 'VAT on Non-Shop Items';
 MLI18n::gi()->{'ebay_config_orderimport__field__mwstfallback__hint'} = 'The tax rate to apply to non-Shop items on order imports, in %.';
 MLI18n::gi()->{'ebay_config_orderimport__field__mwstfallback__help'} = 'If an item is not entered via magnalister, the VAT cannot be calculated. <br />
 The percentage value entered here will be taken as the VAT rate for all orders imported to eBay.';
 MLI18n::gi()->{'ebay_config_orderimport__field__importactive__label'} = 'Activate Import';
 MLI18n::gi()->{'ebay_config_orderimport__field__importactive__hint'} = '';
 MLI18n::gi()->{'ebay_config_orderimport__field__importactive__help'} = 'Import orders from the Marketplace? <br/><br/>When activated, orders will be automatically imported every hour.<br><br>
-Manual import can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
+Manual import can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>Additionally, you can activate the stock comparison through CronJon (Enterprise tariff*** - maximum every 4 hours) with the link:<br>
             <i>{#setting:sImportOrdersUrl#}</i><br>
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours. ';
+Some CronJob requests may be blocked, if they are made through customers not on the Enterprise tariff*** or if the request is made more than once every 4 hours. ';
 MLI18n::gi()->{'ebay_config_orderimport__field__updateableorderstatus__label'} = 'Update Order Status When';
 MLI18n::gi()->{'ebay_config_orderimport__field__updateableorderstatus__help'} = 'Order statuses that can be triggered by eBay payments. 
 If the order has a different status, this cannot be changed by an eBay payment.<br /><br />
@@ -661,7 +756,11 @@ Enter a comment, which is transmitted together with the refund to the buyer and 
 <strong>Important notes:</strong><br>
 <ul>
 <li>
-Most shop systems are not able to split one order into multiple items and provide the correct refund amounts. Therefore partial refunds cannot be processed via magnalister.
+magnalister does not support partial refunds. If you have an order with more than one item, only the refund of the entire order can be initiated via magnalister.
+</li><li>
+Orders that contain several different items can only be refunded via magnalister if you have activated the option “Import Only „Paid“-marked Orders”.
+</li><li>
+If you use "Order Summary", we cannot be sure that the order in the store is composed in the same way as on eBay. In this case, orders with more than one item cannot be refunded via magnalister.
 </li><li>
 Solution: A partial refund should be made directly in the eBay Seller Hub. You can find a direct link to your order in the eBay Seller Hub in the magnalister order details.
 </li>
@@ -723,10 +822,10 @@ MLI18n::gi()->{'ebay_config_producttemplate__field__template.name__help'} = '<dl
 <dd>In this case, please <b>disable the price synchronization</b> (because the Variation titles cannot be changed on eBay).</dd>
                             </dl>';
 // For shopify this hint is overwritten, if you change something here, also change it in 60_ShopModule_Shopify/ShopifyEbay/I18n/En/configForm.php
-MLI18n::gi()->{'ebay_config_producttemplate__field__template.name__hint'} = 'Placeholder: #TITLE# - Product name; #BASEPRICE# - Baseprice';
+MLI18n::gi()->{'ebay_config_producttemplate__field__template.name__hint'} = 'All placeholders for the product name and product description can be found in the help text located to the right of the WYSIWYG editor';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.active__label'} = 'Activate Mobile Template';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.active__help'} = '';
-MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.active__hint'} = '<a href="http://pages.ebay.com/sell/itemdescription/customizeyoursummary.html" target="_blank">Further information about Mobile Descriptions on eBay</a>';
+MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.active__hint'} = '';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.active__alert'} = '<div title="Caution">The mobile description summary is shown also within the main description. With the placeholder #MOBILEDESCRIPTION# you can specify, at which place it will be shown.<br/><br/>Please don&apos;t use the same placeholders in the main description and the mobile description. Otherwise we filter out these placeholders from the main description, to omit double content.</div>';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.content__label'} = 'Mobile Template';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.content__hint'} = '                Available placeholders for the Mobile Item Description:
@@ -738,6 +837,8 @@ MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.content__hin
                     <dt>#DESCRIPTION#</dt><dd>Description from Shop</dd>
                     <dt>#WEIGHT#</dt><dd>Product Weight</dd>
                 </dl>
+                <br/>
+                <b>Placeholder modifiers:</b> e.g. date format: <code>#PLACEHOLDER:date:d.m.Y#</code> &rarr; 15.03.2024
             ';
 MLI18n::gi()->{'ebay_config_producttemplate__field__template.mobile.content__hint2'} = '<span>Notes</span><span style="color: #000;" >:</span><ul><li>No HTML is allowed, except lists and linebreaks. Other HTML elements will be filtered out. The allowed length is up to 800 characters.</li>
                                         <li>The short description for mobile will be displayed inside the main description. Please omit the usage of the same placeholders in both, otherwise we will filter out the concerned placeholders from the main description, to prevent double content.</li></ul>';
@@ -763,4 +864,12 @@ MLI18n::gi()->{'ebay_config_producttemplate__field__template.content__hint'} = '
     <dt>#PICTURE1#</dt>
             <dd>First product image</dd>
     <dt>#PICTURE2# etc.</dt>
-            <dd>Second product image; with #PICTURE3#, #PICTURE4# etc, you can transfer as many pictures as you have available in your Shop.</dd></dl>';
+            <dd>Second product image; with #PICTURE3#, #PICTURE4# etc, you can transfer as many pictures as you have available in your Shop.</dd></dl>
+<br/>
+<b>Placeholder modifiers:</b> You can append a modifier after a colon to any placeholder.<br/>
+<i>Date formatting:</i><br/>
+<code>#PLACEHOLDER:date:d.m.Y#</code> &rarr; 15.03.2024<br/>
+<code>#PLACEHOLDER:date:m/d/Y#</code> &rarr; 03/15/2024<br/>
+<code>#PLACEHOLDER:date:d/m/Y#</code> &rarr; 15/03/2024';
+MLI18n::gi()->{'ebay_configform_price_addkind_values__lump'} = 'Pre-defined price (from the right field)';
+MLI18n::gi()->{'ebay_configform_price_lump_error'} = 'The pre-defined start price must be at least 1. eBay does not accept lower start prices.';

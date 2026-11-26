@@ -162,7 +162,7 @@
 #ml-js-pushMessages .close-message {
 	position: absolute;
 	right: -25px;
-	top: 50%;
+	top: 10px;
 }
 #ml-js-pushMessages .close-message span {
 	width: 14px;

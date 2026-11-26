@@ -23,11 +23,8 @@
 if (!class_exists('ML', false))
     throw new Exception();
 ?>
-<div style="display:none;" id="js-ml-modal-uploadConfirmPurge" title="<?php echo MLI18n::gi()->get('ML_HINT_HEADLINE_CONFIRM_PURGE'); ?>">
-    <?php echo MLI18n::gi()->get('ML_TEXT_CONFIRM_PURGE'); ?>
-</div>
 <?php
-$mConfig = MLModul::gi()->getConfig('checkin.showlimitationwarning');
+$mConfig = MLModule::gi()->getConfig('checkin.showlimitationwarning');
 if ($mConfig === '1' || $mConfig === null) {
     ?>
     <div id="js-ml-modal-uploadWarning" style="display:none;" title="<?php echo MLI18n::gi()->get('ML_LABEL_INFORMATION') ?>">
@@ -47,8 +44,8 @@ if ($mConfig === '1' || $mConfig === null) {
                                     var eDialog = jqml('#recursiveAjaxDialog');
                                     if (eDialog.find(".requestErrorBox").is(':hidden')) {
                                         window.location.href = '<?php
-                                        $sMpId = MLModul::gi()->getMarketPlaceId();
-                                        $sMpName = MLModul::gi()->getMarketPlaceName();
+                                        $sMpId = MLModule::gi()->getMarketPlaceId();
+                                        $sMpName = MLModule::gi()->getMarketPlaceName();
                                         echo $this->getUrl(array('controller' => "{$sMpName}:{$sMpId}_errorlog"));
                                         ?>';
                                     } else {
@@ -126,35 +123,8 @@ if ($mConfig === '1' || $mConfig === null) {
                     addItems(btn);
                 }
             }
-            jqml('.js-marketplace-upload').on("click forceClick", function (event) {
-                var btn = this;
-                var form = jqml(this.form);
-                if (form.find('[value="checkinPurge"]').length > 0 && event.type === 'click') {
-                    var eModal = jqml("#js-ml-modal-uploadConfirmPurge");
-                    eModal.dialog({
-                        modal: true,
-                        width: '600px',
-                        buttons: [
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_ABORT'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    return false;
-                                }
-                            },
-                            {
-                                text: "<?php echo $this->__('ML_BUTTON_LABEL_OK'); ?>",
-                                click: function () {
-                                    jqml(this).dialog("close");
-                                    mlEbayUploadShowWarning(btn);
-                                    return false;
-                                }
-                            }
-                        ]
-                    });
-                }else{
-                    mlEbayUploadShowWarning(btn);
-                }
+            jqml('.js-marketplace-upload').on("click", function () {
+                mlEbayUploadShowWarning(this);
                 
                 return false;
             });

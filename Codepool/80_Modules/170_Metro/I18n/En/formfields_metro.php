@@ -11,18 +11,22 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
 
 MLI18n::gi()->add('formfields_metro', array(
+    'mwst.frommarketplace' => array(
+        'label' => 'Use the tax rate from METRO',
+        'help'  => 'If enabled, each order line is created with the tax rate METRO invoices the buyer. METRO applies the reverse-charge procedure (0 % for business buyers in another EU country with a valid VAT ID) and the OSS procedure (destination-country rate for consumers in another EU country).<br><br>If disabled, the tax rate of the shop article is used, as before.',
+    ),
     'prepare_title' => array(
         'label' => 'Titel<span class="bull">•</span>',
         'hint' => 'Maximal 150 Zeichen',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -31,7 +35,7 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint' => 'Detaillierte und informative Beschreibung des Produkts mit seinen Spezifikationen und Eigenschaften. Angebotsdetails, Versand- oder Shopinformationen wie Preise, Lieferbedingungen, etc. sind nicht erlaubt. Bitte beachten Sie, dass es nur eine Produktdetailseite pro Produkt gibt, die von allen Verkäufern, die dieses Produkt anbieten, geteilt wird. Fügen Sie keine Hyperlinks, Bilder oder Videos hinzu.<br><br>Folgende HTML-Tags sind erlaubt: P, B, BR, A, UL, OL, LI, SPAN<br><br>Maximal 4000 Zeichen',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -40,7 +44,7 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint' => 'Kurze Beschreibung des Produkts mit einer Zusammenfassung der wichtigsten Produkteigenschaften.<br><br>Maximal 150 Zeichen',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -49,7 +53,20 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint' => 'Maximal 10 Produktbilder',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
+            ),
+        )
+    ),
+    'prepare_mainimage' => array(
+        'label' => 'Product Main Image<span class="bull">•</span>',
+        'help' => '<p>Select the image associated with your shop product to be used as the primary image for METRO.</p>
+<p>Providing a main product image is mandatory for METRO and must be submitted with a white background and no surrounding elements.</p>
+<p>If you choose the "Always use the latest from the web shop" option, the first image linked to your shop product will automatically be sent to METRO.</p>
+<p>Please note, for any products already uploaded to METRO, you\'ll need to re-upload them through magnalister to apply changes to the main product image.</p>',
+        'hint' => '',
+        'optional' => array(
+            'checkbox' => array(
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -58,7 +75,7 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint'     => 'Zum Beispiel: EAN, ISBN, ...<br><br>Maximal 14 Zeichen<br>Sie müssen hier eine GTIN hinterlegen, wenn Sie bei “Hersteller” und “Herstellerartikelnummer” keinen Wert eintragen.',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -67,7 +84,7 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint'     => 'Maximal 100 Zeichen <br>Wenn Sie unter “GTIN” nichts eintragen, müssen Sie hier einen Hersteller hinterlegen.',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -76,7 +93,7 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint'     => 'Maximal 100 Zeichen <br>Wenn Sie unter “GTIN” nichts eintragen, müssen Sie hier eine Herstellerartikelnummer (MPN) hinterlegen.',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -85,16 +102,16 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint' => 'Maximal 100 Zeichen',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
     'prepare_feature' => array(
-        'label' => 'Wichtige Merkmale',
-        'hint' => 'Maximal 200 Zeichen je Merkmal',
+        'label' => 'Important features',
+        'hint' => 'Maximum 200 characters per feature.<br>The field is automatically pre-filled with the product meta description and separated into individual bullet points by commas.',
         'optional' => array(
             'checkbox' => array(
-                'labelNegativ' => 'immer aktuell aus Web-Shop verwenden',
+                'labelNegativ' => '{#i18n:ML_PRODUCTPREPARATION_ALWAYS_USE_FROM_WEBSHOP#}',
             ),
         )
     ),
@@ -139,8 +156,8 @@ MLI18n::gi()->add('formfields_metro', array(
         'hint'  => '',
     ),
     'orderstatus.carrier'            => array(
-        'label' => '&nbsp;&nbsp;&nbsp;&nbsp;Carrier',
-        'help'  => 'Pre-selected carrier when confirming shipment to METRO.',
+        'label' => 'Carrier',
+        'help'  => 'When the shipment is confirmed, the carrier stored here is transmitted to METRO.<br><br>From 01.11.2026, METRO only accepts carriers from its own list. With "shipping method from the shop", "free text" or a webshop free text field, the value therefore has to match the name or id of a METRO carrier exactly (e.g. "DHL"; case does not matter).<br><br>Other values are transmitted as a custom carrier and are no longer accepted by METRO.',
     ),
     'orderstatus.cancellationreason' => array(
         'label' => 'Cancel Order - Reason',

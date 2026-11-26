@@ -19,10 +19,14 @@
 if (!class_exists('ML', false))
     throw new Exception();
 ?>
+
+    <span class="ml-field-flex-align-center">
 <?php foreach ($aField['values'] as $sKey => $sValue) { ?>
 <input <?php echo array_key_exists('cssclasses', $aField) ? 'class="'.implode(' ', $aField['cssclasses']).'" ' : '' ?>id="<?php echo $aField['id'].'_'.$sKey; ?>" <?php echo ($aField['value']==$sKey ? 'checked="checked"' :'' );?>type="radio" value="<?php echo $sKey ?>" name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name']); ?>" />
     <label for="<?php echo $aField['id'].'_'.$sKey; ?>"><?php echo $sValue; ?></label>
 <?php } ?>
+    </span>
+
 <?php if (isset($aField['i18n']['alert'])) {
     $oI18n = MLI18n::gi();
     if(is_array($aField['i18n']['alert'])){

@@ -9,7 +9,7 @@ $sListingType = $this->getField('listingType', 'value');
         <th><?php echo $this->__('ML_HOOD_PRICE_CALCULATED') ?>:</th>
         <td colspan="2">
             <input type="hidden" name="<?php echo MLHTTP::gi()->parseFormFieldName($this->sOptionalIsActivePrefix.'[price]') ?>" value="<?php echo 'false'; ?>"/>
-            <?php echo $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject($sListingType), true, true) ?>
+            <?php echo $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject($sListingType), true, true) ?>
         </td>
     </tr>
     <?php

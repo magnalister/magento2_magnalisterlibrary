@@ -16,6 +16,10 @@
  * -----------------------------------------------------------------------------
  */
 
+// Default name of the source field for Amazon "General Keywords".
+// Can be overridden per shop (e.g. Shopify -> "Product Tags").
+MLI18n::gi()->set('sAmazon_keywords_source_field', 'Meta Keywords', true);
+
 MLI18n::gi()->add('amazon_prepare_variations', array(
     'legend' => array(
         'variations' => 'Choose Main Category from Amazon',
@@ -101,7 +105,7 @@ MLI18n::gi()->{'amazon_prepare_apply_form__field__manufacturerpartnumber__option
 MLI18n::gi()->{'amazon_prepare_apply_form__field__ean__hint'} = 'Not relevant if {#Type#} is set in the Variations';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__ean__optional__checkbox__labelNegativ'} = 'Always use {#Type#} from the shop';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__images__label'} = 'Product Pictures';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__images__hint'} = 'Up to 9 Product Pictures';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__images__hint'} = 'Up to <span style="font-weight:bold">{#MaxImages#}</span> Product Pictures per product/variant. If more images are present, only the first {#MaxImages#} images will be sent to Amazon. <span style="color:#e31a1c">Additional images will be ignored.</span>';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__images__optional__checkbox__labelNegativ'} = 'Always use Product Pictures from the shop';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__bulletpoints__label'} = 'Bullet Points';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__bulletpoints__hint'} = 'Key features of the product (e.g. "gold plated taps")<br /><br />These data are taken from the {#i18n:sAmazon_product_bolletpoints_fieldName#}, and must be comma separated.<br />Up to 500 characters each.';
@@ -117,13 +121,13 @@ General keywords are used to optimize the ranking and for better filterability o
 <br><br>
 <h2>Options for the Submission of General Keywords</h2>
 
-1. Always use up-to-date keywords from the web shop (meta keywords): 
+1. Always use up-to-date keywords from the web shop ({#i18n:sAmazon_keywords_source_field#}):
 <br><br>
-Here, the keywords are taken from the meta keywords field of the corresponding product in the web shop and submitted to Amazon.
+Here, the keywords are taken from the {#i18n:sAmazon_keywords_source_field#} field of the corresponding product in the web shop and submitted to Amazon.
 <br><br>
 2. Manually enter general keywords in magnalister 
 <br><br>
-If you do not want to use the meta keywords stored in the web shop product, you can enter your own keywords in the empty text field provided by magnalister.
+If you do not want to use the {#i18n:sAmazon_keywords_source_field#} stored in the web shop product, you can enter your own keywords in the empty text field provided by magnalister.
 <br><br>
 <b>Important Notes:</b>
 <ul><li>
@@ -144,14 +148,14 @@ MLI18n::gi()->{'amazon_prepare_apply_form__field__keywords__hint'} = 'Separate s
 <br><br>
 All keywords together may not exceed 250 bytes (1 character = 1 byte. Exception: special characters like Ä, Ö, Ü = 2 bytes)
 ';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__keywords__optional__checkbox__labelNegativ'} = 'Always use the Keywords from the shop (Meta Keywords)';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__keywords__optional__checkbox__labelNegativ'} = 'Always use the Keywords from the shop ({#i18n:sAmazon_keywords_source_field#})';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtime__label'} = 'Handling time (in days)';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtime__hint'} = 'The elapsed time between when the buyer places the order until you hand the order over to your carrier.';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtime__hint'} = 'The elapsed time between when the buyer places the order until you hand the order over to your carrier.<br /><br />The same values as in the configuration are offered: a fixed number of days or - if your shop system provides one - a field of your shop (e.g. "Delivery time from the shop"). This way single items can be put on the value maintained in your shop even when the configuration holds a fixed handling time.';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtime__optional__checkbox__labelNegativ'} = 'Always use the Configuration value';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__label'} = 'Seller Shipping Group';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__hint'} = 'You can define the Seller Shipping Groups in Configuration -&gt;Item Preparation';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__bopisstores__label'} = 'Activate product for "Click & Collect in store"';
-MLI18n::gi()->{'amazon_prepare_apply_form__field__bopisstores__hint'} = 'Please select the stores where you want to activate this product for "Click & Collect in store".';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__hint'} = 'You can set the default Seller Shipping Group under Configuration -&gt; Item Preparation';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__invalid'} = 'invalid';
+MLI18n::gi()->{'amazon_prepare_apply_form__field__shippingtemplate__optional__checkbox__labelNegativ'} = 'Always use the Configuration value';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__b2bactive__label'} = 'Use Amazon B2B';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__b2bactive__help'} = 'If enabled, specific settings below will be used when uploading product to Amazon. <b>Please make sure that your account is enabled for Amazon Business services.</b> Otherwise, you might experience errors during upload if this option is enabled.';
 MLI18n::gi()->{'amazon_prepare_apply_form__field__b2bactive__help_matching'} = 'If enabled, the settings set in <br> the configurations will be used.';
@@ -271,3 +275,56 @@ MLI18n::gi()->{'amazon_prepare_variations_error_maximal_number_custom_attributes
 MLI18n::gi()->{'amazon_prepare_variations_theme_mandatory_error'} = 'Please select the variant design.';
 MLI18n::gi()->{'amazon_prepare_variations_error_duplicated_custom_attribute_name'} = '{#i18n:form_action_default_duplicated_custom_attribute_name#}';
 MLI18n::gi()->{'amazon_prepare_variations_multiselect_hint'} = '{#i18n:attributes_matching_multi_select_hint#}';
+MLI18n::gi()->{'amazon_variations_shop_value_column'} = 'Shop Value';
+MLI18n::gi()->{'amazon_variations_marketplace_value_column'} = 'Amazon Value';
+
+// Override button text for Amazon prepare forms
+MLI18n::gi()->{'form_action_prepare'} = 'Check/Save Data';
+MLI18n::gi()->{'form_action_save'} = 'Check/Save Data';
+
+// Title for validation popup
+MLI18n::gi()->{'form_product_preparation_title'} = 'Validating product data via Amazon ...';
+MLI18n::gi()->{'form_variation_theme_title'} = 'Getting selected variation theme mandatory attributes ...';
+MLI18n::gi()->{'amazon_attribute_matching_title'} = 'Matched attribute is saving...';
+
+// Clear all matchings button
+MLI18n::gi()->{'clear_all_matchings'} = 'Clear all matchings';
+
+// Custom text entry option for selectAndText matching
+MLI18n::gi()->{'make_custom_entry'} = 'Make custom entry';
+MLI18n::gi()->{'enter_custom_amazon_value'} = 'Enter custom Amazon value';
+
+// React component i18n translations
+MLI18n::gi()->{'actionColumn'} = 'Actions';
+MLI18n::gi()->{'addOptionalAttribute'} = 'Add optional attribute';
+MLI18n::gi()->{'amazonValueColumn'} = 'Amazon Value';
+MLI18n::gi()->{'autoMatchResults'} = 'Auto-match results';
+MLI18n::gi()->{'autoMatching'} = 'Auto-match';
+MLI18n::gi()->{'clearAllMatchings'} = 'Clear all matchings';
+MLI18n::gi()->{'enterAmazonValue'} = 'Enter Amazon value';
+MLI18n::gi()->{'enterCustomAmazonValue'} = 'Enter custom Amazon value';
+MLI18n::gi()->{'enterFreetext'} = 'Enter free text';
+MLI18n::gi()->{'exactMatches'} = 'Exact matches';
+MLI18n::gi()->{'fixErrors'} = 'Fix errors';
+MLI18n::gi()->{'loadErrorMessage'} = 'Failed to load shop values';
+MLI18n::gi()->{'loadingShopValues'} = 'Loading shop values...';
+MLI18n::gi()->{'makeCustomEntry'} = 'Make custom entry';
+MLI18n::gi()->{'matchings'} = 'matchings';
+MLI18n::gi()->{'noMatches'} = 'No matches';
+MLI18n::gi()->{'noMoreOptionalAttributes'} = 'No more optional attributes available';
+MLI18n::gi()->{'noShopValuesMessage'} = 'No shop values available for this attribute';
+MLI18n::gi()->{'of'} = 'of';
+MLI18n::gi()->{'pleaseSelect'} = 'Please select';
+MLI18n::gi()->{'removeMatchingRow'} = 'Remove matching row';
+MLI18n::gi()->{'removeOptionalAttribute'} = 'Remove optional attribute';
+MLI18n::gi()->{'searchMatchings'} = 'Search matchings...';
+MLI18n::gi()->{'selectAmazonValue'} = 'Select Amazon value';
+MLI18n::gi()->{'selectOptionalAttribute'} = 'Select an optional attribute to add';
+MLI18n::gi()->{'shopValueColumn'} = 'Shop Value';
+MLI18n::gi()->{'showingResults'} = 'Showing';
+MLI18n::gi()->{'useShopValuesCheckbox'} = 'Use webshop provided value';
+MLI18n::gi()->{'useShopValuesDescription'} = 'Shop attribute values will be sent directly to Amazon without manual matching.';
+MLI18n::gi()->{'valueMatchingDescription'} = 'Match shop values with Amazon values';
+MLI18n::gi()->{'valueMatchingTitle'} = 'Value Matching';
+MLI18n::gi()->{'webShopAttribute'} = 'Webshop Attribute';
+MLI18n::gi()->{'enterFreetext'} = 'Enter custom value';

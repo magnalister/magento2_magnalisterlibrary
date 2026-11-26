@@ -2,37 +2,25 @@
 if (!class_exists('ML', false))
     throw new Exception();
 if (MLHttp::gi()->isAjax()) {
-    $sHash = uniqid();
-    $sController = strtolower(
-        '<strong>'.preg_replace('/^(.*_){3}(.*)$/Uis', '$2', MLSetting::gi()->sMainController).'</strong>'.
-        (MLRequest::gi()->data('method') === null ? '' : '<small>::'.MLRequest::gi()->data('method').'()</small>')
-    );
-
-    MLSetting::gi()->add('aAjaxPlugin', array(
-        'dom' => array(
-            '#debug-ajax>.magnaTabs2>ul' => array(
-                'action'  => 'append',
-                'content' => '<li><a href="#'.$sHash.'">'.$sController.'<sup>x</sup></a></li>'
-            )
-        )
+    // Debug bar of this ajax request. The response carries it as `mlDebugBar`
+    // (see ML_Core_Controller_Abstract::finalizeAjax() and ::addAjaxDebugBar()),
+    // magnalister.debugbar.js lists it in the "Ajax" panel of the page's debug bar.
+    $sMainController = '';
+    if (MLSetting::gi()->sMainController !== null) {
+        $sMainController = preg_replace('/^(.*_){3}(.*)$/Uis', '$2', MLSetting::gi()->sMainController);
+    } else if (MLRequest::gi()->data('controller') !== null) {
+        $sMainController = MLRequest::gi()->data('controller');
+    }
+    $fnScalar = function ($mValue) {
+        return is_scalar($mValue) ? (string)$mValue : '';
+    };
+    MLSetting::gi()->overwrite('aAjaxDebugBar', array(
+        'controller' => strtolower($fnScalar($sMainController)),
+        'method'     => $fnScalar(MLRequest::gi()->data('method')),
+        'action'     => $fnScalar(MLRequest::gi()->data('action')),
+        'html'       => mb_convert_encoding($this->includeViewBuffered('main_debug_bar'), 'UTF-8'),
     ));
-    MLSetting::gi()->add('aAjaxPlugin', array(
-        'dom' => array(
-            '#debug-ajax>.devContent' => array(
-                'action'  => 'append',
-                'content' => '<div id="'.$sHash.'">'.mb_convert_encoding($this->includeViewBuffered('main_debug_bar'), 'UTF-8').'</div>'
-            )
-        )
-    ));
-}else{
-    ?>
-        <div id="debug-ajax" class="magnamain">
-            <div class="magnaTabs2">
-                <ul></ul>
-            </div>
-            <div class="clear"></div>
-            <div class="devContent"></div>
-        </div>
-    <?php
+} else {
+    // filled by magnalister.debugbar.js
+    ?><div class="ml-devbar-ajax" data-ml-devbar-ajax></div><?php
 }
-?>

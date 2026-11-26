@@ -74,15 +74,53 @@ class ML_PriceMinister_Helper_Model_Table_PriceMinister_ConfigData extends ML_Fo
     }
 
     public function orderstatus_carrierField(&$aField) {
-        $aField['values'] = $this->callApi(array('ACTION' => 'GetCarriers'), 60);
+        $aField = $this->selectWithMatchingOptionsFromTypeValueGenerator(array(), $aField, 'carrier');
+    }
+
+    /**
+     * There is no field for "ship method" currently on cdiscount, so we use this field for carrier on cdiscount
+     *
+     * @param $field
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function orderstatus_carrier_matchingField(&$field) {
+        $field['i18n']['matching'] = array(
+            'titlesrc' => MLI18n::gi()->get('config_carrier_matching_title_marketplace_carrier'),
+            'titledst' => MLI18n::gi()->get('config_carrier_matching_title_shop_carrier')
+        );
+        $field['valuesdst'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+        $field['valuessrc'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+
+        $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
+        if (!empty($shopCarriers)) {
+            $field['valuesdst'] = $field['valuesdst'] + $shopCarriers;
+        }
+
+        // Pull Carriers from API
+        $marketplaceDeliveryModes = $this->callApi(array('ACTION' => 'GetCarriers'), 60);
+        $marketplaceDeliveryModes['UseShopValue'] = MLI18n::gi()->config_use_shop_value;
+        if (!empty($marketplaceDeliveryModes)) {
+            $field['valuessrc'] = $field['valuessrc'] + $marketplaceDeliveryModes;
+        }
+
+        return $field;
     }
 
     public function orderstatus_acceptedField (&$aField) {
-        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+//        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $aField['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
+        if ($aField['value'] === null && MLFormHelper::getShopInstance()->getOrderStatusValues() !== null) {
+            $aField['value'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        }
     }
 
     public function orderstatus_refusedField (&$aField) {
-        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+//        $aField['values'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        $aField['values'] = array('' => MLI18n::gi()->ConfigFormEmptySelect) + MLFormHelper::getShopInstance()->getOrderStatusValues();
+        if ($aField['value'] === null && MLFormHelper::getShopInstance()->getOrderStatusValues() !== null) {
+            $aField['value'] = MLFormHelper::getShopInstance()->getOrderStatusValues();
+        }
     }
 
     public function orderstatus_autoacceptanceField(&$aField) {

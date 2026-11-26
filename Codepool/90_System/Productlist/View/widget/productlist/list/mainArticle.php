@@ -7,6 +7,7 @@ if (!class_exists('ML', false))
     throw new Exception();
 if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract && $oProduct->exists()) {
     $iVariantCount = $this->getVariantCount($oProduct);
+    $bCrossPrepared = ML_Productlist_Model_ProductListDependency_Abstract::isProductCrossPrepared($oProduct->get('id'));
 
     $sClassName = get_class($this);
     if (substr($sClassName, -15) === 'Checkin_Summary' && $oProduct->isSingle()) {
@@ -19,7 +20,7 @@ if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract && $o
     $sCurrSku = $oProduct->getSku();
     $bSkuError = (empty($sCurrSku) && $sKey !== 'pID');
     ?>
-    <tr class="main" data-actionTopForm="<?php echo $this->getRowAction($oProduct); ?>">
+    <tr class="main<?php echo $bCrossPrepared ? ' ml-cross-prepared' : '' ?>" data-actionTopForm="<?php echo $this->getRowAction($oProduct); ?>">
         <th class="<?php echo !$oProduct->isSingle() && $iVariantCount > 0 && $sError == '' ? 'switch' : 'no-switch' ?>">
             <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName('render') ?>" value="true"/>
             <?php
@@ -39,7 +40,18 @@ if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract && $o
         <?php if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Selection) { ?>
             <th class="cell-magnalisterSelectionRow">
                 <?php
-                if (
+                if ($bCrossPrepared) {
+                    $sCrossPreparedType = ML_Productlist_Model_ProductListDependency_Abstract::getCurrentPrepareType();
+                    $sCrossPreparedI18nKey = ($sCrossPreparedType === 'apply')
+                        ? 'Productlist_CrossPrepared_sInfoMatch'
+                        : 'Productlist_CrossPrepared_sInfoApply';
+                    ?>
+                    <span class="ml-info-tooltip" style="margin-top: 10px;">
+                        <img src="<?php echo MLHttp::gi()->getResourceUrl('images/info_tooltip.png') ?>" alt="info" />
+                        <span class="ml-info-tooltip-text"><?php echo MLI18n::gi()->get($sCrossPreparedI18nKey) ?></span>
+                    </span>
+                    <?php
+                } elseif (
                 $this->productSelectable($oProduct, true)
                 ) {
                     foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) {

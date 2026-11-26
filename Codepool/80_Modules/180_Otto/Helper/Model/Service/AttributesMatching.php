@@ -20,9 +20,17 @@ MLFilesystem::gi()->loadClass('Modul_Helper_Model_Service_AttributesMatching');
 
 class ML_OTTO_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Model_Service_AttributesMatching {
 
-    private function isMultipleAllowed($matchedAttribute) {
-        if (empty($matchedAttribute['CategoryId'])) {
-            return false;
+    /**
+     * Returns the GetCategoryDetails entry of the matched attribute, or null without a category or a hit.
+     */
+    protected function getCategoryAttribute($matchedAttribute) {
+        if (empty($matchedAttribute['CategoryId']) || empty($matchedAttribute['MPCode'])) {
+            return null;
+        }
+        // Additional attributes are keyed "additional_attribute_N", not by the hex of a name.
+        $mpCode = (string)$matchedAttribute['MPCode'];
+        if (!ctype_xdigit($mpCode) || strlen($mpCode) % 2 !== 0) {
+            return null;
         }
 
         $attributes = array();
@@ -40,8 +48,28 @@ class ML_OTTO_Helper_Model_Service_AttributesMatching extends ML_Modul_Helper_Mo
         } catch (MagnaException $e) {
         }
 
-        $attributeFieldName = hex2bin($matchedAttribute['MPCode']);
-        return !empty($attributes[$attributeFieldName]['multiValue']);
+        $attributeFieldName = hex2bin($mpCode);
+        return isset($attributes[$attributeFieldName]) && is_array($attributes[$attributeFieldName]) ? $attributes[$attributeFieldName] : null;
+    }
+
+    /**
+     * Gives every matching without a CategoryId the given one, so matchings saved without it still reach the category lookup.
+     */
+    public function withDefaultCategoryId($attributes, $categoryId) {
+        if (!is_array($attributes) || empty($categoryId)) {
+            return $attributes;
+        }
+        foreach ($attributes as $key => $attribute) {
+            if (is_array($attribute) && empty($attribute['CategoryId'])) {
+                $attributes[$key]['CategoryId'] = $categoryId;
+            }
+        }
+        return $attributes;
+    }
+
+    private function isMultipleAllowed($matchedAttribute) {
+        $categoryAttribute = $this->getCategoryAttribute($matchedAttribute);
+        return !empty($categoryAttribute['multiValue']);
     }
 
     protected function convertMatchedAttributeValue($matchedAttribute, $attributeValue) {

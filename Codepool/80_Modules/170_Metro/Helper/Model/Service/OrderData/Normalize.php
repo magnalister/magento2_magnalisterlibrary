@@ -43,12 +43,12 @@ class ML_Metro_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_
     }
 
     protected function metroFindCustomerIdent ($sBuyer, $sDefault) {
-        if (MLModul::gi()->getConfig('customersync')) {
+        if (MLModule::gi()->getConfig('customersync')) {
             $sResult = MLDatabase::getDbInstance()->fetchOne("
                 SELECT orderdata 
                 FROM magnalister_orders 
                 WHERE orderdata like  '%\"BuyerId\":\"".$sBuyer."\"%' 
-                AND platform = '".  MLModul::gi()->getMarketPlaceName()."'
+                AND platform = '".  MLModule::gi()->getMarketPlaceName()."'
                 ORDER BY inserttime desc
                 LIMIT 1
             ");
@@ -67,8 +67,8 @@ class ML_Metro_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_
         parent::normalizeMpSpecific();
 
         $this->aOrder['MPSpecific']['InternalComment'] =
-            sprintf(MLI18n::gi()->get('ML_GENERIC_AUTOMATIC_ORDER_MP_SHORT'), MLModul::gi()->getMarketPlaceName(false) )."\n".
-            MLModul::gi()->getMarketPlaceName(false).' '.MLI18n::gi()->get('ML_LABEL_ORDER_ID').': '.$this->aOrder['MPSpecific']['MetroOrderNumber']."\n\n"
+            sprintf(MLI18n::gi()->get('ML_GENERIC_AUTOMATIC_ORDER_MP_SHORT'), MLModule::gi()->getMarketPlaceName(false) )."\n".
+            MLModule::gi()->getMarketPlaceName(false).' '.MLI18n::gi()->get('ML_LABEL_ORDER_ID').': '. $this->aOrder['MPSpecific']['MetroOrderNumber']."\n\n"
             .$this->aOrder['Order']['Comments']
         ;
     }

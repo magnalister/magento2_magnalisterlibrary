@@ -29,12 +29,12 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
         }
         return $this->aPrepare[$oProduct->get('id')];
     }
-    
+
     public static function getTabTitle() {
         return MLI18n::gi()->get('ML_GENERIC_CHECKIN');
     }
 
-    protected function addItems($blPurge) {
+    protected function addItems() {
         $oList = $this->getProductList()->setAdditemMode(true);
         $mOffset = $this->getRequest('offset');
         $iOffset = ($mOffset === null) ? 0 : $mOffset;
@@ -44,13 +44,13 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
         $iTotal =  (int)$aStatistic['iCountTotal'];
         $oService =  MLService::getAddItemsInstance();
         try {
-            $oService->setProductList($oList)->setPurge($blPurge)->execute();
+            $oService->setProductList($oList)->execute();
             $blSuccess = true;
         } catch (Exception $oEx) {//more
             MLMessage::gi()->addDebug($oEx);
             $blSuccess = false;
         }
-        
+
         // In case selection list is empty, send back success response.
         if ($oList->getList()->count() === 0) {
             MLSetting::gi()->add(
@@ -61,14 +61,13 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
                     'info' => array(
                         'total' => 0,
                         'current' => 0,
-                        'purge' => false,
                     ),
                 )
             );
-            
+
             return $this;
         }
-        
+
         if ($oService->haveError()) {
             $sMessage = '';
             foreach ($oService->getErrors() as $sServiceMessage) {
@@ -86,14 +85,30 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
                     'info' => array(
                         'total' => $iTotal+$iOffset,
                         'current' => $iOffset+count($oList->getMasterIds(true)),
-                        'purge' => ($blPurge && $iOffset == 0),
                     ),
                 )
             );
-            $oSelection = MLDatabase::factory('selection');
+            // TICKET #610757 — was N×DELETE FROM magnalister_selection per variant.
+            // Collect the variant ids first and run a single DELETE … WHERE pid IN (…)
+            // scoped to the same selectionname / mpid / session_id keys that the
+            // per-row delete used.
+            $aDeletePids = array();
             foreach ($oList->getList() as $oProduct) {
                 foreach ($oList->getVariants($oProduct) as $oChild) {
-                    $oSelection->init()->loadByProduct($oChild,'checkin')->delete();
+                    $aDeletePids[] = (int)$oChild->get('id');
+                }
+            }
+            if (!empty($aDeletePids)) {
+                $oDb = MLDatabase::getDbInstance();
+                $sIn = implode(',', array_map('intval', array_unique($aDeletePids)));
+                $sSql = "DELETE FROM `magnalister_selection`
+                          WHERE `pID` IN (" . $sIn . ")
+                            AND `mpID` = '" . MLModule::gi()->getMarketPlaceId() . "'
+                            AND `selectionname` = 'checkin'
+                            AND `session_id` = '" . MLShop::gi()->getSessionId() . "'";
+                $oDb->query($sSql);
+                if ($oList instanceof ML_Productlist_Model_ProductList_Selection) {
+                    $oList->invalidateSelectedPidsCache();
                 }
             }
         } else {
@@ -106,7 +121,6 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
                     'info' => array(
                         'total' => $iTotal+$iOffset,
                         'current' => $iOffset,
-                        'purge' => $blPurge,
                     ),
                 )
             );
@@ -119,15 +133,11 @@ abstract class ML_Productlist_Controller_Widget_ProductList_UploadAbstract exten
         $iMax = isset($aStockConf['max']) && $aStockConf['max'] > 0 ? $aStockConf['max'] : null;
         return $oProduct->getSuggestedMarketplaceStock($aStockConf['type'], $aStockConf['value'], $iMax);
     }
-    
+
     protected function callAjaxCheckinAdd() {
-        return $this->addItems(false);
-        
+        return $this->addItems();
     }
-    protected function callAjaxCheckinPurge() {
-        return $this->addItems(true);
-    }
-    
+
     public function render(){
         $this->getProductListWidget();
         return $this;

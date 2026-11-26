@@ -337,12 +337,14 @@ function isUTF8($str) {
 }
 
 function isNotIso8859_1($inputstring) {
-	$not_iso_chars = utf8_encode (
+	// PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+	$not_iso_chars = mb_convert_encoding(
 		"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f".
 		"\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f".
 		"\x7f".
 		"\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f".
-		"\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f"
+		"\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f",
+		'UTF-8', 'ISO-8859-1'
 	);
 	return (strpbrk($inputstring, $not_iso_chars) !== false);
 }
@@ -352,7 +354,8 @@ function arrayEntitiesToUTF8(&$array) {
 	foreach ($array as &$item) {
 		if (is_array($item)) arrayEntitiesToUTF8($item);
 		if (!is_string($item)) continue;
-		$item = (isUTF8($item) ? $item : utf8_encode($item));
+		// PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+		$item = (isUTF8($item) ? $item : mb_convert_encoding($item, 'UTF-8', 'ISO-8859-1'));
 	}
 }
 
@@ -361,32 +364,41 @@ function arrayEntitiesToLatin1(&$array) {
 	foreach ($array as &$item) {
 		if (is_array($item)) arrayEntitiesToLatin1($item);
 		if (!is_string($item)) continue;
-		$item = ((isUTF8($item) || isNotIso8859_1($item)) ? utf8_decode($item) : $item);
+		// PHP 8.5: utf8_decode() removed — replaced with mb_convert_encoding (UTF-8 to ISO-8859-1)
+		$item = ((isUTF8($item) || isNotIso8859_1($item)) ? mb_convert_encoding($item, 'ISO-8859-1', 'UTF-8') : $item);
 	}
 }
 
 function stringToUTF8($string) {
-		 return (isUTF8($string) ? $string : utf8_encode($string));
+		 // PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+		 return (isUTF8($string) ? $string : mb_convert_encoding($string, 'UTF-8', 'ISO-8859-1'));
 }
 
+// PHP 8.5: preg_replace() /e modifier removed since PHP 7.0, preg_match() /e is invalid modifier.
+// Replaced with preg_replace_callback() and removed /e from preg_match().
+// NOTE: No usages of charset_decode_utf_8() were found in the codebase.
 function charset_decode_utf_8($string) {
     /* Only do the slow convert if there are 8-bit characters */
     /* avoid using 0xA0 (\240) in ereg ranges. RH73 does not like that */
-    if (!preg_match("/[\200-\237]/e", $string) && !preg_match("/[\241-\377]/e", $string)) {
+    if (!preg_match("/[\200-\237]/", $string) && !preg_match("/[\241-\377]/", $string)) {
         return $string;
 	}
 
     // decode three byte unicode characters
-    $string = preg_replace(
-    	"/([\340-\357])([\200-\277])([\200-\277])/e",       
-    	"'&#'.((ord('\\1')-224)*4096 + (ord('\\2')-128)*64 + (ord('\\3')-128)).';'",   
+    $string = preg_replace_callback(
+    	"/([\340-\357])([\200-\277])([\200-\277])/",
+    	function ($m) {
+    		return '&#'.((ord($m[1])-224)*4096 + (ord($m[2])-128)*64 + (ord($m[3])-128)).';';
+    	},
     	$string
     );
 
     // decode two byte unicode characters
-    $string = preg_replace(
-    	"/([\300-\337])([\200-\277])/e",
-    	"'&#'.((ord('\\1')-192)*64+(ord('\\2')-128)).';'",
+    $string = preg_replace_callback(
+    	"/([\300-\337])([\200-\277])/",
+    	function ($m) {
+    		return '&#'.((ord($m[1])-192)*64+(ord($m[2])-128)).';';
+    	},
     	$string
     );
 
@@ -402,7 +414,8 @@ function fixHTMLUTF8Entities($str, $quoteStyle = ENT_NOQUOTES) {
 	$t2 = array('&auml;', '&Auml;', '&ouml;', '&Ouml;',
 		'&uuml;', '&Uuml;', '&szlig;', '&#39;',
 		'&euro;', '&pound;', '&yen', '&euro;', '&euro;');
-	return (string)str_replace($t1, $t2, htmlentities((isUTF8($str) ? $str : utf8_encode($str)), $quoteStyle, 'UTF-8'));
+	// PHP 8.5: utf8_encode() removed — replaced with mb_convert_encoding (ISO-8859-1 to UTF-8)
+	return (string)str_replace($t1, $t2, htmlentities((isUTF8($str) ? $str : mb_convert_encoding($str, 'UTF-8', 'ISO-8859-1')), $quoteStyle, 'UTF-8'));
 }
 
 function arrayEntitiesFixHTMLUTF8(&$array) {
@@ -857,3 +870,18 @@ function renderDataGrid($data) {
 	return true;
 }
 
+if (!function_exists('array_key_first')) {
+    /**
+     * Returns the first array key from the given array.
+     *
+     * @param array $array
+     * @return int|string|null
+     */
+    function array_key_first(array $array) {
+        foreach($array as $key => $unused) {
+            return $key;
+        }
+
+        return null;
+    }
+}

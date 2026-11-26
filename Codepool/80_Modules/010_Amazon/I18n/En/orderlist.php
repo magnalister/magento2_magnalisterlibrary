@@ -22,6 +22,8 @@ MLI18n::gi()->{'ML_Amazon_Shippinglabel_Overview'} = 'Overview Packages';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload'} = 'Request Shipping Fee';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload_Orderlist'} = 'Orders';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload_Form'} = 'Package Information';
+MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload_Form_Tooltip'} = 'Please select at least one order';
+MLI18n::gi()->{'ML_Amazon_Shippinglabel_Tab_Inactive_Tooltip'} = 'If there are already orders here, select one and then click the «Continue with "Package Information"» button.';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload_Shippingmethod'} = 'Shipping Methods';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Upload_Summary'} = 'Summary';
 MLI18n::gi()->{'ML_Amazon_Shippinglabel_Orderlist_PurchaseDate'} = 'Order Date';
@@ -96,87 +98,4 @@ MLI18n::gi()->{'Orderlist_Cell_aToMagnalisterSelection__sub__name'} = 'delete';
 MLI18n::gi()->{'Orderlist_Cell_aToMagnalisterSelection__sub__values__page'} = 'Undo selection of this site';
 MLI18n::gi()->{'Orderlist_Cell_aToMagnalisterSelection__sub__values__filter'} = 'Undo the Selection of Orders (filtered)';
 MLI18n::gi()->{'Orderlist_Cell_aToMagnalisterSelection__sub__values__all'} = 'Undo the Selection of Orders';
-
-// bopis
-MLI18n::gi()->{'ML_Amazon_Bopis_Filter_Status_Default'} = 'Filter (Order Status)';
-MLI18n::gi()->{'ML_Amazon_Bopis_Filter_Store_Default'} = 'Filter (Outlet)';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_BuyerPhone'} = 'Customer Phone Number';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Deadline_Pickup'} = 'Pick up period';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_SupplySourceAlias'} = 'Name of the Outlet';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Deadline_ReadyForPickup'} = 'Ready for pickup in';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Actions'} = 'Actions';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_ExecuteSelectedAction'} = 'Update Order Status';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_StatusDropdown'} = 'Select Order Status:';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_ChangeOrderStatus_Header'} = 'Change Order Status:';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_ChangeOrderStatus_Body'} = 'Are you sure you want to change the order status of the following orders ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_CancelReasonSelectorBatchUpdateLabel'} = 'Please select the reason for your cancellation: ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_RefundReasonSelectorBatchUpdateLabel'} = 'Please select the reason for your refund: ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_UnprocessableOrderIdListLabel'} = 'We cannot process the following orders (hover over the order number(s) for more information).';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NewShippingStatusBatchUpdateContainerFirstPart'} = 'to';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NewShippingStatusBatchUpdateContainerSecondPart'} = '';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NewShippingStatusSingleUpdateContainerFirstPart'} = 'from ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NewShippingStatusSingleUpdateContainerSecondPart'} = ' to';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NewShippingStatusSingleUpdateContainerThirdPart'} = '';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_Cancel'} = 'cancel';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_Cancelled'} = 'Cancelled';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_CancellationVerb'} = 'Cancel';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_CancellationNoun'} = 'Cancellation';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_Refunded'} = 'Refunded';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_RefundVerb'} = 'Refund';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_RefundNoun'} = 'Refund';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_NoInventory'} = 'Item not in Stock';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_CustomerReturn'} = 'Customer Return';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_GeneralAdjustment'} = 'General Adjustment';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_ShippingAddressUndeliverable'} = 'Shipping Address Undeliverable';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_CustomerExchange'} = 'Customer Exchange';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_BuyerCanceled'} = 'Buyer Canceled';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_CouldNotShip'} = 'Could not be delivered';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_DifferentItem'} = 'Other Product';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Abandoned'} = 'Delivery not picked up';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_CustomerCancel'} = 'Customer Cancellation';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_PriceError'} = 'Incorrect price';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_TemplateHeader'} = 'Order ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Action_TemplateBody'} = 'Please select a reason for the ';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Open'} = 'Open';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_ReadyForPickup'} = 'Ready for Pick Up';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_PickedUp'} = 'Picked Up';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_RefusedPickup'} = 'Pick Up Refused';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Cancelled'} = 'Cancelled';
-MLI18n::gi()->{'ML_Amazon_Bopis_Orderlist_Refunded'} = 'Refunded';
-MLI18n::gi()->{'ML_Amazon_Bopis_OrderAlreadyCancelledHover'} = 'This order has already been cancelled';
-MLI18n::gi()->{'ML_Amazon_Bopis_OrderAlreadyRefundedHover'} = 'This order has already been refunded';
-MLI18n::gi()->{'ML_Amazon_Bopis_CantRefundOrderHover'} = 'This order cannot be refunded because it still has the status \'Open\'. Please cancel it instead.';
-MLI18n::gi()->{'ML_Amazon_Bopis_CantCancelOrderHover'} = 'This order cannot be cancelled because it has the status \"{#currentStatus#}\", please refund it instead.';
-MLI18n::gi()->{'ML_Amazon_Bopis_NewShippingStatusBatchUpdateContainerCancelOrRefund'} = '
-        <p style="font-weight: normal" id="allOrdersToBatchUpdateCancelOrRefund">
-            Are you sure you want to change the order status of the following orders 
-        </p>
-        <div style="display: flex" id="newShippingStatusBatchUpdateContainerCancelOrRefund">
-            <p>
-                to
-            </p>
-            <p id="newShippingStatusBatchUpdateCancelOrRefund" style="font-weight: bold; margin-left : 4px ;margin-right: 4px">
-            </p>
-            <p>
-                ?
-            </p>
-        </div>
-
-';
-MLI18n::gi()->{'ML_Amazon_Bopis_NewShippingStatusBatchUpdateContainer'} = '
-        <p style="font-weight: normal" id="allOrdersToBatchUpdate">
-            Are you sure you want to change the order status of the following orders 
-        </p>
-        <div style="display: flex" id="newShippingStatusBatchUpdateContainer">
-            <p>
-                to
-            </p>
-            <p id="newShippingStatusBatchUpdate" style="font-weight: bold; margin-left : 4px ;margin-right: 4px">
-            </p>
-            <p>
-                ?
-            </p>
-        </div>
-
-';
 

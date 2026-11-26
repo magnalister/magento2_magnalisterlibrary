@@ -28,6 +28,9 @@
  */
 abstract class ML_Shop_Model_ConfigForm_Shop_Abstract {
 
+    protected function sortAttributesWithName(&$attributes) {
+        array_multisort(array_column($attributes, 'name'), SORT_ASC, $attributes);
+    }
 
     const Shop_Attribute_Type_Key_Text = 'text';
     const Shop_Attribute_Type_Key_Select = 'select';
@@ -321,6 +324,28 @@ abstract class ML_Shop_Model_ConfigForm_Shop_Abstract {
      * @return array
      */
     public function getOrderFreeTextFieldsAttributes() {
+        return array();
+    }
+
+    /**
+     * Product fields a per item handling time can be taken from.
+     *
+     * Optional shop capability. A shop system that maintains a delivery or processing time at the
+     * item declares the fields here; every other one keeps the empty list, and a marketplace
+     * configuration offering this then falls back to its fixed values only.
+     *
+     * Which field qualifies is a property of the shop system, not of the marketplace, so the shop
+     * declares it instead of a marketplace module knowing field names of a shop system: Shopware 6
+     * has one dedicated delivery time at the item, Shopify has whichever metafield the merchant
+     * keeps the value in.
+     *
+     * Every key has to be resolvable through ML_Shop_Model_Product_Abstract::getAttributeValue().
+     * The value is read per item and brought into whole days by the marketplace module, see
+     * ML_Amazon_Model_Modul::normalizeLeadtimeToShip(), so a shop may return a free text field.
+     *
+     * @return array field key => label shown in the configuration
+     */
+    public function getHandlingTimeSourceValues() {
         return array();
     }
 

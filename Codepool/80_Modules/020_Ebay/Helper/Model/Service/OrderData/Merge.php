@@ -228,7 +228,8 @@ class ML_Ebay_Helper_Model_Service_OrderData_Merge extends ML_Modul_Helper_Model
         }
         $this->ebayDebug(array('preparedDestinationData' => $aPreparedDestinationData));
         $iProfileId = $aPreparedDestinationData['Shipping'.$sDestination.'Profile']['value'];
-        $blDiscount = (bool)$aPreparedDestinationData['Shipping'.$sDestination.'Discount']['value'];
+        $blDiscount = !empty($aPreparedDestinationData['Shipping'.$sDestination.'Discount']['value'])
+        && (bool)$aPreparedDestinationData['Shipping'.$sDestination.'Discount']['value'];
         $aMpProfileData = MLModule::gi()->getShippingDiscountProfiles();
         if (array_key_exists($iProfileId, $aMpProfileData)) {
             $this->ebayDebug(array('shippingDiscountProfile' => array('id' => $iProfileId, 'data' => $aMpProfileData[$iProfileId])));

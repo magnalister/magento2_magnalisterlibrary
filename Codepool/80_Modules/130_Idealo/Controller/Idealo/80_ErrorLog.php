@@ -26,7 +26,7 @@ class ML_Idealo_Controller_Idealo_ErrorLog extends ML_ErrorLog_Controller_Widget
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }
 

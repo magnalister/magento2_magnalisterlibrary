@@ -1,5 +1,5 @@
 <?php
-/**
+/*
  * 888888ba                 dP  .88888.                    dP
  * 88    `8b                88 d8'   `88                   88
  * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2020 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -37,27 +37,34 @@ class ML_PriceMinister_Controller_PriceMinister_Listings_Inventory extends ML_Li
         return true;
     }
 
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
+
     public function prepareData() {
         parent::prepareData();
 
         foreach ($this->aData as &$item) {
-            $item['ShopProductTitleShort'] = '&mdash;';
-            $item['ShopQuantity'] = '&mdash;';
-            $item['ShopProductTitle'] = '';
-            $item['editUrl'] = '';
             $item['ProductUrl'] = 'http://www.priceminister.com/offer/buy/' . $item['ProductId'];
-
-            $oProduct = MLProduct::factory()->getByMarketplaceSKU($item['SKU']);
-            if ($oProduct->exists()) {
-                $sTitle = $oProduct->getName();
-                $item['ShopProductTitleShort'] = (strlen($sTitle) > $this->aSetting['maxTitleChars'] + 2) ?
-                    (fixHTMLUTF8Entities(substr($sTitle, 0, $this->aSetting['maxTitleChars'])).'&hellip;') :
-                    fixHTMLUTF8Entities($sTitle);
-                $item['ShopProductTitle'] = $sTitle;
-                $item['editUrl'] = $oProduct->getEditLink();
-                $item['ShopQuantity'] = $oProduct->getStock();
-            }
         }
+    }
+
+    /**
+     * Shop data (cached for all marketplaces) plus the shortened shop title.
+     *
+     * @param array $item
+     * @return array
+     */
+    protected function addShopProductData($item) {
+        $item = parent::addShopProductData($item);
+        $item['ShopProductTitleShort'] = '&mdash;';
+        $item['ShopProductTitle'] = '';
+        if (!empty($item['found'])) {
+            $sTitle = $item['ShopTitle'];
+            $item['ShopProductTitleShort'] = $this->getShortTitle($sTitle);
+            $item['ShopProductTitle'] = $sTitle;
+        }
+        return $item;
     }
 
     protected function getFields()
@@ -69,12 +76,14 @@ class ML_PriceMinister_Controller_PriceMinister_Listings_Inventory extends ML_Li
                 'Sorter' => 'sku',
                 'Getter' => 'getSku',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'getShopProductTitle' => array(
                 'Label' => ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => 'getShopProductTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->PRICEMINISTER_ML_LABEL_ARTICLE_NAME,
@@ -87,18 +96,21 @@ class ML_PriceMinister_Controller_PriceMinister_Listings_Inventory extends ML_Li
                 'Sorter' => 'productid',
                 'Getter' => 'getProductId',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'ShopPrice' => array(
                 'Label' => $oI18n->PRICEMINISTER_ML_LABEL_ARTICLE_SHOP_PREIS,
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
                 'Label' => $oI18n->PRICEMINISTER_ML_LABEL_ARTICLE_MARKETPLACE_QUANTITY,
                 'Sorter' => 'quantity',
                 'Getter' => 'getQuantities',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'LastSync' => array(
                 'Label' => $oI18n->ML_GENERIC_LASTSYNC,
@@ -117,9 +129,10 @@ class ML_PriceMinister_Controller_PriceMinister_Listings_Inventory extends ML_Li
 
     protected function getSku($item)
     {
-        $html = '<td>'.$item['SKU'].'</td>';
+        $sDisplaySku = $this->highlightSkuSpaces($item['SKU']);
+        $html = '<td>'.$sDisplaySku.'</td>';
         if (!empty($item['editUrl'])) {
-            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$item['SKU'].'</a></div></td>';
+            $html = '<td><div class="product-link" ><a class="ml-js-noBlockUi" href="'.$item['editUrl'].'" target="_blank" title="'.MLI18n::gi()->ML_LABEL_EDIT.'">'.$sDisplaySku.'</a></div></td>';
         }
 
         return $html;

@@ -21,7 +21,7 @@ MLI18n::gi()->{'hitmeister_config_country_title'} = 'Countries';
 MLI18n::gi()->{'hitmeister_config_account_prepare'} = 'Item Preparation';
 MLI18n::gi()->{'hitmeister_config_account_priceandstock'} = 'Price and Stock';
 MLI18n::gi()->{'hitmeister_config_account_sync'} = 'Synchronization';
-MLI18n::gi()->{'hitmeister_config_account_orderimport'} = 'Order Import';
+MLI18n::gi()->{'hitmeister_config_account_orderimport'} = 'Orders';
 MLI18n::gi()->{'hitmeister_config_invoice'} = 'Invoices';
 MLI18n::gi()->{'hitmeister_config_checkin_badshippingcost'} = 'Shipping cost must be a number.';
 MLI18n::gi()->{'hitmeister_config_checkin_shippingmatching'} = 'Matching of shipping times is not supported by this shop-system.';
@@ -49,6 +49,9 @@ MLI18n::gi()->{'hitmeister_config_prepare__field__prepare.status__valuehint'} = 
 MLI18n::gi()->{'hitmeister_config_prepare__field__checkin.status__label'} = 'Status Filter';
 MLI18n::gi()->{'hitmeister_config_prepare__field__checkin.status__valuehint'} = 'Only transfer active items';
 MLI18n::gi()->{'hitmeister_config_prepare__field__lang__label'} = 'Item Description';
+MLI18n::gi()->{'hitmeister_config_descriptionsource_shopdescription'} = 'Shop description (default)';
+MLI18n::gi()->{'hitmeister_config_prepare__field__prepare.descriptionsource__label'} = 'Description from field';
+MLI18n::gi()->{'hitmeister_config_prepare__field__prepare.descriptionsource__help'} = 'Select a property, custom field or standard field of your shop whose value is transferred to Kaufland as the item description. For variants the variant is read first, then the main item. If the field is empty or nothing is selected, the shop\'s item description is used.<br /><br />The description is sent when items are uploaded, not with the price and stock synchronisation. Items already prepared or listed keep their stored description: select them in the prepare list, run "Reset description" (takes the value from the selected field) and upload them again. Offers assigned via product matching do not transfer a description. You can still adjust the description per item in the preparation form.';
 MLI18n::gi()->{'hitmeister_config_prepare__field__imagepath__label'} = 'Image Path';
 MLI18n::gi()->{'hitmeister_config_prepare__field__itemcondition__label'} = 'Item Condition';
 MLI18n::gi()->{'hitmeister_config_prepare__field__handlingtime__label'} = 'Handling Time';
@@ -57,6 +60,8 @@ MLI18n::gi()->{'hitmeister_config_prepare__field__itemcountry__label'} = 'Articl
 MLI18n::gi()->{'hitmeister_config_prepare__field__itemcountry__help'} = 'Please select a country from which the article is sent. Default setting is the country from your shop.';
 MLI18n::gi()->{'hitmeister_config_prepare__field__shippinggroup__label'} = 'Shipping Group';
 MLI18n::gi()->{'hitmeister_config_prepare__field__shippinggroup__help'} = 'Kaufland Shipping Groups contain information about shipping.';
+MLI18n::gi()->{'hitmeister_config_prepare__field__warehouse__label'} = 'Warehouse';
+MLI18n::gi()->{'hitmeister_config_prepare__field__warehouse__help'} = 'Select the Kaufland warehouse where your items should be listed. If no warehouse is selected, Kaufland will use the default warehouse of your seller account.';
 MLI18n::gi()->{'hitmeister_config_prepare__field__itemsperpage__label'} = 'Results';
 MLI18n::gi()->{'hitmeister_config_prepare__field__itemsperpage__help'} = 'Here you define how many articles should be shown in the multi-matching. <br/> Higher quantity also means higher loading-times (eg.: 50 articles > 30 seconds).';
 MLI18n::gi()->{'hitmeister_config_prepare__field__itemsperpage__hint'} = 'per page of multimatching';
@@ -75,8 +80,8 @@ To avoid overselling, you can activate \'Transfer shop inventory minus value fro
                         <br/>
                         <strong>Please note:</strong>If you want to set an inventory count for an item in the Marketplace to \'0\', which is already set as Inactive in the Shop, independent of the actual inventory count, please proceed as follows:<br/>
                         <ul>
-                        <li>\'Synchronize Inventory"> Set "Edit Shop Inventory" to "Automatic Synchronization with CronJob"</li>
-                        <li>"Global Configuration" > "Product Status" > Activate setting "If product status is inactive, treat inventory count as 0"</li>
+                        <li>"Price and Stock" > "Inventory Synchronization" > "Stock Sync to Marketplace" > "Automatic Synchronization via CronJob (recommended)"</li>
+                        <li>"Global Configuration" > "Inventory" > "Product Status" > Activate setting "If product status is inactive, treat inventory count as 0"</li>
                         </ul>';
 MLI18n::gi()->{'hitmeister_config_priceandstock__legend__price'} = 'Price Calculation';
 MLI18n::gi()->{'hitmeister_config_priceandstock__legend__price.lowest'} = 'Minimum Price Calculation';
@@ -95,7 +100,7 @@ This function is useful when marking the price up or down***. <br/>
 Leave this field empty if you do not wish to set any decimal amount. <br/>
 The format requires a maximum of 2 numbers.';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions__label'} = 'Price Calculation';
-MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions__help'} = '{#i18n:configform_priceandstock_field_priceoptions_help#}';
+MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions__help'} = '{#i18n:configform_price_field_priceoptions_help#}';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__price.group__label'} = '';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__price.usespecialoffer__label'} = 'Use special offer prices';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__minimumpriceautomatic__label'} = 'Minimum Price Automatic';
@@ -126,35 +131,26 @@ This function is useful when marking the price up or down***. <br/>
 Leave this field empty if you do not wish to set any decimal amount. <br/>
 The format requires a maximum of 2 numbers.';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions.lowest__label'} = 'Price Calculation';
-MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions.lowest__help'} = '{#i18n:configform_priceandstock_field_priceoptions_help#}';
+MLI18n::gi()->{'hitmeister_config_priceandstock__field__priceoptions.lowest__help'} = '{#i18n:configform_price_field_priceoptions_help#}';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__price.lowest.group__label'} = '';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__price.lowest.usespecialoffer__label'} = 'Use special offer prices';
 ###
 MLI18n::gi()->{'hitmeister_config_priceandstock__legend__sync'} = 'Inventory Synchronization';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.tomarketplace__label'} = 'Stock Sync to Marketplace';
-MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.tomarketplace__help'} = '<dl>
-            <dt>Automatic Synchronization via CronJob (recommended)</dt>
-                    <dd>Current Kaufland stock will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration).<br>Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-Manual comparison can be activated by clicking the corresponding button in the magnalister header (left of the shopping cart).<br><br>
-Additionally, you can activate the stock comparison through CronJon (flat tariff*** - maximum every 4 hours) with the link:<br>
-            <i>{#setting:sSyncInventoryUrl#}</i><br>
-
-Some CronJob requests may be blocked, if they are made through customers not on the flat tariff*** or if the request is made more than once every 4 hours.
-</dd>
-                        
-                    </dl>
-                    <b>Note:</b> The settings in \'Configuration\' ,&rarr; ‘Article upload:preset’  &rarr; ‘Stock quantity’ will the taken into account.';
-MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.frommarketplace__label'} = 'Stock Sync to Marketplace';
+MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.tomarketplace__help'} = '{#i18n:formfields__stocksync.tomarketplace__help#}';
+MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.frommarketplace__label'} = 'Stock Sync from Marketplace';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__stocksync.frommarketplace__help'} = 'If, for example, an item is purchased 3 times on Kaufland, the Shop inventory will be reduced by 3.<br /><br />
-<strong>Important:</strong>This function will only work if you have Order Imports activated!';
+<strong>Important:</strong> This function will only work if you have Order Imports activated!<br>
+"Configuration" → "Order Import" → "Order Import" → "Active Import"';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__inventorysync.price__label'} = 'Item Price';
 MLI18n::gi()->{'hitmeister_config_priceandstock__field__inventorysync.price__help'} = '<p> Current Kaufland price  will be synchronized with shop stock every 4 hours, beginning at 0.00am (with ***, depending on configuration)<br>
 Values will be transferred from the database, including the changes that occur through an ERP or similar.<br><br>
-<b>Hint:</b> The settings in \'Configuration\', \'price calculation\' will be taken into account.
+<b>Hint:</b> The settings in \'Configuration\', \'Price and Stock\' will be taken into account.
 ';
 MLI18n::gi()->{'hitmeister_config_orderimport__legend__importactive'} = 'Order Import';
+MLI18n::gi()->{'hitmeister_config_orderimport__legend__guidelines'} = 'Kaufland Communication Guidelines';
 MLI18n::gi()->{'hitmeister_config_orderimport__legend__mwst'} = 'VAT';
-MLI18n::gi()->{'hitmeister_config_orderimport__legend__orderstatus'} = 'Order Status Synchronization Between Shop and Kaufland';
+MLI18n::gi()->{'hitmeister_config_orderimport__legend__orderstatus'} = 'Order Status: Synchronization (Shop to Marketplace)';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderimport.shop__label'} = '{#i18n:form_config_orderimport_shop_lable#}';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderimport.shop__hint'} = '';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderimport.shop__help'} = '{#i18n:form_config_orderimport_shop_help#}';
@@ -168,7 +164,7 @@ MLI18n::gi()->{'hitmeister_config_orderimport__field__orderstatus.carrier__label
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderstatus.carrier__help'} = 'Pre-Selected carrier during shipping confirmation to Kaufland';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderstatus.cancelreason__label'} = 'Canceling order reason';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderstatus.cancelreason__help'} = 'Reason for canceling order.';
-MLI18n::gi()->{'hitmeister_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop*** Items';
+MLI18n::gi()->{'hitmeister_config_orderimport__field__mwst.fallback__label'} = 'VAT on Non-Shop Items';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__mwst.fallback__hint'} = 'The tax rate to apply to non-Shop items on order imports, in %.';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__mwst.fallback__help'} = 'If an item is not entered in the web-shop, magnalister uses the VAT from here since marketplaces give no details to VAT within the order import.<br />
 <br />
@@ -202,6 +198,11 @@ MLI18n::gi()->{'hitmeister_config_orderimport__field__customergroup__help'} = 'T
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderimport.shippingmethod__label'} = 'Shipping Service of the Orders';
 MLI18n::gi()->{'hitmeister_config_orderimport__field__orderimport.shippingmethod__help'} = 'Shipping methods that will be assigned to all Kaufland orders. Standard: "Kaufland"<br><br>
 This setting is necessary for the invoice and shipping notice, and for editing orders later in the Shop or via ERP.';
+MLI18n::gi()->{'hitmeister_config_orderimport__field__blacklisting__label'} = '{#i18n:formfields__orderimport.blacklisting__label#}';
+MLI18n::gi()->{'hitmeister_config_orderimport__field__blacklisting__valuehint'} = '{#i18n:formfields__orderimport.blacklisting__valuehint#}';
+MLI18n::gi()->{'hitmeister_config_orderimport__field__blacklisting__help'} = '{#i18n:formfields__orderimport.blacklisting__help#}';
+
+MLI18n::gi()->hitmeister_warehouse_default = 'Seller\'s default warehouse';
 
 MLI18n::gi()->ML_HITMEISTER_NOT_CONFIGURED_IN_KAUFLAND_DE_ACCOUNT = 'not configured in your Kaufland account';
 MLI18n::gi()->ML_HITMEISTER_SYNC_FROM_MARKETPLACE_VALUES = [
@@ -209,3 +210,13 @@ MLI18n::gi()->ML_HITMEISTER_SYNC_FROM_MARKETPLACE_VALUES = [
     'fbk' => 'Orders (including FBK orders) reduce Shop inventory',
     'no' => 'no synchronisation'
 ];
+
+MLI18n::gi()->{'hitmeister_config_prepare__field__prepare.manufacturerfallback__label'} = 'Alternative Manufacturer';
+MLI18n::gi()->{'hitmeister_config_prepare__field__prepare.manufacturerfallback__help'} = 'If a product has no manufacturer assigned, the manufacturer specified here will be used.<br />Under "Global Configuration" > "Product properties" you can also match "Manufacturer" to your attributes in general.';
+
+MLI18n::gi()->{'hitmeister_config_manufacturerguaranteeyears_none'} = 'Do not transfer';
+MLI18n::gi()->{'hitmeister_config_prepare__field__manufacturerguaranteeyears__label'} = 'Manufacturer guarantee (years)';
+MLI18n::gi()->{'hitmeister_config_prepare__field__manufacturerguaranteeyears__help'} = 'Duration of the free manufacturer guarantee covering the whole product, in whole years (1 to 99). Kaufland uses it for the EU guarantee label, but only for more than 2 years and only when manufacturer and manufacturer part number are present as well. The merchant\'s own guarantee or a paid guarantee extension does not belong in this field.<br /><br />Select a shop attribute that holds the guarantee in years, or "Specify own value" for one fixed value for all items. Only whole numbers from 1 to 99 are transferred, and they are always read as years: a value kept in months, such as 36, would arrive at Kaufland as 36 years. Anything else (e.g. "5 years", decimal numbers, 0 or numbers above 99) is not transferred and is listed in the error log.<br /><br />The value is sent when items are uploaded, not with the price and stock synchronisation. If nothing is selected, nothing is sent and a value entered at Kaufland stays. A value once transferred can only be deleted in the Kaufland Seller Portal.';
+MLI18n::gi()->{'hitmeister_config_prepare__field__manufacturerguaranteeyears.type__label'} = '';
+MLI18n::gi()->{'hitmeister_config_prepare__field__manufacturerguaranteeyears.matching__label'} = '';
+MLI18n::gi()->{'hitmeister_config_prepare__field__manufacturerguaranteeyears.value__label'} = 'Years:';

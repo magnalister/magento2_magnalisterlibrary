@@ -57,9 +57,9 @@ MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfeetracked__label'}
 MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfeeextratracked__label'} = 'Additional shipping fee (€)';
 MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfeeregistered__label'} = 'Shipping fee (€)';
 MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfeeextraregistered__label'} = 'Additional shipping fee (€)';
-MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingprofile__label'} = 'Shipping-Profile';
-MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingprofile__help'} = 'Create your shipping profiles here. <br>
-                            You can specify different shipping costs for each profile (example: 4.95) and define a default profile. 
+MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingprofile__label'} = 'Shipping settings';
+MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingprofile__help'} = 'Configure your shipping settings here. <br>
+                            You can specify different shipping costs for each entry (example: 4.95) and define a default.
                             The specified shipping costs will be added to the item price during the product upload, as goods can only be uploaded on the CDiscount Marketplace free of shipping costs.';
 MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfee__label'} = 'Shipping fee (€)';
 MLI18n::gi()->{'cdiscount_prepare_apply_form__field__shippingfeeadditional__label'} = 'Additional shipping fee (€)';

@@ -18,13 +18,14 @@
 
 // default config
 $sClientVersionFile = MLFilesystem::getLibPath('ClientVersion');
-if (file_exists($sClientVersionFile)) {
+if (file_exists($sClientVersionFile) && !empty(file_get_contents(MLFilesystem::getLibPath('ClientVersion')))) {
     $aClientVersion = json_decode(file_get_contents(MLFilesystem::getLibPath('ClientVersion')), true);
 } else {
     $aClientVersion = array();
 }
 
-MLSetting::gi()->sClientVersion = isset($aClientVersion['CLIENT_VERSION']) ? $aClientVersion['CLIENT_VERSION'] : false;
+// setting the 'JSON' string because when later we try to get client version from magnalister API we get it in correct JSON format
+MLSetting::gi()->sClientVersion = isset($aClientVersion['CLIENT_VERSION']) ? $aClientVersion['CLIENT_VERSION'] : 'JSON';
 MLSetting::gi()->sClientBuild = isset($aClientVersion['CLIENT_BUILD_VERSION']) ? $aClientVersion['CLIENT_BUILD_VERSION'] : false;
 
 MLSetting::gi()->sShowToolsMenu = '';
@@ -72,10 +73,10 @@ MLSetting::gi()->sTranslationLanguage = MLLanguage::gi()->getCurrentIsoCode();
  */
 MLSetting::gi()->blUseCache = true;
 
-MLSetting::gi()->sApiUrl = 'http://api.magnalister.com/API/';
-MLSetting::gi()->sDefaultApiUrl = 'http://api.magnalister.com/API/';
-MLSetting::gi()->sApiRelatedUrl = 'http://api.magnalister.com/APIRelated/';
-MLSetting::gi()->sUpdateUrl = 'http://api.magnalister.com/update/v3/';
+MLSetting::gi()->sApiUrl = 'https://api.magnalister.com/API/';
+MLSetting::gi()->sDefaultApiUrl = 'https://api.magnalister.com/API/';
+MLSetting::gi()->sApiRelatedUrl = 'https://api.magnalister.com/APIRelated/';
+MLSetting::gi()->sUpdateUrl = 'https://api.magnalister.com/update/v3/';
 MLSetting::gi()->sPublicUrl = 'https://www.magnalister.com/';
 MLSetting::gi()->blUseCurl = function_exists('curl_init');
 

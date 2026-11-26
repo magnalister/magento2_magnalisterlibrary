@@ -22,18 +22,26 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
     public function __construct() {
         parent::__construct();
         MLSetting::gi()->add('aCss', array('magnalister.otto.prepare.css'), true);
+
+        // Load React bundle and styles for Otto variations
+        MLSettingRegistry::gi()->addJs(array(
+            'react/dist/magnalister-variations.umd.js',
+            'magnalister.react.variations.host.js',
+            'magnalister.react.prepareform.recursive.ajax.js'
+        ));
+        MLSettingRegistry::gi()->addCss(array('react/dist/style.css'));
     }
 
 
     protected $categoryIndependentAttributes = 'category_independent_attributes';
 
     protected function getCategoryName($sCategoryId) {
-        $oCat = MLDatabase::factory(MLModul::gi()->getMarketPlaceName().'_categoriesmarketplace');
+        $oCat = MLDatabase::factory(MLModule::gi()->getMarketPlaceName().'_categoriesmarketplace');
         return $oCat->init(true)->set('categoryid', $sCategoryId)->get('categoryname');
     }
 
     public function callAjaxGetCategories() {
-        $tableName = 'magnalister_'.MLModul::gi()->getMarketPlaceName().'_categories_marketplace';
+        $tableName = 'magnalister_'.MLModule::gi()->getMarketPlaceName().'_categories_marketplace';
         $sql = "SELECT * FROM $tableName";
 
         $results = MLDatabase::getDbInstance()->fetchArray($sql);
@@ -191,7 +199,7 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
             'ACTION' => 'GetCategoryIndependentAttributes',
         ), 86400, $forceRefresh);
 
-        if(MLModul::gi()->isNeededPackingAttrinuteName()) {
+        if (MLModule::gi()->isNeededPackingAttrinuteName()) {
             $aCodedKeys = array();
             foreach ($aCategoryIndependentAttributes['DATA']['attributes'] as $aCategoryIndependentAttribute) {
                 $aCodedKeys[current(unpack('H*', $aCategoryIndependentAttribute['name']))] = $aCategoryIndependentAttribute;
@@ -220,7 +228,7 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
             }
         }
 
-        $this->checkAttributesFromDB($sVariationValue, MLI18n::gi()->get(MLModul::gi()->getMarketPlaceName() . '_prepare_category_independent_title'));
+        $this->checkAttributesFromDB($sVariationValue, MLI18n::gi()->get(MLModule::gi()->getMarketPlaceName() . '_prepare_category_independent_title'));
 
         $aResultFromDB = $this->getAttributesFromDB($sVariationValue);
 
@@ -300,7 +308,7 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
         $aValue = MLDatabase::getVariantMatchingTableInstance()->getMatchedVariations($sIdentifier, $this->getCustomIdentifier());
 
         $oPrepareTable = MLDatabase::getPrepareTableInstance();
-        $marketplaceID = MLModul::gi()->getMarketPlaceId();
+        $marketplaceID = MLModule::gi()->getMarketPlaceId();
 
         if ($sIdentifier === $this->categoryIndependentAttributes) {
             // we dont check for category independent attributes for now because of performance issues
@@ -332,6 +340,14 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
         if ($blExecute) {
             $aActions = $this->getRequest($this->sActionPrefix);
             $savePrepare = $aActions['saveaction'] === '1';
+
+            // The strict React bridge flushes both matching groups before submit.
+            // Legacy controls are empty and must not overwrite those snapshots.
+            if ($savePrepare && MLRequest::gi()->data('reactMatching') === '1') {
+                MLRequest::gi()->set('resetForm', true);
+                MLMessage::gi()->addSuccess(self::getMessage('_prepare_variations_saved'));
+                return;
+            }
 
             $aMatchings = $this->getRequestField();
 
@@ -378,6 +394,26 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
                             $value['Error'] = false;
                             $isSelectedAttribute = $key === $aActions['saveaction'];
 
+                            if ($value['Code'] === '' || (empty($value['Values']) && $value['Values'] !== '0')) {
+                                if (isset($value['Required']) && $value['Required']) {
+                                    if ($savePrepare || $isSelectedAttribute) {
+                                        if ($savePrepare) {
+                                            $aErrors[] = self::getMessage('_prepare_variations_error_text',
+                                                array('attribute_name' => $sAttributeName));
+                                        }
+                                        $value['Error'] = true;
+                                    }
+                                }
+
+                                // $key should be unset whenever condition (isset($value['Required']) && $value['Required'] && $savePrepare)
+                                // is not true.
+                                if (!isset($value['Required']) || !$value['Required'] || !$savePrepare) {
+                                    unset($aMatching[$key]);
+                                }
+
+                                continue;
+                            }
+
                             // this field is only available on attributes that are FreeText Kind
                             // this is used to improve auto matching if checked no matched values will be saved
                             // we will use shop values and do the matching during product upload
@@ -392,25 +428,6 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
                                 if (!isset($value['Code'])) {
                                     // this will happen only if attribute was matched and then it was deleted from the shop
                                     $value['Code'] = '';
-                                }
-                                if ($value['Code'] === '' || (empty($value['Values']) && $value['Values'] !== '0')) {
-                                    if (isset($value['Required']) && $value['Required']) {
-                                        if ($savePrepare || $isSelectedAttribute) {
-                                            if ($savePrepare) {
-                                                $aErrors[] = self::getMessage('_prepare_variations_error_text',
-                                                    array('attribute_name' => $sAttributeName));
-                                            }
-                                            $value['Error'] = true;
-                                        }
-                                    }
-
-                                    // $key should be unset whenever condition (isset($value['Required']) && $value['Required'] && $savePrepare)
-                                    // is not true.
-                                    if (!isset($value['Required']) || !$value['Required'] || !$savePrepare) {
-                                        unset($aMatching[$key]);
-                                    }
-
-                                    continue;
                                 }
 
                                 if (!is_array($value['Values']) || !isset($value['Values']['FreeText'])) {

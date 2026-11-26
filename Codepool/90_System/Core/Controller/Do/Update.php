@@ -148,6 +148,53 @@ class ML_Core_Controller_Do_Update extends ML_Core_Controller_Abstract {
     }
 
     /**
+     * Runs one update step at a time. A second request (JS retry after a proxy timeout,
+     * a second browser tab) would read the same cached sequences and overwrite the
+     * progress of the first one, so it waits a while and then asks the browser to
+     * come back to the same step instead of running in parallel.
+     */
+    public function renderAjax() {
+        $rLock = @fopen(MLFilesystem::getWritablePath('update.lock'), 'c');
+        $blLocked = false;
+        if ($rLock !== false) {
+            for ($i = 0; $i < 10; $i++) {
+                $iWouldBlock = 0;
+                if (flock($rLock, LOCK_EX | LOCK_NB, $iWouldBlock)) {
+                    $blLocked = true;
+                    break;
+                }
+                if (!$iWouldBlock) {// filesystem without lock support, run as before
+                    break;
+                }
+                sleep(1);
+            }
+            if (!$blLocked && $iWouldBlock) {
+                fclose($rLock);
+                try {
+                    $sStep = MLRequest::gi()->get('method');
+                } catch (MLRequest_Exception $oEx) {
+                    $sStep = 'init';
+                }
+                // no widget render, so the progress bar keeps its value while waiting
+                MLLog::gi()->add('update', array('METHOD' => __METHOD__, 'LINE' => __LINE__, 'busy' => $sStep));
+                MLSetting::gi()->add('aAjax', array('Next' => MLHttp::gi()->getUrl(array('do' => 'update', 'method' => $sStep))));
+                $this->finalizeAjax();
+                return;
+            }
+        }
+        try {
+            parent::renderAjax();
+        } finally {
+            if ($rLock !== false) {
+                if ($blLocked) {
+                    flock($rLock, LOCK_UN);
+                }
+                fclose($rLock);
+            }
+        }
+    }
+
+    /**
      * returns misc. paths
      * @param string $sType
      * @return string path/to/folder
@@ -313,6 +360,9 @@ class ML_Core_Controller_Do_Update extends ML_Core_Controller_Abstract {
                 } else if ($this->blUseZip) {
                     //copy from zip
                     $sSrc = $this->getPath('server').$sType.'/'.$aFolderData['server']['src'];
+                } else if ($sIdentPath === 'ClientVersion') {
+                    // the server answers magnalister/ClientVersion with a non-JSON legacy format
+                    $sSrc = $this->getPath('clientversion');
                 } else {
                     //copy from server
                     $sSrc =
@@ -435,7 +485,9 @@ class ML_Core_Controller_Do_Update extends ML_Core_Controller_Abstract {
                         $this->blUseZip = true;
                     }
                 } catch (Exception $oEx) {
-                    //                    echo $oEx->getMessage();
+                    // falls back to downloading every file on its own, which is slow - say why
+                    MLLog::gi()->add('update', array('METHOD' => __METHOD__, 'LINE' => __LINE__, 'zipError' => $oEx->getMessage(), 'code' => $oEx->getCode()));
+                    $this->getProgressBarWidget()->addLog('# Zip not usable, files are loaded one by one: '.$oEx->getMessage());
                 }
             }
             $aMerged = array();
@@ -792,6 +844,7 @@ class ML_Core_Controller_Do_Update extends ML_Core_Controller_Abstract {
                                 'link' => $this->getCurrentUrl(array('method'=>'afterUpdate')
                                 ))))
                         ;
+                        MLMessage::gi()->addDebug($oEx);
                         throw new $oEx;
                     }
                     if ($iStartTime + 10 >= microtime(true)) {
@@ -1083,6 +1136,8 @@ class ML_Core_Controller_Do_Update extends ML_Core_Controller_Abstract {
             MLCache::gi()->flush();
             $this->getProgressBarWidget()->addLog('Check Updated Files.');
             foreach ($this->prepareSequences(false)->aSequences['plugin'] as $sCheckSequenceType => $aCheckSequenceType) {
+                // the server lists a ClientVersion hash no download of it matches; afterUpdate rewrites the file anyway
+                unset($aCheckSequenceType['ClientVersion']);
                 if ($sCheckSequenceType != '' && count($aCheckSequenceType) != 0 ) {
                     MLMessage::gi()->addDebug($sCheckSequenceType.' actions', $aCheckSequenceType);
                     throw new Exception('In '.$sCheckSequenceType.' are '.count($aCheckSequenceType).' files not correct, see debug-bar for more info.', 1463141571);

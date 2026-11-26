@@ -88,14 +88,7 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
             ->set('BasePrice', $aBasePrice)
             ->set('ApplyData', '');
 
-        if (isset($aData['ShippingTime'])) {
-            if ($aData['ShippingTime'] != 'X') {
-                $this->oPrepare
-                    ->set('leadtimetoship', is_numeric($aData['ShippingTime']) ? $aData['ShippingTime'] : 0) //deprecated
-                    ->set('shippingtime', is_numeric($aData['ShippingTime']) ? $aData['ShippingTime'] : 0);
-            }
-            unset($aData['ShippingTime']);
-        }
+        $this->applyShippingTime($aData);
 
         // all values will set to prepare table (may unset some)
         $this->setData($aData);
@@ -106,10 +99,10 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
         $aData['iscomplete'] = $complete ? 'true' : 'false';
         $this->oProduct = $oProduct;
         $this->init('auto')->matching();
-        $sEan = $this->oProduct->getModulField('general.ean', true);
         $this->oPrepare
-            ->set('aidenttype', 'EAN')
-            ->set('aidentid', $sEan === null ? '' : $sEan);
+            ->set('aidenttype', 'ASIN')
+            ->set('aidentid', isset($aData['aidentid']) ? $aData['aidentid'] : '');
+        $this->applyShippingTime($aData);
         $this->setData($aData);
         return $this;
     }
@@ -122,8 +115,38 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
             ->set('aidenttype', 'ASIN')
             ->set('aidentid', '')//get from $aData
         ;
+        $this->applyShippingTime($aData);
         $this->setData($aData);
         return $this;
+    }
+
+    /**
+     * Stores the handling time an item carries itself, and takes the field out of the data so
+     * setData() does not write it a second time without this handling.
+     *
+     * An empty value is the 'always use the value from the configuration' state of the checkbox
+     * and is stored as NULL - the same state the bulk preparation writes for an unchecked field,
+     * see ML_Amazon_Controller_Amazon_Prepare_Apply_Form::shippingTimeField(). '-' (leave it to
+     * amazon) is kept as it is; storing 0 instead would turn it into a same day handling time on
+     * the marketplace.
+     *
+     * @param array $aData
+     * @return void
+     */
+    protected function applyShippingTime(&$aData) {
+        if (!array_key_exists('ShippingTime', $aData)) {
+            return;
+        }
+
+        if ($aData['ShippingTime'] !== 'X') {
+            $mShippingTime = trim((string)$aData['ShippingTime']) === '' ? null : $aData['ShippingTime'];
+            $this->oPrepare
+                //deprecated int column, it cannot hold the '-' marker
+                ->set('leadtimetoship', is_numeric($mShippingTime) ? $mShippingTime : 0)
+                ->set('shippingtime', $mShippingTime)
+            ;
+        }
+        unset($aData['ShippingTime']);
     }
 
     public function getTableModel() {
@@ -134,23 +157,49 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
      * Preset the data for matching view
      */
     protected function matching() {
-        foreach ($this->aModulConfig['shipping.template'] as $iKey => $aTemplate) {
-            if ($aTemplate['default'] == '1') {
-                $sDefaultTemplate = $iKey;
+        $sDefaultTemplate = '';
+        $mConfigDefault = isset($this->aModulConfig['shipping.template.name']) ? $this->aModulConfig['shipping.template.name'] : '';
+
+        // Handle old array format (from legacy "duplicate" config field type)
+        if (is_array($mConfigDefault)) {
+            $aDefaultSettings = isset($this->aModulConfig['shipping.template']) ? $this->aModulConfig['shipping.template'] : array();
+            $sConfigDefault = '';
+            if (is_array($aDefaultSettings)) {
+                foreach ($aDefaultSettings as $iKey => $aTemplate) {
+                    if (isset($aTemplate['default']) && $aTemplate['default'] == '1' && isset($mConfigDefault[$iKey])) {
+                        $sConfigDefault = $mConfigDefault[$iKey];
+                        break;
+                    }
+                }
+            }
+            if (empty($sConfigDefault)) {
+                foreach ($mConfigDefault as $sVal) {
+                    if (!empty($sVal)) {
+                        $sConfigDefault = $sVal;
+                        break;
+                    }
+                }
+            }
+            $mConfigDefault = $sConfigDefault;
+        }
+
+        if (!empty($mConfigDefault) && is_string($mConfigDefault)) {
+            $sDefaultTemplate = MLModule::gi()->resolveShippingGroupKey($mConfigDefault);
+            if ($sDefaultTemplate === null) {
+                $sDefaultTemplate = '';
             }
         }
 
         $this->oPrepare
             ->set('lowestprice', 0.0)
             //->set('shipping', $this->aModulConfig['internationalshipping'])
-            ->set('ShippingTime', $this->aModulConfig['leadtimetoship'])
+            // no handling time of its own until the form posts one, so the item follows the
+            // marketplace configuration - the state the checkbox of the form starts in
+            ->set('ShippingTime', null)
             ->set('ShippingTemplate', $sDefaultTemplate)
         ;
 
         $shopData = MLShop::gi()->getShopInfo();
-        if ($shopData['DATA']['IsBopisPilot'] === 'yes') {
-            $this->oPrepare->set('BopisStores', array());
-        }
     }
 
     protected function init($sPrepareType) {
@@ -180,9 +229,17 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
         return $sDescription;
     }
 
+    /**
+     * Mass-prepare counterpart of ML_Amazon_Helper_Model_Table_Amazon_PrepareData::stringToArray().
+     * Uses the same configured separator so a mass prepare and a single prepare agree.
+     *
+     * @param string|null $sString
+     * @param int $iCount
+     * @param int $iMaxChars
+     * @return array
+     */
     protected function stringToArray($sString, $iCount, $iMaxChars) {
-        $aArray = explode(',', $sString);
-        array_walk($aArray, array($this, 'trim'));
+        $aArray = MLHelper::gi('String')->splitShopTextByConfiguredSeparator($sString);
         $aOut = array_slice($aArray, 0, $iCount);
         foreach ($aOut as $sKey => $sBullet) {
             $aOut[$sKey] = trim($sBullet);
@@ -192,10 +249,6 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
             $aOut[$sKey] = substr($sBullet, 0, strpos(wordwrap($sBullet, $iMaxChars, "\n", true)."\n", "\n"));
         }
         return array_pad($aOut, $iCount, '');
-    }
-
-    protected function trim(&$v, $k) {
-        $v = trim($v);
     }
 
     /**
@@ -314,6 +367,9 @@ class ML_Amazon_Helper_Model_Table_Amazon_Prepare_Product {
      */
     protected function getMetaKeywords() {
         $sProductKeywords = $this->oProduct->getMetaKeywords();
+        if ($sProductKeywords === null) {
+            $sProductKeywords = '';
+        }
         return substr($sProductKeywords, 0, strpos(wordwrap($sProductKeywords, 1000, "\n", true)."\n", "\n"));
     }
 }

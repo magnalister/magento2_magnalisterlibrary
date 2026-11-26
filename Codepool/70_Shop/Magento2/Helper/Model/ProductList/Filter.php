@@ -64,6 +64,10 @@ class ML_Magento2_Helper_Model_ProductList_Filter{
 
     public function getStatistic(){
         $iCountTotal= MLDatabase::getDbInstance()->fetchOne($this->oSelect->getSelectCountSql()->reset ( Zend_Db_Select::GROUP ));//no group for count
+        //Somehow because of SQL server Limitation the result is returned empty if customer select active filter then magnalister manipulate and remove every product filter
+        if(empty($iCountTotal) && $iCountTotal !== 0 && $iCountTotal !== "0" ){
+            $iCountTotal = $this->getCountOfMasterProductWithoutFilter();
+        }
         $iCountPerPage=isset($this->aFilterOutput[$this->sPrefix.'limit']['value'])?$this->aFilterOutput[$this->sPrefix.'limit']['value']:$iCountTotal;
         return array(
             'iCountPerPage'=>$iCountPerPage,
@@ -151,6 +155,31 @@ class ML_Magento2_Helper_Model_ProductList_Filter{
             }
         }
         return true;
+    }
+
+    /**
+     * @return array|bool|mixed
+     * @throws Exception
+     */
+    public function getCountOfMasterProductWithoutFilter()
+    {
+        /** @var \Magento\Catalog\Model\ResourceModel\Product\Collection $productCollection */
+        $productCollection = MLMagento2Alias::ObjectManagerProvider('Magento\Catalog\Model\ResourceModel\Product\Collection');
+        /** Apply filters here */
+        $productCollection->addFinalPrice();
+        $aConfig = MLModule::gi()->getConfig();
+        $iStoreId = (int)(isset($aConfig['lang']) ? $aConfig['lang'] : 0);
+        $productCollection->setStore($iStoreId);
+        $productCollectionFactory = MLMagento2Alias::ObjectManagerProvider('\Magento\Catalog\Model\ResourceModel\Product\CollectionFactory');
+        try {
+            $productCollection = $productCollectionFactory->create();
+            $productCollection->getSelect()->distinct(true)->joinLeft($productCollection->getTable('catalog_product_relation') . ' as t', 'e.entity_id = t.child_id')->where('t.child_id IS NULL');
+        } catch (Exception $oExc) {
+
+        }
+        $this->oSelect = $productCollection;
+        $iCountTotal = MLDatabase::getDbInstance()->fetchOne($this->oSelect->getSelectCountSql()->reset(Zend_Db_Select::GROUP));
+        return $iCountTotal;//no group for count
     }
 
 }

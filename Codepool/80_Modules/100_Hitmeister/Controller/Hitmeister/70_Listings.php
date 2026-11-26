@@ -27,6 +27,6 @@ class ML_Hitmeister_Controller_Hitmeister_Listings extends ML_Tabs_Controller_Wi
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

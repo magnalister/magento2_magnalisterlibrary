@@ -1,6 +1,6 @@
 <?php
 /* @var $this   ML_Listings_Controller_Widget_Listings_InventoryAbstract */
-$pages = $this->getTotalPage();
+$pages = max(1, $this->getTotalPage()); // page 1 also for an empty list, like in the product list
 
 $currentPage = $this->getCurrentPage();
 $offset = $this->getOffset() + 1;//$currentPage * $this->aSetting['itemLimit'] - $this->aSetting['itemLimit'] + 1;

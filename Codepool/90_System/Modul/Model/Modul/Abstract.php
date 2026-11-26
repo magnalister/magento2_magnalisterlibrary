@@ -139,6 +139,9 @@ abstract class ML_Modul_Model_Modul_Abstract {
      * @return bool
      */
     public function isAuthed($blResetCache = false) {
+        if (MLSetting::gi()->blSkipMarketplaceIsAuthed) {
+            return true;
+        }
         $aSettings = MLSetting::gi()->get('aModules');
         foreach (array_keys($this->getAuthKeys($aSettings)) as $sAuthkey) {
             if ($this->getConfig($sAuthkey) === null) {
@@ -157,7 +160,7 @@ abstract class ML_Modul_Model_Modul_Abstract {
                 MagnaConnector::gi()->submitRequest(array(
                     'ACTION' => 'IsAuthed',
                 ), $blResetCache);
-                MLCache::gi()->set(strtoupper(__class__).'__'.$this->getMarketPlaceId().'_authed', true, 60 * 30);
+                MLCache::gi()->set(strtoupper(__class__).'__'.$this->getMarketPlaceId().'_authed', true,  8 * 60 * 60);
                 MLMessage::gi()->remove('authError_'.get_class($this));
             } catch (MagnaException $oEx) {
                 self::$aIsAuthedErrorCaches[$sCachKey] = $oEx;
@@ -396,7 +399,7 @@ abstract class ML_Modul_Model_Modul_Abstract {
             $iSignal = ($iSignal === '' || $iSignal === null) ? null : $iSignal;
             $sGroup = $this->getConfig('price.group');
             $this->oPrice = MLPrice::factory();
-            $blSpecial = (boolean) $this->getConfig($this->oPrice->getSpecialPriceConfigKey());
+            $blSpecial =  $this->getConfig($this->oPrice->getSpecialPriceConfigKey());
             $this->oPrice->setPriceConfig($sKind, $fFactor, $iSignal, $sGroup, $blSpecial);
         }
         return $this->oPrice;
@@ -542,7 +545,10 @@ abstract class ML_Modul_Model_Modul_Abstract {
     }
 
     public function getListOfConfigurationKeysNeedShopValidationOnlyActive() {
-        return array();
+        return array(
+            'orderimport.shippingmethod',
+            'orderimport.paymentmethod',
+        );
     }
 
     public function getListOfConfigurationKeysNeedShopValidation() {
@@ -608,5 +614,9 @@ abstract class ML_Modul_Model_Modul_Abstract {
      */
     protected function getAuthKeys($aSettings) {
         return empty($aSettings[$this->getMarketPlaceName()]['authKeys']) || !is_array($aSettings[$this->getMarketPlaceName()]['authKeys']) ? array() : $aSettings[$this->getMarketPlaceName()]['authKeys'];
+    }
+
+    public function checkSKUSpaces($sSku) {
+        return false;
     }
 }

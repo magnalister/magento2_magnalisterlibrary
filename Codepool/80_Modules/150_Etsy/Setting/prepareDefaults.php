@@ -17,7 +17,7 @@
  */
 
 MLSetting::gi()->etsy_prepareDefaultsFields = array(
-    'whomade', 'whenmade', 'shippingprofile', 'issupply'
+    'whomade', 'whenmade', 'shippingprofile', 'issupply', 'processingprofile', 'productionpartner'
 );
 
 MLSetting::gi()->etsy_prepareDefaultsOptionalFields = array();

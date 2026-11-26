@@ -48,7 +48,12 @@ function fileGetContentsCURL($path, &$warnings = null, $timeout = 10) {
 	$return = false;
 	$warnings = 'Timeout';
 	//*/
-	curl_close($ch);
+	// Since PHP 8.0, curl_close() does nothing: the cURL handle is an object and gets freed automatically
+	// once it is no longer used. So on PHP 8 and newer the call is skipped (it is deprecated since PHP 8.5),
+	// and on PHP 7.x and older it still runs. PHP_VERSION_ID exists since PHP 5.2.7.
+	if (PHP_VERSION_ID < 80000) {
+	    curl_close($ch);
+	}
 	
 	return $return;
 }

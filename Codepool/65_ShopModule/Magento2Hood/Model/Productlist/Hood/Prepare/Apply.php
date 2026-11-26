@@ -30,6 +30,7 @@ class ML_Magento2Hood_Model_ProductList_Hood_Prepare_Apply extends ML_Magento2_M
             ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

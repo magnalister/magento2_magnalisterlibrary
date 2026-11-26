@@ -17,3 +17,4 @@
  */
 MLI18n::gi()->{'check24_inventory_listing_status'} = 'Estado';
 MLI18n::gi()->{'sModuleNameCheck24'} = 'CHECK24';
+MLI18n::gi()->ML_CHECK24_ERROR_MISSING_FIELD = 'El campo %s es obligatorio y no debe estar vacío.';

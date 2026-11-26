@@ -9,6 +9,7 @@ MLI18n::gi()->{'Magento2_Productlist_Filter_sManufacturerId'} = 'Manufacturer pa
 MLI18n::gi()->{'Magento2_Productlist_Filter_sEan'} = 'EAN';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sCategory'} = 'Category';
 
+MLI18n::gi()->{'Magento2_Productlist_Filter_sStore'} = 'Store';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sProductType'} = 'Product type';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sConfigurable'} = 'Configurable';
 MLI18n::gi()->{'Magento2_Productlist_Filter_sSimple'} = 'Simple';

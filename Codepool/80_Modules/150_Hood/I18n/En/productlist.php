@@ -25,7 +25,7 @@ MLI18n::gi()->{'Hood_Productlist_Filter_aPreparedStatus__OK'} = 'Prepared Status
 MLI18n::gi()->{'Hood_Productlist_Filter_aPreparedStatus__ERROR'} = 'Prepared Status: Error';
 MLI18n::gi()->{'Hood_Productlist_Cell_aPreparedType__Chinese'} = 'Chinese auction';
 MLI18n::gi()->{'Hood_Productlist_Cell_aPreparedType__FixedPriceItem'} = 'Fixed price';
-MLI18n::gi()->{'Hood_Productlist_Cell_aPreparedType__StoresFixedPrice'} = 'Fixed price (Hood.de store)';
+MLI18n::gi()->{'Hood_Productlist_Cell_aPreparedType__StoresFixedPrice'} = 'Fixed price (Hood store)';
 MLI18n::gi()->{'Hood_Productlist_Header_sPreparedType'} = 'Type of Auction';
 MLI18n::gi()->{'Hood_Productlist_Prepare_sResetValuesButton'} = 'Reset (parts of) Item preparation';
 MLI18n::gi()->{'Hood_Productlist_Prepare_aResetValues__buttons__ok'} = 'ok';
@@ -36,5 +36,5 @@ MLI18n::gi()->{'Hood_Productlist_Prepare_aResetValues__checkboxes__description'}
 MLI18n::gi()->{'Hood_Productlist_Prepare_aResetValues__checkboxes__pictures'} = 'Reset Image selection';
 MLI18n::gi()->{'Hood_Productlist_Prepare_aResetValues__checkboxes__unprepare'} = 'Undo complete preparation';
 MLI18n::gi()->{'Hood_Productlist_Upload_ShippingFee_Notice_Title'} = 'Information';
-MLI18n::gi()->{'Hood_Productlist_Upload_ShippingFee_Notice_Content'} = 'Depending on your Hood.de plan, Hood.de may charge fees per listing per product.
-To avoid unintended charges, please check your Hood.de plan.';
+MLI18n::gi()->{'Hood_Productlist_Upload_ShippingFee_Notice_Content'} = 'Depending on your Hood plan, Hood may charge fees per listing per product.
+To avoid unintended charges, please check your Hood plan.';

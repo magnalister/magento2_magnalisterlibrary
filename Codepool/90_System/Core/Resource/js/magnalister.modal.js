@@ -21,8 +21,11 @@
             var element = $(this);
             var eModal = $(element.attr("data-ml-modal"));
             try {
-                let oldTitle = eModal.attr("title").replace("\\'", "'");
-                eModal.attr("title", oldTitle);//it can happen in French translation
+                let oldTitle = eModal.attr("title");
+                if (oldTitle) {
+                    oldTitle = oldTitle.replace("\\'", "'");
+                    eModal.attr("title", oldTitle);//it can happen in French translation
+                }
             } catch (e) {
                 console.log(e);
                 //skip .attr(...) is undefined

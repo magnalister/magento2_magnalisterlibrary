@@ -20,6 +20,11 @@ MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_PrepareData_Abstract');
 
 class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Model_Table_PrepareData_Abstract {
 
+    /**
+     * @var ML_Shop_Model_Product_Abstract
+     */
+    private $oMasterProduct;
+
     public function getPrepareTableProductsIdField() {
         return 'ProductsID';
     }
@@ -69,22 +74,21 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
     protected function productsIdField(&$aField){
         $aField['value'] = $this->oProduct->get('id');
     }
-
+    public function setMasterProduct(ML_Shop_Model_Product_Abstract $oMasterProduct) {
+        $this->oMasterProduct = $oMasterProduct;
+        return $this;
+    }
     protected function mainCategoryField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, '');
-        if (empty($aField['value'])) {
+        if ((empty($aField['value']) || $aField['value'] === 'none')
+            && $this->getField('variationgroups.value', 'value') !== 'none'
+        ) {
             $aField['value'] = $this->getField('variationgroups.value', 'value');
         }
     }
 
     protected function topMainCategoryField(&$aField) {
         $aField['value'] = $this->getField('variationgroups.value', 'value');
-    }
-
-    protected function topProductTypeField(&$aField) {
-        $this->_topField($aField);
-        $sParent = $this->getField('topMainCategory','value');
-        $aField['value'] = isset($aField['value'][$sParent]) ? $aField['value'][$sParent] : 0;
     }
 
     protected function topBrowseNode1Field(&$aField) {
@@ -103,50 +107,14 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
         $aField['value'] = $this->getField(substr($aField['name'], 3), 'value');
     }
 
-    protected function productTypeField(&$aField) {
-        $aField['dependonfield']['depend'] = 'variationgroups.value';
-        $aField['value'] = $this->getFirstValue($aField, array());
-        // Backward compatibility
-        $sMainCategory = $this->getField('maincategory', 'value');
-        $sVariationGroupsValue = $this->getField('variationgroups.value', 'value');
-
-        if (!empty($sVariationGroupsValue) && !isset($aField['value'][$sVariationGroupsValue])) {
-            $aField['value'] = array($sVariationGroupsValue => null);
-        }
-
-        if (!is_array($aField['value'])) {
-            $aField['value'] = !empty($sVariationGroupsValue) ? array($sVariationGroupsValue => $aField['value'])
-                : array($sMainCategory => $aField['value']);
-        }
-
-        if (!array_key_exists($sMainCategory, $aField['value'])
-            && !array_key_exists($sVariationGroupsValue, $aField['value'])) {
-            $aField['value'] = '';
-        }
-    }
-
     protected function browseNodesField(&$aField) {
         $aField['dependonfield']['depend'] = 'variationgroups.value';
         $aField['value'] = $this->getFirstValue($aField, array(''));
-        // Backward compatibility
-        $sMainCategory = $this->getField('maincategory', 'value');
-        $sVariationGroupsValue = $this->getField('variationgroups.value', 'value');
 
-        if (!empty($sVariationGroupsValue) &&
-            is_array($aField['value']) &&
-            !isset($aField['value'][$sVariationGroupsValue])
-        ) {
-            $aField['value'] = array($sVariationGroupsValue => null);
-        }
+        $sMainCategory = $this->getField('maincategory', 'value');
 
         if (!is_array($aField['value'])) {
-            $aField['value'] = !empty($sMainCategory) ? array($sMainCategory => array($aField['value']))
-                : array($sVariationGroupsValue => array($aField['value']));
-        }
-
-        if (!array_key_exists($sMainCategory, $aField['value'])
-            && !array_key_exists($sVariationGroupsValue, $aField['value'])) {
-            $aField['value'] = array('');
+            $aField['value'] = array($sMainCategory => array($aField['value']));
         }
     }
 
@@ -276,6 +244,10 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
     }
 
     protected function imagesField(&$aField) {
+        // TODO: For Shopware 6, parent's getImages() already batch-loads all variant images,
+        // so the variant loop below is redundant. However, this is shared code across all shops
+        // (PrestaShop, WooCommerce, Magento, Shopify, etc.) and hasn't been tested on all of them.
+        // Once verified on other shops, the variant loop can be removed to avoid duplicate work.
         if ($this->oProduct->get('parentid') == 0) {
             $aImages = $this->oProduct->getImages();
             foreach ($this->oProduct->getVariants() as $oVariant) {
@@ -320,14 +292,14 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
 
     protected function keywordsField(&$aField) {
         $sProductKeywords = $this->oProduct->getMetaKeywords();
-        // Helper for php8 compatibility - can't pass null to str_replace 
+        // Helper for php8 compatibility - can't pass null to str_replace
         $sProductKeywords = MLHelper::gi('php8compatibility')->checkNull($sProductKeywords);
         $sProductKeywords = substr($sProductKeywords, 0, strpos(wordwrap($sProductKeywords, 1000, "\n", true)."\n", "\n"));
         $aField['value'] = $this->getFirstValue($aField, $sProductKeywords);
     }
 
     protected function shippingTimeField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField, MLModule::gi()->getConfig('leadtimetoship'));
+        $aField['value'] = $this->getFirstValue($aField, MLModule::gi()->getLeadtimeToShipPrepareDefault());
     }
 
     protected function basePriceField(&$aField) {
@@ -345,7 +317,12 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
     }
 
     protected function B2BSellToField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField, 'b2b_b2c');
+        $value = MLDatabase::factory('preparedefaults')->getValue('b2bsellto');
+        // fallback, if nothing is set in prepare defaults
+        if (!$value) {
+            $value = 'b2b_b2c';
+        }
+        $aField['value'] = $this->getFirstValue($aField, $value);
     }
 
     protected function B2BDiscountTypeField(&$aField) {
@@ -403,15 +380,26 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
      * @param bool $quantityField TRUE if current field is quantity field
      */
     private function validateB2BDiscountTier(&$aField, $prevFieldId, $tierNumber, $quantityField = false) {
-        $value = $aField['value'] = $this->getFirstValue($aField, 0);
+        // compare only the normalized number: since PHP 8 an empty string is not equal to 0 and is even "less" than 0
+        $value = $this->normalizeB2BDiscountTierValue($this->getFirstValue($aField, 0));
+        $isValid = $value !== false;
+        // validatation, database field is decimal
+        $value = $aField['value'] = $isValid ? $value : 0.00;
+
         $previousValue = null;
         if (!empty($prevFieldId)) {
-            $previousValue = $this->getField($prevFieldId, 'value');
-            $previousValue = !empty($previousValue) ? $previousValue : 0;
+            // the previous field is already normalized by its own field method
+            $previousValue = (float)$this->getField($prevFieldId, 'value');
         }
         $tierType = $this->getField('B2BDiscountType', 'value');
 
         if (!empty($tierType) && $this->getField('B2BActive', 'value') == 'true') {
+            // the upload sends the quantity as a whole number
+            if (!$isValid || $value < 0 || ($quantityField && floor($value) != $value)) {
+                $this->addB2BDiscountTierError($aField, $tierNumber);
+                return;
+            }
+
             // quantity field value should always be greater than previous field value
             // discount (price) field should be greater for percent values and less for fixed price values
             $rise = $tierType === 'percent' || $quantityField;
@@ -420,34 +408,67 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
                 // price and quantity fields should be set either both or none
                 // check it for quantity field only to prevent circular reference
                 $discountId = str_replace('quantity', 'discount', strtolower($aField['name']));
-                $discountValue = $this->getField($discountId, 'value');
-                if (($value == 0 && $discountValue != 0) || ($value != 0 && $discountValue == 0)) {
-                    $this->aErrors[] = MLI18n::gi()->get('amazon_config_tier_error', array('TierNumber' => $tierNumber));
-                    $aField['cssclasses'][] = 'ml-error';
+                $discountValue = (float)$this->getField($discountId, 'value');
+                if (($value == 0) !== ($discountValue == 0)) {
+                    $this->addB2BDiscountTierError($aField, $tierNumber);
                 }
             }
 
-            if ($previousValue !== null
-                && ($value > 0
-                    && ($previousValue == 0
-                        || ($rise && $value <= $previousValue)
-                        || (!$rise && $value >= $previousValue)
-                    )
-                )
-            ) {
-                $this->aErrors[] = MLI18n::gi()->get('amazon_config_tier_error', array('TierNumber' => $tierNumber - 1));
-            } elseif ($value < 0) {
-                $this->aErrors[] = MLI18n::gi()->get('amazon_config_tier_error', array('TierNumber' => $tierNumber));
-                $aField['cssclasses'][] = 'ml-error';
+            if ($previousValue !== null && $value > 0) {
+                if ($previousValue == 0) {
+                    // previous tier is empty, but this one is set
+                    $this->addB2BDiscountTierError($aField, $tierNumber - 1);
+                } elseif (($rise && $value <= $previousValue) || (!$rise && $value >= $previousValue)) {
+                    $this->addB2BDiscountTierError($aField, $tierNumber);
+                }
             }
         }
     }
 
+    /**
+     * Converts a tier input to a number: empty => 0, decimal comma => decimal point.
+     *
+     * @param mixed $mValue
+     * @return float|false FALSE if the value is not a number
+     */
+    private function normalizeB2BDiscountTierValue($mValue) {
+        if (is_string($mValue)) {
+            $mValue = str_replace(',', '.', trim($mValue));
+        }
+        if ($mValue === '' || $mValue === null) {
+            return 0.00;
+        }
+        return is_numeric($mValue) ? (float)$mValue : false;
+    }
+
+    /**
+     * Adds the tier error only once, quantity and discount field of a tier can both fail.
+     *
+     * @param array $aField
+     * @param int $tierNumber
+     */
+    private function addB2BDiscountTierError(&$aField, $tierNumber) {
+        $sError = MLI18n::gi()->get('amazon_config_tier_error', array('TierNumber' => $tierNumber));
+        if (!is_array($this->aErrors) || !in_array($sError, $this->aErrors, true)) {
+            $this->aErrors[] = $sError;
+        }
+        $aField['cssclasses'][] = 'ml-error';
+    }
+
+    /**
+     * Splits a shop text into at most $iCount parts of at most $iMaxChars characters.
+     *
+     * The separator is configurable per marketplace (see ML_Modul_Helper_String) because a
+     * hard-coded "," treats decimal numbers such as "10,5 cm" as separators, which shreds the
+     * bullet points and pushes the real features out of the available slots.
+     *
+     * @param string|null $sString
+     * @param int $iCount
+     * @param int $iMaxChars
+     * @return array
+     */
     public function stringToArray($sString,$iCount,$iMaxChars) {
-        // Helper for php8 compatibility - can't pass null to str_replace 
-        $sString = MLHelper::gi('php8compatibility')->checkNull($sString);
-        $aArray = explode(',', $sString);
-        array_walk($aArray, array($this, 'trim'));
+        $aArray = MLHelper::gi('String')->splitShopTextByConfiguredSeparator($sString);
         $aOut = array_slice($aArray, 0, $iCount);
         foreach ($aOut as $sKey => $sBullet) {
             $aOut[$sKey] = trim($sBullet);
@@ -460,10 +481,6 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
         return $aOut;
     }
 
-    protected function trim(&$v, $k){
-        $v = trim($v);
-    }
-
     private function getInternationalIdentifier() {
         $sSite = MLModule::gi()->getConfig('site');
         if ($sSite === 'US') {
@@ -474,30 +491,38 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
     }
 
     protected function shippingTemplateField(&$aField) {
-        $aField['optional']['active'] = true;
-        $aDefaultTemplate = MLModule::gi()->getConfig('shipping.template');
-        $Default = 0;
-        if (is_array($aDefaultTemplate)) {
-            foreach ($aDefaultTemplate as $iKey => $sValue) {
-                if ($sValue['default'] == '1') {
-                    $Default = $iKey;
-                    break;
+        // Resolve config default: shipping.template.name may be array (old format) or string (new format)
+        $mConfigDefault = MLModule::gi()->getConfig('shipping.template.name');
+        if (is_array($mConfigDefault)) {
+            $aDefaultSettings = MLModule::gi()->getConfig('shipping.template');
+            $sConfigDefault = '';
+            if (is_array($aDefaultSettings)) {
+                foreach ($aDefaultSettings as $iKey => $aTemplate) {
+                    if (isset($aTemplate['default']) && $aTemplate['default'] == '1' && isset($mConfigDefault[$iKey])) {
+                        $sConfigDefault = $mConfigDefault[$iKey];
+                        break;
+                    }
                 }
             }
+            if (empty($sConfigDefault)) {
+                foreach ($mConfigDefault as $sVal) {
+                    if (!empty($sVal)) {
+                        $sConfigDefault = $sVal;
+                        break;
+                    }
+                }
+            }
+            $mConfigDefault = $sConfigDefault;
         }
 
-        $aField['value'] = $this->getFirstValue($aField, $Default);
+        // Resolve old display name or numeric index to enum key
+        if (!empty($mConfigDefault) && is_string($mConfigDefault)) {
+            $mConfigDefault = MLModule::gi()->resolveShippingGroupKey($mConfigDefault);
+        }
+
+        $aField['value'] = $this->getFirstValue($aField, $mConfigDefault);
     }
 
-    /**
-     * "BopisStores" Field of Prepare Form
-     *
-     * @param $aField
-     * @return void
-     */
-    protected function bopisStoresField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField);
-    }
 
 
     /**
@@ -509,18 +534,7 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
      * @return bool
      */
     public function optionalIsActive($aField) {
-        if (is_string($aField)) {
-            $sField = $aField;
-        } else {
-            if (isset($aField['optional']['name'])) {
-                $sField = $aField['optional']['name'];
-            } else {
-                $sField = isset($aField['realname']) ? $aField['realname'] : $aField['name'];
-            }
-        }
-        if (strtolower($sField) == 'shippingtemplate') {
-            return true;
-        }
+        // Let parent handle the optional logic including request values
         return parent::optionalIsActive($aField);
     }
 
@@ -530,7 +544,7 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
         if (!empty($asin)) {
             try {
                 $result = MagnaConnector::gi()->submitRequest(array(
-                    'ACTION' => 'ItemLookup',
+                    'ACTION' => 'ItemSearch',
                     'ASIN' => $asin
                 ));
                 if (!empty($result['DATA'])) {
@@ -544,27 +558,14 @@ class ML_Amazon_Helper_Model_Table_Amazon_PrepareData extends ML_Form_Helper_Mod
         if (!empty($ean)) {
             try {
                 $result = MagnaConnector::gi()->submitRequest(array(
-                    'ACTION' => 'ItemLookup',
-                    'ASIN' => $ean
+                    'ACTION' => 'ItemSearch',
+                    'NAME' => $ean
                 ));
                 if (!empty($result['DATA'])) {
                     $searchResults = array_merge($searchResults, $result['DATA']);
                 }
             } catch (MagnaException $e) {
                 $e->setCriticalStatus(false);
-            }
-            if (empty($searchResults)) {
-                try {
-                    $result = MagnaConnector::gi()->submitRequest(array(
-                        'ACTION' => 'ItemSearch',
-                        'NAME' => $ean
-                    ));
-                    if (!empty($result['DATA'])) {
-                        $searchResults = array_merge($searchResults, $result['DATA']);
-                    }
-                } catch (MagnaException $e) {
-                    $e->setCriticalStatus(false);
-                }
             }
         }
 

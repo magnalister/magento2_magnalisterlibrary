@@ -40,6 +40,7 @@ $this->includeView('widget_listings_misc_lastreport');
     <?php
     $this->initAction();
     $this->prepareData();
+    $this->includeView('widget_listings_misc_filter');
     $this->includeView('widget_listings_misc_pagination'); ?>
     <table class="datagrid ml-plist-old-fix">
         <thead>

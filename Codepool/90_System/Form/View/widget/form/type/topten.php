@@ -28,7 +28,7 @@ if (!class_exists('ML', false))
                 'name' => $aField['name'],
                 'i18n' => array(),
                 'type' => 'select',
-                'values' => array(10 => '10', 20 => '20', 30 => '30', 40 => '40', 50 => '50', 60 => '60', 70 => '70', 80 => '80', 90 => '90', 100 => '100', 0 => 'Alle',),
+                'values' => array(10 => '10', 20 => '20', 30 => '30', 40 => '40', 50 => '50', 60 => '60', 70 => '70', 80 => '80', 90 => '90', 100 => '100', 0 => MLI18n::gi()->get('ML_LABEL_ALL'),),
                 'value' => $aField['value']
             );
             $this->includeType($aSelect);
@@ -59,7 +59,7 @@ $sModal = ob_get_contents();
 ob_end_clean();
 MLSetting::gi()->add('aModals', $sModal);
 ?>
-<script type="text/javascript">//<![CDATA[
+<script type="text/javascript">/*<![CDATA[*/
     (function ($) {
         $(document).ready(function () {
             $('.ml-js-topten-btn').click(function () {
@@ -68,14 +68,14 @@ MLSetting::gi()->add('aModals', $sModal);
         });
         function createTopTen() {
             var eDialog = jqml('<div class="dialog2" title="<?php echo MLModule::gi()->getMarketPlaceName() . ' ' . $this->__(ML_TOPTEN_MANAGE_HEAD) ?>"></div>');
-            eDialog.bind('ml-init', function (event, argument) {//behavior
+            eDialog.on('ml-init', function (event, argument) {/* behavior */
                 $(this).find('.successBox').each(function () {
                     $(this).fadeOut(5000);
                 });
                 $(this).find('button').button({'disabled': false});
                 $('.ui-widget-overlay').css({zIndex: 1001, cursor: 'auto'});
             });
-            eDialog.bind('ml-load', function (event, argument) {//behavior
+            eDialog.on('ml-load', function (event, argument) {/* behavior */
                 $('.ui-widget-overlay').css({zIndex: 99999, cursor: 'wait'});
             });
             $("body").append(eDialog);
@@ -91,12 +91,12 @@ MLSetting::gi()->add('aModals', $sModal);
                 method: 'get',
                 url: '<?php echo $this->getCurrentUrl(array_merge(MLHttp::gi()->getNeededFormFields(), array('what' => 'topTenConfig', 'kind' => 'ajax', 'ajax' => 'true'))) ?>',
                 success: function (data) {
-                    //tabs
+                    /* tabs */
                     var eData = $(data);
-                    var eTabs = $(eData).find('.ml-tabs').andSelf();
+                    var eTabs = $(eData).find('.ml-tabs').addBack();
                     eTabs.tabs({
                         beforeLoad: function (event, ui) {
-                            if ($.trim(ui.panel.html()) == '') {//have no content
+                            if ((ui.panel.html() || '').trim() == '') {/* have no content */
                                 eDialog.trigger('ml-load');
                                 return true;
                             } else {
@@ -118,10 +118,10 @@ MLSetting::gi()->add('aModals', $sModal);
                             url: this.action,
                             data: $(this).serialize(),
                             success: function (data) {
-                                if (eForm.attr('id') == 'ml-config-topTen-init-submit') {//clean all other loaded tabs, top ten have changed
+                                if (eForm.attr('id') == 'ml-config-topTen-init-submit') {/* clean all other loaded tabs, top ten have changed */
                                     eTabs.find('[role=tabpanel][aria-hidden=true]').html('');
                                 }
-                                $(eForm).parents('[role=tabpanel]').html(data);//fill curent tab
+                                $(eForm).parents('[role=tabpanel]').html(data);/* fill curent tab */
                                 eDialog.trigger('ml-init');
                             }
                         });
@@ -132,4 +132,4 @@ MLSetting::gi()->add('aModals', $sModal);
         }
     })(jqml);
 
-//]]></script>
+/*]]>*/</script>

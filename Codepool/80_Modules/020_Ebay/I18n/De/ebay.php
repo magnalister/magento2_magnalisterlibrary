@@ -19,6 +19,7 @@
 MLI18n::gi()->sModuleNameEbay = 'eBay';
 MLI18n::gi()->sEbayNoInternationalShipping = 'Kein Versand ins Ausland';
 MLI18n::gi()->sEbayProductIdentifierSyncButton = 'Synchronisation von EAN und MPN nach eBay';
+MLI18n::gi()->{'sEbayCacheAPICalls'} = 'Refresh API magnalister Calls Cache';
 MLI18n::gi()->sEbaySyncButtonDisableIfno = 'Diese Funktion steht Ihnen derzeit nicht zur Verfügung.';
 MLI18n::gi()->sEbayDefaultValueText = 'Standard';
 MLI18n::gi()->ML_EBAY_N_PENDING_UPDATES_TITLE_ITEMS =  'Preis und Lagerabgleich:';
@@ -30,3 +31,4 @@ MLI18n::gi()->eBaySalesRecordNumber = 'Verkaufsprotokollnummer';
 MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Klicken Sie auf diesen <a href="%s">Link</a>, um die (Teil-)Rückerstattung einer Bestellung über den eBay Seller Hub manuell abzuwickeln.';
 MLI18n::gi()->ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE = 'eBay unterstützt keine Grundpreise für Varianten.<br>Da sich der Grundpreis an Ihren Varianten unterscheidet, haben wir die Grundpreise für den Artikel (SKU: {#SKU#}) entfernt.';
 MLI18n::gi()->ML_EBAY_IMPORT_CATEGORIES = 'eBay Kategorie Import';
+MLI18n::gi()->ML_EBAY_TAX_BY_EBAY = 'Umsatzsteuer von eBay abgewickelt';

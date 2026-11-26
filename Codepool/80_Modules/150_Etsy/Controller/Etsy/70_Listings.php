@@ -23,6 +23,6 @@ class ML_Etsy_Controller_Etsy_Listings extends ML_Tabs_Controller_Widget_Tabs_Fi
         return MLI18n::gi()->get('ML_GENERIC_LISTINGS');
     }
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

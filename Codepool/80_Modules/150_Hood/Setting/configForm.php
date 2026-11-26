@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2022 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -63,7 +63,7 @@ MLSetting::gi()->add('hood_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
-            array(
+            'customergroup' => array(
                 'name' => 'customergroup',
                 'type' => 'select',
             ),
@@ -75,7 +75,7 @@ MLSetting::gi()->add('hood_config_orderimport', array(
                 'name' => 'importonlypaid',
                 'type' => 'bool',
             ),
-            array(
+            'orderimport.shop' => array(
                 'name' => 'orderimport.shop',
                 'type' => 'select',
             ),
@@ -120,12 +120,12 @@ MLSetting::gi()->add('hood_config_emailtemplate', array(
 MLSetting::gi()->add('hood_config_producttemplate', array(
     'product' => array(
         'fields' => array(
-            array(
+            'template.name' => array(
                 'name' => 'template.name',
                 'type' => 'string',
                 'default' => '#TITLE#',
             ),
-            array(
+            'template.content' => array(
                 'name' => 'template.content',
                 'type' => 'wysiwyg',
                 'default' => '{#i18n:hood_config_producttemplate_content#}',

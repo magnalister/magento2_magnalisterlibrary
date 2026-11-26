@@ -1,0 +1,151 @@
+.ml-shippinglabel-form input[type="text"].ml-shippinglabel-size {
+    height: 37px;
+    width: 35px;
+    text-align: center;
+}
+.ml-plist .ml-shippinglabel-form-upload tr td {
+    font-weight: bold;
+    padding-right: 5px;
+}
+.ml-plist .ml-shippinglabel-form-upload > tr > td > table > tbody > tr > td > table > tbody > tr > td {
+    padding-right: 10px;
+}
+.ml-plist .ml-shippinglabel-form-upload tbody tr td label{
+    padding-right: 0.5em;
+}
+
+.ml-plist table.ml-plist-table th.dark {
+    background: #a6a6a6;
+    padding: 1.2em 1.5em;
+}
+
+.ml-plist table.ml-plist-table th.dark > div:first-of-type {
+    font-size: 1.2em;
+}
+
+.ml-plist table.ml-plist-table .cell-sent,
+.ml-plist table.ml-plist-table .cell-quantity {
+    text-align: center;
+}
+
+.ml-plist .cell-price,
+.ml-plist .cell-currentstatus,
+.ml-plist .cell-shippingcost,
+.ml-plist .cell-trackingcode {
+    text-align:right;
+}
+
+.magnamain a.mlbtn.backbtn {
+    line-height: 19px;
+    margin: 0 5px 0 0;
+    padding: 2px 35px;
+}
+
+.ml-plist .actionBottom {
+    padding: 25px 3px;
+}
+.ml-hidden-detail{
+    position:relative;
+}
+.ml-hidden-detail div{
+    background: #fff none repeat scroll 0 0;
+    border: 1px solid #999;
+    box-sizing: border-box;
+    color: #555;
+    white-space: nowrap;
+    left: 0;
+    display: none;
+    line-height: 1.5em;
+    padding: 7px 5px 8px;
+    position: absolute;
+    right: 15px;
+    z-index: 10;
+}
+.ml-hidden-detail:hover div{
+    display: table;
+}
+
+/* ===========================================================================
+ * Buy Shipping Upload — step-by-step wizard tabs (3rd nav level)
+ * Targets the four URL-distinguished tabs: orderlist, form, shippingmethod, summary.
+ * Visually differentiates them from regular tab strips by giving them a connected
+ * chevron (breadcrumb-style) appearance.
+ * =========================================================================== */
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_orderlist"]),
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_form"]),
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_shippingmethod"]),
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_summary"]) {
+    background: #eef2f6 !important;
+    border: 1px solid #cfd6dd !important;
+    border-radius: 0 !important;
+    margin-right: 0 !important;
+    padding: 0 22px 0 28px !important;
+    position: relative;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+}
+
+/* First step: flat left edge (no incoming chevron notch) */
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_orderlist"]) {
+    padding-left: 16px !important;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+/* Last step: flat right edge (no outgoing chevron point) */
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_summary"]) {
+    padding-right: 16px !important;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%);
+}
+
+/* Hover state — slightly darker background */
+.magnaTabs2 ul li.tab:hover:has(> a[href*="_shippinglabel_upload_orderlist"]),
+.magnaTabs2 ul li.tab:hover:has(> a[href*="_shippinglabel_upload_form"]),
+.magnaTabs2 ul li.tab:hover:has(> a[href*="_shippinglabel_upload_shippingmethod"]),
+.magnaTabs2 ul li.tab:hover:has(> a[href*="_shippinglabel_upload_summary"]) {
+    background: #dde4eb !important;
+}
+
+/* Active step — magnalister red */
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_orderlist"]),
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_form"]),
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_shippingmethod"]),
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_summary"]) {
+    background: #e31a1c !important;
+    border-color: #c9302c !important;
+}
+
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_orderlist"]) > a,
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_form"]) > a,
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_shippingmethod"]) > a,
+.magnaTabs2 ul li.tab.selected:has(> a[href*="_shippinglabel_upload_summary"]) > a {
+    color: #fff !important;
+}
+
+/* Strip the default <a> border/padding inside step tabs.
+ * The breadcrumb anchor ships with a 0.8px light-grey border + own padding,
+ * which renders as a visible inner rectangle inside the chevron clip-path.
+ * Keep `display: inline` so vertical padding does not expand the line box —
+ * the 39px line-height already matches the regular tab strip height.
+ *
+ * Reset the global `top: -9px` magnalister applies to `li.selected a` (a "lift"
+ * effect for regular flat tabs); inside the chevron strip it pushes the text
+ * out of vertical center. */
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_orderlist"]) > a,
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_form"]) > a,
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_shippingmethod"]) > a,
+.magnaTabs2 ul li.tab:has(> a[href*="_shippinglabel_upload_summary"]) > a {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 4px !important;
+    top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Inactive (locked) step — greyed out */
+.magnaTabs2 ul li.tab.inactive:has(> a[href*="_shippinglabel_upload_orderlist"]),
+.magnaTabs2 ul li.tab.inactive:has(> a[href*="_shippinglabel_upload_form"]),
+.magnaTabs2 ul li.tab.inactive:has(> a[href*="_shippinglabel_upload_shippingmethod"]),
+.magnaTabs2 ul li.tab.inactive:has(> a[href*="_shippinglabel_upload_summary"]) {
+    background: #f5f5f5 !important;
+    border-color: #e0e0e0 !important;
+    opacity: 0.6;
+}

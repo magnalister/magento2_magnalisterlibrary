@@ -32,6 +32,7 @@ class ML_Magento2Ebay_Model_ProductList_Ebay_Checkin extends ML_Magento2_Model_P
             ->registerDependency('marketplacesyncfilter', array('blPrepareMode' => false))
             ->registerDependency('productstatusfilter', array('blPrepareMode' => false))
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
         ;
         return $this;
     }

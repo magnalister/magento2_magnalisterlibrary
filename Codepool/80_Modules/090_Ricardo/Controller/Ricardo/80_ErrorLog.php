@@ -27,6 +27,6 @@ class ML_Ricardo_Controller_Ricardo_ErrorLog extends ML_ErrorLog_Controller_Widg
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

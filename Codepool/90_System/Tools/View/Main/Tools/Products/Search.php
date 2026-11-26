@@ -20,14 +20,9 @@
  */
 if (!class_exists('ML', false))
     throw new Exception();
+?>
+<?php
 $iSelectedMpid = $this->getRequestedMpid();
-$aMessages = array();
-if ($iSelectedMpid != null) {
-    ML::gi()->init(array('mp' => $iSelectedMpid));
-    if (!MLModule::gi()->isConfigured()) {
-        throw new Exception('module is not configured');
-    }
-}
 ?>
 
     <style>
@@ -67,8 +62,8 @@ if ($iSelectedMpid != null) {
             <tr>
                 <td><label for="ml-marketplace">marketplace :</label></td>
                 <td>
-                    <select name="<?php echo MLHttp::gi()->parseFormFieldName('mpid') ?>">
-                        <option value="">--</option>
+                    <select name="<?php echo MLHttp::gi()->parseFormFieldName('marketplaceId') ?>">
+
                         <?php
                         $aTabIdents = MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.tabident')->get('value');
                         foreach (MLHelper::gi('Marketplace')->magnaGetInvolvedMarketplaces() as $sMarketPlace) {
@@ -114,48 +109,30 @@ if ($iSelectedMpid != null) {
                     Country code to calculate tax for specific country, e.g. 'DE', 'IT' and ...
                 </td>
             </tr>
-            <tr>
-                <td><label for="ml-attribute">Attributes :</label></td>
-                <td>
-                    <select id="ml-attribute" name="<?php echo MLHttp::gi()->parseFormFieldName('attributeCode') ?>">
-                        <option value="">--</option>
-                        <?php
-                        $selectedAttribute = MLRequest::gi()->data('attributeCode');
-                        foreach (MLFormHelper::getShopInstance()->getGroupedAttributesForMatching() as $key => $attribute) {
-                            ?>
-                            <optgroup label="<?php echo $key ?>">
-                                <?php
-                                if (is_array($attribute)) {
-                                    foreach ($attribute as $attributeKey => $attributeValue) {
-                                        if (is_array($attributeValue)) {
-                                            ?>
-                                            <option value="<?php echo $attributeKey ?>" <?php echo $selectedAttribute === $attributeKey ? 'selected=selected' : '' ?>>
-                                                <?php echo $attributeValue['name'] ?>
-                                            </option>
-                                            <?php
-                                        }
-                                    }
-                                }
-                                ?>
-                            </optgroup>
-                            <?php
-                        }
-                        ?>
-                    </select>
-                </td>
-                <td>
-
-                </td>
-            </tr>
+            <?php include __DIR__.'/Search/AttributeSelect.php'; ?>
             <tr>
                 <td>
-                    <button type="sumit" class="mlbtn">Search SKU</button>
+                    <button type="submit" class="mlbtn">Search SKU</button>
                 </td>
                 <td></td>
             </tr>
         </table>
     </form>
-    <hr/>
+    <hr/><?php
+
+
+$aMessages = array();
+if ($iSelectedMpid != null) {
+    ML::gi()->init(array('mp' => $iSelectedMpid));
+    if (!MLModule::gi()->isConfigured()) {
+        throw new Exception('module is not configured');
+    }
+}
+?>
+
+<?php // Selected attribute values - own output block, kept apart from the product data below ?>
+<?php include __DIR__.'/Search/AttributeValues.php'; ?>
+
     <table class="attributesTable">
         <thead>
         <tr>

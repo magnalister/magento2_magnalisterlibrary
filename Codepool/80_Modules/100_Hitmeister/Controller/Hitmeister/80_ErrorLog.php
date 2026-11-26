@@ -27,6 +27,6 @@ class ML_Hitmeister_Controller_Hitmeister_ErrorLog extends ML_ErrorLog_Controlle
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

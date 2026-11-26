@@ -129,7 +129,7 @@ if(MLI18n::gi()->isTranslationActive()) {
         MLSetting::gi()->get('blFormWysiwigLoaded');
     }catch(Exception $oEx){
         MLSetting::gi()->set('blFormWysiwigLoaded',true);
-        MLSettingRegistry::gi()->addJs(array('tiny_mce/tiny_mce.js','jquery.magnalister.form.wysiwyg.js'));
+        MLSettingRegistry::gi()->addJs(array('tiny_mce/tinymce.min.js','jquery.magnalister.form.wysiwyg.js'));
         ?>
         <script type="text/javascript">/*<![CDATA[*/
             <?php echo getTinyMCEDefaultConfigObject(); ?>;

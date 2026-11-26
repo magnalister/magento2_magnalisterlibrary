@@ -27,8 +27,10 @@ class ML_Magento2Hitmeister_Model_ProductList_Hitmeister_Prepare_Match extends M
             ->registerDependency('searchfilter')
             ->registerDependency('categoryfilter')
             ->registerDependency('preparestatusfilter')
+            ->registerDependency('marketplacesyncfilter')
             ->registerDependency('productstatusfilter')
             ->registerDependency('manufacturerfilter')
+            ->registerDependency('storefilter')
             ->registerDependency('producttypefilter');
 
         return $this;

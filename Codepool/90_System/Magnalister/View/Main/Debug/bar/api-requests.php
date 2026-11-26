@@ -6,7 +6,7 @@ if (!empty($tpR)) {
     $totaltime = 0;
     ob_start();
     ?>
-    <table class="ml-css-apirequests">
+    <table class="ml-css-apirequests" data-ml-devbar-filterable>
         <tr class="ml-css-head">
             <th class="ml-css-time">Time</th>
             <th class="ml-css-action">Action</th>
@@ -20,16 +20,24 @@ if (!empty($tpR)) {
                 $sTrace = $item['response']['plugin-trace'];
                 unset($item['response']['plugin-trace']);
             }
+            $sAction = isset($item['request']['ACTION']) ? $item['request']['ACTION'] : '';
+            $blError = (bool)preg_match('/ERROR|UNKNOWN|INVALID|TIMEOUT/i', $item['status']);
             ?>
-            <tr class="ml-css-row ml-css-<?php echo strtolower($item['status']); ?>">
+            <tr class="ml-css-row ml-css-<?php echo strtolower($item['status']); ?><?php echo $blError ? ' ml-devbar-error' : ''; ?>" data-ml-devbar-time="<?php echo (float)$item['time']; ?>">
                 <td class="ml-css-time"><?php echo microtime2human($item['time']) ?></td>
-                <td class="ml-css-action"><?php echo isset($item['request']['ACTION']) ? $item['request']['ACTION'] : ''; ?></td>
-                <td class="ml-css-status"><?php echo $item['status']; ?></td>
+                <td class="ml-css-action"><?php echo htmlspecialchars($sAction); ?></td>
+                <td class="ml-css-status"><?php echo htmlspecialchars($item['status']); ?></td>
                 <td class="ml-css-request">
-                    <textarea><?php echo htmlspecialchars((isset($item['url']) ? $item['url'] . "\n" : '') . json_indent($item['request'])) . "\n" . $sTrace; ?></textarea>
+                    <?php if (isset($item['url'])) { ?>
+                        <div class="ml-devbar-url" data-ml-devbar-copy><?php echo htmlspecialchars($item['url']); ?></div>
+                    <?php } ?>
+                    <textarea class="ml-devbar-json" readonly data-ml-devbar-title="<?php echo htmlspecialchars($sAction.' - Request'); ?>"><?php echo htmlspecialchars(json_indent($item['request'])); ?></textarea>
+                    <?php if ($sTrace !== '') { ?>
+                        <details class="ml-devbar-trace"><summary>Plugin-Trace</summary><pre data-ml-devbar-copy><?php echo htmlspecialchars(is_scalar($sTrace) ? $sTrace : print_r($sTrace, true)); ?></pre></details>
+                    <?php } ?>
                 </td>
                 <td class="ml-css-response">
-                    <textarea><?php echo htmlspecialchars(isset($item['response']) ? json_indent($item['response']) : '--'); ?></textarea>
+                    <textarea class="ml-devbar-json" readonly data-ml-devbar-title="<?php echo htmlspecialchars($sAction.' - Response'); ?>"><?php echo htmlspecialchars(isset($item['response']) ? json_indent($item['response']) : '--'); ?></textarea>
                 </td>
             </tr>
             <?php $totaltime += $item['time']; ?>

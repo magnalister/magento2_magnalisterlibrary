@@ -12,7 +12,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -22,6 +22,7 @@
 
 if (!class_exists('ML', false))
     throw new Exception();
+
 $marketplaceName = MLModule::gi()->getMarketPlaceName();
 
 $aParent = $this->getField(substr($aField['realname'], 0, -5));
@@ -64,8 +65,10 @@ if (is_array($aParentValue) && count($aParentValue) === 2 && reset($aParentValue
     $i18n = $this->getFormArray('aI18n');
 
     $sCustomGroupName = $this->getField('variationgroups.value', 'value');
-    $aCustomIdentifier = explode(':', $sCustomGroupName);
-    $sCustomIdentifier = count($aCustomIdentifier) == 2 ? $aCustomIdentifier[1] : '';
+    if ($sCustomGroupName !== null) {
+        $aCustomIdentifier = explode(':', $sCustomGroupName);
+        $sCustomIdentifier = count($aCustomIdentifier) == 2 ? $aCustomIdentifier[1] : '';
+    }
     if (empty($sCustomIdentifier) && MLFormHelper::getPrepareAMCommonInstance()->shouldCheckOtherIdentifier()) {
         if ($tabType === 'variations') {
             $sCustomIdentifier = $this->getRequestField('customidentifier');
@@ -104,10 +107,12 @@ if (is_array($aParentValue) && count($aParentValue) === 2 && reset($aParentValue
     } else if ($sAttributeCode === 'attribute_value') {// one of marketplace presented option is selected
         $aSelectValues = $this->getManipulateMarketplaceAttributeValues($aMPAttribute['values']);
         $aNewField = array(
+            'id' => $sId . '_field_select',
             'name' => $sName,
             'type' => 'select',
             'value' => $this->getAttributeValues($sVariationValue, $sCustomIdentifier, $sMPAttributeCode, true),
             'values' => $aSelectValues,
+            'select2' => true,
         );
 
         if (MLHelper::gi('Model_Service_AttributesMatching')->isMultiSelectType($marketplaceDataType)) {
@@ -151,10 +156,38 @@ if (is_array($aParentValue) && count($aParentValue) === 2 && reset($aParentValue
         $useShopValues = $this->getUseShopValues($sVariationValue, $sCustomIdentifier, $sMPAttributeCode);
         if (isset($useShopValues)) {
             $aNewField['useShopValues'] = $useShopValues;
+        } else if (isset($aNewField['values']) && !empty($aNewField['values'])) {
+            //we set to false in case there are all-ready matched values,
+            //and we have no useShopValues in database stored
+            $aNewField['useShopValues'] = false;
+        } else {
+            $aNewField['useShopValues'] = true;
         }
     }
     $aNewField['notMatchIsSupported'] = MLFormHelper::getShopInstance()->shouldBeDisplayedAsVariationAttribute($sAttributeCode) && MLModule::gi()->isAttributeMatchingNotMatchOptionImplemented();
     $this->includeType($aNewField);
+
+    // Show date format dropdown for date-type metafields
+    $sShopMetaFieldType = isset($aShopAttributes['attributeDetails']['shopMetaFieldType'])
+        ? $aShopAttributes['attributeDetails']['shopMetaFieldType']
+        : null;
+    if (in_array($sShopMetaFieldType, array('date', 'date_time', 'datetime'), true)) {
+        $sDateFormatName = str_replace('[Values]', '[DateFormat]', $sName);
+        $sDateFormat = $this->getDateFormat($sVariationValue, $sCustomIdentifier, $sMPAttributeCode);
+        $aDateFormatField = array(
+            'type' => 'select',
+            'name' => $sDateFormatName,
+            'value' => $sDateFormat !== null ? $sDateFormat : 'Y-m-d',
+            'values' => array(
+                'Y-m-d'  => MLI18n::gi()->get('form_type_attributematch_date_format_iso'),
+                'd.m.Y'  => MLI18n::gi()->get('form_type_attributematch_date_format_de'),
+                'm/d/Y'  => MLI18n::gi()->get('form_type_attributematch_date_format_us'),
+                'd/m/Y'  => MLI18n::gi()->get('form_type_attributematch_date_format_uk'),
+            ),
+            'i18n' => array('label' => MLI18n::gi()->get('form_type_attributematch_date_format_label')),
+        );
+        $this->includeType($aDateFormatField);
+    }
 } else {
     // without this line the whole row is removed which removes needed controls
     echo ' ';

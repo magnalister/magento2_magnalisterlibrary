@@ -498,9 +498,9 @@ class InventoryView extends ML_Listings_Controller_Widget_Listings_ListingAbstra
     (function($){
 $(document).ready(function() {
 	$('#selectAll').click(function() {
-		state = $(this).attr('checked');
+		var state = $(this).prop('checked');
 		$('#inventory input[type="checkbox"]:not([disabled])').each(function() {
-			$(this).attr('checked', state);
+			$(this).prop('checked', state);
 		});
 	});
 	$('table.datagrid tbody tr').click(function() {

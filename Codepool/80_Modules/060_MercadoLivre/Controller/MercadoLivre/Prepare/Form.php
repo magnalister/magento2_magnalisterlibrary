@@ -99,7 +99,7 @@ class ML_MercadoLivre_Controller_MercadoLivre_Prepare_Form extends ML_Form_Contr
         if (count($this->oPrepareHelper->aErrorFields) === 0) {
 			if (method_exists($this->oPrepareList->getModel(), 'getPreparedTimestampFieldName')) {
 				// one request = one timestamp, needed for filtering in productlists
-				$this->oPrepareList->set($this->oPrepareList->getModel()->getPreparedTimestampFieldName(), date('Y-m-d H:i:s'));
+				MLHelper::gi('PreparedTimestamp')->applyTo($this->oPrepareList);
 			}
 			$this->oPrepareList->save();
             $this->saveMatchedAttributes();

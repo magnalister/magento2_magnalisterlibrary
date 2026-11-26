@@ -175,14 +175,14 @@
 			}
 		    overrides = {
 		        beforeShow: function (input, dp_inst) {
-		            if ($.isFunction(tp_inst._defaults.evnts.beforeShow)) {
+		            if (typeof tp_inst._defaults.evnts.beforeShow === 'function') {
 		                return tp_inst._defaults.evnts.beforeShow.call($input[0], input, dp_inst, tp_inst);
 		            }
 		        },
 		        onChangeMonthYear: function (year, month, dp_inst) {
 		            // Update the time as well : this prevents the time from disappearing from the $input field.
 		            tp_inst._updateDateTime(dp_inst);
-		            if ($.isFunction(tp_inst._defaults.evnts.onChangeMonthYear)) {
+		            if (typeof tp_inst._defaults.evnts.onChangeMonthYear === 'function') {
 		                tp_inst._defaults.evnts.onChangeMonthYear.call($input[0], year, month, dp_inst, tp_inst);
 		            }
 		        },
@@ -190,7 +190,7 @@
 		            if (tp_inst.timeDefined === true && $input.val() !== '') {
 		                tp_inst._updateDateTime(dp_inst);
 		            }
-		            if ($.isFunction(tp_inst._defaults.evnts.onClose)) {
+		            if (typeof tp_inst._defaults.evnts.onClose === 'function') {
 		                tp_inst._defaults.evnts.onClose.call($input[0], dateText, dp_inst, tp_inst);
 		            }
 		        }
@@ -272,7 +272,7 @@
 			if (tp_inst._defaults.maxDateTime !== undefined && tp_inst._defaults.maxDateTime instanceof Date) {
 				tp_inst._defaults.maxDate = new Date(tp_inst._defaults.maxDateTime.getTime());
 			}
-			tp_inst.$input.bind('focus', function() {
+			tp_inst.$input.on('focus', function() {
 				tp_inst._onFocus();
 			});
 
@@ -1211,7 +1211,7 @@
 			}
 		});
 
-		tmptime = $.trim(tmptime);
+		tmptime = String(tmptime ?? '').trim();
 		return tmptime;
 	};
 
@@ -1701,7 +1701,7 @@
 				var dateStringLength = dateTimeString.length - (err.length - err.indexOf(':') - 2),
 					timeString = dateTimeString.substring(dateStringLength);
 
-				return [$.trim(dateTimeString.substring(0, dateStringLength)), $.trim(dateTimeString.substring(dateStringLength))];
+				return [String(dateTimeString.substring(0, dateStringLength) ?? '').trim(), String(dateTimeString.substring(dateStringLength) ?? '').trim()];
 
 			} else {
 				throw err;

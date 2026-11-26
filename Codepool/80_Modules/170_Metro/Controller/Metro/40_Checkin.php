@@ -28,7 +28,7 @@ class ML_Metro_Controller_Metro_Checkin extends ML_Productlist_Controller_Widget
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 
     public function getProductListWidget() {
@@ -43,7 +43,7 @@ class ML_Metro_Controller_Metro_Checkin extends ML_Productlist_Controller_Widget
     }
 
     protected function callAjaxDontShowWarning() {
-        MLModul::gi()->setConfig('checkin.dontshowwarning', 1, true);
+        MLModule::gi()->setConfig('checkin.dontshowwarning', 1, true);
         MLSetting::gi()->add(
             'aAjax', array(
                 'success' => true,
@@ -79,7 +79,7 @@ class ML_Metro_Controller_Metro_Checkin extends ML_Productlist_Controller_Widget
         if ($oPrepare->get('price') !== null) {
             return $oPrepare->get('price');
         } else {
-            return $oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject(), true, false);
+            return $oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), true, false);
         }
     }
 

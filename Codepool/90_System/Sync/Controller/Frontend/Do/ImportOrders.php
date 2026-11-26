@@ -47,6 +47,16 @@ class ML_Sync_Controller_Frontend_Do_ImportOrders extends ML_Core_Controller_Abs
                                 try {
                                     $oService = $this->getService();
                                     $oService->execute();
+                                    if (MLRequest::gi()->data('OrderCount') !== null) {
+                                        $aMarker = array(
+                                            'Marketplace' => MLModule::gi()->getMarketPlaceName(),
+                                            'MPID' => MLModule::gi()->getMarketPlaceId(),
+                                        );
+                                        if (!$oService->hasNext()) {
+                                            $aMarker['Complete'] = true;
+                                        }
+                                        echo "\n{#" . base64_encode(json_encode($aMarker)) . "#}\n";
+                                    }
                                     $sMessage .= $sMarketPlace.' ('.$iMarketPlace.'), ';
                                     MLHelper::gi('stream')->higher($sMarketPlaceText.' -> end sync');
 
@@ -65,7 +75,9 @@ class ML_Sync_Controller_Frontend_Do_ImportOrders extends ML_Core_Controller_Abs
         } catch (Exception $oEx) {
             MLHelper::gi('stream')->stream($oEx->getMEssage());
         }
-        MLHelper::gi('stream')->streamCommand(array('Complete' => 'true'));
+        if (MLRequest::gi()->data('OrderCount') === null) {
+            MLHelper::gi('stream')->streamCommand(array('Complete' => 'true'));
+        }
         //        MLMessage::gi()->addInfo(
         //            '<strong>'.date(MLI18n::gi()->get('sDateTimeFormat'),time()).'</strong><br />'.
         //            MLI18n::gi()->get('sInventorySyncByService').' '.

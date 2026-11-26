@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -85,6 +85,29 @@ class ML_Idealo_Helper_Model_Table_Idealo_PrepareData extends ML_Form_Helper_Mod
         $aField['value'] = $this->getFirstValue($aField);
     }
 
+    /**
+     * The combined "Shipping Cost" prepare field has a single "use from configuration" checkbox
+     * that is keyed on the ShippingCost column (optional.name = 'shippingcost'). ShippingCostMethod
+     * has no checkbox of its own, so let it follow the ShippingCost toggle: when the toggle is
+     * "use from configuration" both columns are stored as null (and both fall back to the
+     * configuration values on upload). Explicitly-set optional states (e.g. the forced active=true
+     * during item upload) are passed straight through to the parent implementation.
+     *
+     * @param string|array $aField
+     * @return bool
+     */
+    public function optionalIsActive($aField) {
+        if (!is_array($aField) || !isset($aField['optional']['active'])) {
+            $sName = is_string($aField)
+                ? $aField
+                : (isset($aField['realname']) ? $aField['realname'] : (isset($aField['name']) ? $aField['name'] : ''));
+            if (strtolower($sName) === 'shippingcostmethod') {
+                return parent::optionalIsActive('shippingcost');
+            }
+        }
+        return parent::optionalIsActive($aField);
+    }
+
     public function shippingCostField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField);
         $aField['value'] = isset($aField['value']) ? str_replace(',', '.',trim($aField['value'])) : '';
@@ -97,13 +120,29 @@ class ML_Idealo_Helper_Model_Table_Idealo_PrepareData extends ML_Form_Helper_Mod
         if (
             !$this->optionalIsActive('shippingtime')
             && $this->oProduct !== null
-            && MLModul::gi()->getConfig('shippingtimeproductfield') != ''
+            && MLModule::gi()->getConfig('shippingtimeproductfield') != ''
             && $this->oProduct->getModulField('shippingtimeproductfield') != ''
         ) {
             $aField['value'] = array(
                 'type' => '__ml_lump',
                 'value' => $this->oProduct->getModulField('shippingtimeproductfield')
             );
+        }
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    public function depositField(&$aField) {
+        if (
+            !$this->optionalIsActive('deposit')
+            && $this->oProduct !== null
+        ) {
+            $sDepositType = MLModule::gi()->getConfig('deposittype');
+            if ($sDepositType != '') {
+                $aField['value'] = array(
+                    'type' => $sDepositType,
+                    'value' => $sDepositType === 'freetext' ? MLModule::gi()->getConfig('depositvalue') : '',
+                );
+            }
         }
         $aField['value'] = $this->getFirstValue($aField);
     }
@@ -123,7 +162,7 @@ class ML_Idealo_Helper_Model_Table_Idealo_PrepareData extends ML_Form_Helper_Mod
     }
 
     public function priceField(&$aField) {
-        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
     }
 
     public function skuField(&$aField) {
@@ -167,6 +206,84 @@ class ML_Idealo_Helper_Model_Table_Idealo_PrepareData extends ML_Form_Helper_Mod
     public function paymentMethodField(&$aField) {
         $sValue = $this->getFirstValue($aField);
         $aField['value'] = $sValue === null ? array() : $sValue;
+    }
+
+    /**
+     * idealo item condition ("conditionType"). Resolved value priority is handled by
+     * getFirstValue (per-item prepared value -> configuration default). conditionType and
+     * condition are always submitted as a pair, so an unset value falls back to the default 'NEW'.
+     *
+     * @param array $aField
+     */
+    public function itemConditionTypeField(&$aField) {
+        $sValue = $this->getFirstValue($aField);
+        $aField['value'] = ($sValue === null || $sValue === '') ? 'NEW' : $sValue;
+    }
+
+    /**
+     * idealo specific condition ("condition"). See itemConditionTypeField(); defaults to 'EXCELLENT'.
+     *
+     * @param array $aField
+     */
+    public function itemConditionField(&$aField) {
+        $sValue = $this->getFirstValue($aField);
+        $aField['value'] = ($sValue === null || $sValue === '') ? 'EXCELLENT' : $sValue;
+    }
+
+    /**
+     * idealo "freeReturnDays": free returns within N days. Submitted on top level.
+     * Pre-filled from configuration; getFirstValue resolves per-item value -> configuration default.
+     *
+     * @param array $aField
+     */
+    public function freeReturnDaysField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    /**
+     * idealo "eec_spectrum": energy efficiency spectrum (e.g. "A-G"). Submitted on top level.
+     * Pre-filled from configuration; getFirstValue resolves per-item value -> configuration default.
+     *
+     * @param array $aField
+     */
+    public function eecSpectrumField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    /**
+     * idealo "eec_efficiencyClass": energy efficiency class (e.g. "A"). Per-item value, submitted on top level.
+     *
+     * @param array $aField
+     */
+    public function eecEfficiencyClassField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    /**
+     * idealo "eec_labelUrl": link to the energy label. Per-item value, submitted on top level.
+     *
+     * @param array $aField
+     */
+    public function eecLabelUrlField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    /**
+     * idealo "eec_dataSheetUrl": link to the product data sheet. Per-item value, submitted on top level.
+     *
+     * @param array $aField
+     */
+    public function eecDataSheetUrlField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
+    /**
+     * idealo "eec_version": EEC label version (e.g. "0"). Per-item value, submitted on top level.
+     *
+     * @param array $aField
+     */
+    public function eecVersionField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField);
     }
 
 }

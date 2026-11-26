@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -19,17 +19,21 @@
 MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_PrepareData_Abstract');
 class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_Helper_Model_Table_PrepareData_Abstract {
     
-	public $aErrors = array();
-	public $bIsSinglePrepare;
+    public $aErrors = array();
+    public $bIsSinglePrepare;
     
     public $itemsPerPage;
     public $productChunks;
     public $totalPages;
     public $currentPage;
     public $currentChunk;
+    /**
+     * @var ML_Database_Model_List|null
+     */
+    public $oSelectList = null;
 
-	public function getPrepareTableProductsIdField() {
-        return 'products_id';    
+    public function getPrepareTableProductsIdField() {
+        return 'products_id';
     }
     
     protected function productMatchField(&$aField) {
@@ -43,7 +47,7 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_He
             $aField['products'][] = $this->getProductInfoById($product->pID);
         }
         
-        $this->itemsPerPage = MLModul::gi()->getConfig('itemsperpage');
+        $this->itemsPerPage = MLModule::gi()->getConfig('itemsperpage');
 		$this->productChunks = array_chunk($aField['products'], $this->itemsPerPage);
 		$this->totalPages = count($this->productChunks);
 		$this->currentChunk = $this->productChunks[$this->currentPage - 1];
@@ -66,7 +70,7 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_He
 		$aField['value'] = $this->getFirstValue($aField);
 		$aField['issingleview'] = $this->bIsSinglePrepare;
 		if ($this->bIsSinglePrepare === true && isset($aField['value']) === false) {
-            $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+            $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
 		} elseif ($this->bIsSinglePrepare === false) {
 			$aField['value'] = 0;
 		}
@@ -83,7 +87,7 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_He
             'Title'			=> $oP->getName(),
             'Description'	=> $oP->getDescription(),
             'Images'		=> $oP->getImages(),
-            'Price'			=> $oP->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject(), true, true),
+            'Price'			=> $oP->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), true, true),
             'Manufacturer'	=> $oP->getManufacturer(),
             'EAN'			=> $oP->getModulField('general.ean', true),
         );
@@ -162,9 +166,82 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_He
         $aField['value'] = $this->getFirstValue($aField);
         if (isset($this->oProduct)) {
             if (((isset($aField['value']) === false) || empty($aField['value'])) || $this->bIsSinglePrepare === false) {
-                $aField['value'] = $this->oProduct->getDescription();
+                $aField['value'] = $this->getShopDescription();
             }
         }
+    }
+
+    /**
+     * Description as it comes from the shop: the field chosen in the configuration
+     * ("prepare.descriptionsource", a property, custom field or standard field), read from the
+     * variant first and then from its master product, like attribute matching does. Falls back to
+     * the shop description when nothing is configured or the field is empty for both.
+     *
+     * Also used by the "reset description" action of the prepare list.
+     *
+     * @return string|null
+     */
+    public function getShopDescription() {
+        $sSource = MLModule::gi()->getConfig('prepare.descriptionsource');
+        if (!empty($sSource)) {
+            $aProducts = array($this->oProduct);
+            // null: product row unknown or not loadable, then there is no parent to ask either
+            $mParentId = $this->oProduct->get('parentid');
+            if ($mParentId !== null && (string)$mParentId !== '0') {
+                $aProducts[] = $this->oProduct->getParent();
+            }
+            foreach ($aProducts as $oProduct) {
+                // getAttributeMultiValue() understands the keys of the attribute matching list in every
+                // shop system; getModulField() does not (PrestaShop "f_…", Magento "p_…")
+                $sValue = $this->joinFieldValues($oProduct->getAttributeMultiValue($sSource));
+                if ($sValue !== '') {
+                    return $this->plainTextToHtml($sValue);
+                }
+            }
+        }
+        return $this->oProduct->getDescription();
+    }
+
+    /**
+     * One text out of what the shop answers for a field: a string, several values joined with ',,'
+     * (Shopware 6) or an array of values. Empty values are dropped, so a property without options
+     * gives '' and the fallback runs.
+     *
+     * @param mixed $mValue
+     * @return string '' when there is no usable text
+     */
+    protected function joinFieldValues($mValue) {
+        // a checkbox field would give "1" as description, that is never what the merchant wants
+        if (is_bool($mValue) || !(is_array($mValue) || is_scalar($mValue))) {
+            return '';
+        }
+        $aValues = is_array($mValue) ? $mValue : explode(',,', (string)$mValue);
+        $aParts = array();
+        foreach ($aValues as $mPart) {
+            if (is_scalar($mPart) && !is_bool($mPart)) {
+                $sPart = trim((string)$mPart);
+                if ($sPart !== '') {
+                    $aParts[] = $sPart;
+                }
+            }
+        }
+        return implode(', ', $aParts);
+    }
+
+    /**
+     * The Kaufland description is HTML (wysiwyg field, sent as it is). A plain text value from a
+     * property or custom field is escaped and keeps its line breaks; a value that already carries
+     * HTML tags (description like fields, HTML custom fields) is passed through unchanged.
+     *
+     * @param string $sValue
+     * @return string
+     */
+    protected function plainTextToHtml($sValue) {
+        $sTags = 'p|br|div|span|ul|ol|li|b|i|u|strong|em|h[1-6]|table|thead|tbody|tr|td|th|a|img|hr|pre|blockquote|sup|sub|small|section|article|figure';
+        if (preg_match('/<\/?('.$sTags.')\b[^<>]*>/i', $sValue)) {
+            return $sValue;
+        }
+        return nl2br(htmlspecialchars($sValue, ENT_QUOTES, 'UTF-8'));
     }
     
     protected function imagesField(&$aField) {
@@ -251,6 +328,21 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData extends ML_Form_He
         $aField['value'] = $this->getFirstValue($aField);
     }
     
+    protected function warehouseField(&$aField) {
+        $warehouses = MagnaConnector::gi()->submitRequestCached(array('ACTION' => 'GetListOfWarehouses'), 21600);
+        $aField['values']['0'] = MLI18n::gi()->get('hitmeister_warehouse_default');
+        if (    is_array($warehouses)
+             && array_key_exists('DATA', $warehouses)
+             && is_array($warehouses['DATA'])
+             && is_array(current($warehouses['DATA']))
+             && array_key_exists('WarehouseId', current($warehouses['DATA']))) {
+            foreach ($warehouses['DATA'] as $warehouse) {
+                $aField['values'][$warehouse['WarehouseId'].''] = $warehouse['Name'];
+            }
+        }
+        $aField['value'] = $this->getFirstValue($aField);
+    }
+
     protected function commentField(&$aField) {
 		$aField['value'] = $this->getFirstValue($aField);
 	}

@@ -27,6 +27,6 @@ class ML_Ricardo_Controller_Ricardo_Listings extends ML_Tabs_Controller_Widget_T
     }
 
     public static function getTabActive() {
-        return MLModul::gi()->isConfigured();
+        return MLModule::gi()->isConfigured();
     }
 }

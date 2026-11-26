@@ -4,7 +4,7 @@
 
 $expires = '';
 try {
-    $expires .= MLModul::gi()->getConfig('token.expires');
+    $expires .= MLModule::gi()->getConfig('token.expires');
     $firstToken = '';
     if (!empty($expires)) {
         if (is_numeric($expires))
@@ -31,7 +31,7 @@ try {
                     jqml.unblockUI();
 
                     try {
-                        var data = $.parseJSON(data);
+                        var data = JSON.parse(data);
                     } catch (e) {
                     }
                     myConsole.log('ajax.success', data);

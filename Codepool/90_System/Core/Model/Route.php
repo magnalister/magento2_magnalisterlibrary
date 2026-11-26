@@ -1,19 +1,17 @@
 <?php
-/**
- * 888888ba                 dP  .88888.                    dP                
- * 88    `8b                88 d8'   `88                   88                
- * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b. 
- * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88 
- * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88 
- * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P' 
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
  *
  *                          m a g n a l i s t e r
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * $Id$
- *
- * (c) 2010 - 2014 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -73,22 +71,33 @@ class ML_Core_Model_Route {
                 );
             }
         } else {
-            if ($sType == 'do') {
+            if ($sType == 'do' || $sType == 'event') {
                 $this->preparePlainTextMode();
+                // runtime store request data
+                if ($sType == 'event') {
+                    $requestData = MLRequest::gi()->data();
+                }
                 ML::gi()->bootstrap();
                 $sPassPhrase = trim(MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.passphrase')->get('value'));
                 $sShopId = MLShop::gi()->getShopId();
+                // restore all request data in event
+                if ($sType == 'event') {
+                    foreach ($requestData as $sKey => $sValue) {
+                        MLRequest::gi()->set($sKey, $sValue);
+                    }
+                }
                 if (
                     empty($sShopId)
                     || empty($sPassPhrase)
-                    || MLRequest::gi()->data('auth') != md5($sShopId.$sPassPhrase)
+                    || !is_string(MLRequest::gi()->data('auth'))
+                    || !$this->isEqualAuth(md5($sShopId.$sPassPhrase), MLRequest::gi()->data('auth'))
                 ) {
                     $aControllers[] = array(
                         'controller' => MLController::gi('frontend_accessdenied')
                     );
                 } else {
                     try {
-                        $aControllers = $this->getDoControllers('frontend_');   
+                        $aControllers = $this->getDoControllers('frontend_');
                     } catch (Exception $oEx) {
                         MLMessage::gi()->addDebug($oEx);
                     }
@@ -114,7 +123,7 @@ class ML_Core_Model_Route {
      * @parm $sMain path to controller (front or backens)
      * @return array of array('controller' => ML_Core_Controller_Abstract)
      */
-    protected function getDoControllers ($sMain) {
+    protected function getDoControllers($sMain) {
         $aControllers = array();
         $aDo = explode(',', MLRequest::gi()->get('do'));
         foreach ($aDo as $sDo) {
@@ -138,6 +147,27 @@ class ML_Core_Model_Route {
      * emulates v2-compatible routing
      * @return string
      */
+    /**
+     * Timing-safe string compare; hash_equals() exists only from PHP 5.6 on.
+     *
+     * @param string $sKnown
+     * @param string $sUser
+     * @return bool
+     */
+    protected function isEqualAuth($sKnown, $sUser) {
+        if (function_exists('hash_equals')) {
+            return hash_equals($sKnown, $sUser);
+        }
+        if (strlen($sKnown) !== strlen($sUser)) {
+            return false;
+        }
+        $iDiff = 0;
+        for ($i = 0; $i < strlen($sKnown); $i++) {
+            $iDiff |= ord($sKnown[$i]) ^ ord($sUser[$i]);
+        }
+        return $iDiff === 0;
+    }
+
     protected function oldRouting() {
         $aController = array();
         foreach (array('mp', 'mode', 'view', 'execute') as $sParam){

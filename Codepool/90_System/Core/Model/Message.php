@@ -168,6 +168,9 @@ class ML_Core_Model_Message {
     public function add($mMessage, $mData, $iMessageType, $blShowInAjax = true, $sHtmlSelector = '') {
         $mData = empty($mData) ? array() : $mData;
         $mData = is_array($mData) ? $mData : (array) $mData;
+        // messages are dumped into the debug bar, rendered outside it and persisted
+        // in the session, so credentials have to be masked before any of that
+        $mData = MLHelper::getSecretInstance()->maskArray($mData);
         if (array_key_exists('md5', $mData)) {
             $sMd5 = $mData['md5'];
             unset($mData['md5']);
@@ -214,7 +217,10 @@ class ML_Core_Model_Message {
                 }
             }
         } elseif (is_array($mMessage)) {
-            $aMessage['message'] = json_encode($mMessage);
+            // like $mData above: the encoded message is persisted in the session and
+            // rendered outside the debug bar, so it has to be masked structurally here -
+            // once it is a JSON string there is no key left to classify on
+            $aMessage['message'] = MLHelper::getSecretInstance()->maskAndEncode($mMessage);
             $aBt = debug_backtrace();
             array_shift($aBt);
             $aMessage['additional']['file'] = $aBt[0]['file'];
@@ -230,6 +236,10 @@ class ML_Core_Model_Message {
             array_shift($aBt);
             $aMessage['additional']['trace'] = $aBt;
         }
+        // catches every branch above that produced a plain text: an exception message, the
+        // API error lines appended to it, and a bare string. Array messages were already
+        // masked structurally, this only re-checks them.
+        $aMessage['message'] = MLHelper::getSecretInstance()->maskSecretInString($aMessage['message']);
         if (!empty($aMessage['message'])) {
             foreach ($aMessage['additional']['trace'] as $iTrace => $aTrace) {
                 if (MLSetting::gi()->blDev === null) {
@@ -299,6 +309,12 @@ class ML_Core_Model_Message {
      * @return self
      */
     public function addDebug($mMessage, $mData = '', $blShowInAjax = true, $sHtmlSelector = '') {
+        // Debug messages are only collected when debug mode is explicitly enabled.
+        // Otherwise they accumulate in the message cache and can grow unbounded
+        // (see runaway MLMessage cache OOM caused by per-request schema-diff warnings).
+        if (MLSetting::gi()->get('blDebug') !== true) {
+            return $this;
+        }
         return $this->add($mMessage, $mData, self::DEBUG, $blShowInAjax, $sHtmlSelector);
     }
 
@@ -390,6 +406,13 @@ class ML_Core_Model_Message {
         $this->aData[$iMessageType] = $aNoAjaxData;
         $this->save();
         return $aData;
+    }
+    public function getAll($errorType = null) {
+        if($errorType === null && !isset($this->aData[$errorType])) {
+            return $this->aData;
+        }
+        return $this->aData[$errorType];
+
     }
     
     /**

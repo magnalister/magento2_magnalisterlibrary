@@ -145,6 +145,15 @@ MLSetting::gi()->add('priceminister_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
+            'customergroup' => array(
+                'i18n' => '{#i18n:formfields__customergroup#}',
+                'name' => 'customergroup',
+                'type' => 'select',
+            ),
+            'orderstatus.open' => array(
+                'name' => 'orderstatus.open',
+                'type' => 'select',
+            ),
             array(
                 'name' => 'orderstatus.autoacceptance',
                 'type' => 'bool',
@@ -155,16 +164,8 @@ MLSetting::gi()->add('priceminister_config_orderimport', array(
                 'type' => 'select',
                 'default' => '249',
             ),
-            array(
-                'name' => 'customergroup',
-                'type' => 'select',
-            ),
-            array(
+            'orderimport.shop' => array(
                 'name' => 'orderimport.shop',
-                'type' => 'select',
-            ),
-            array(
-                'name' => 'orderstatus.open',
                 'type' => 'select',
             ),
             'orderimport.shippingmethod' => array(
@@ -205,7 +206,34 @@ MLSetting::gi()->add('priceminister_config_orderimport', array(
             ),
             array(
                 'name' => 'orderstatus.carrier',
-                'type' => 'select'
+                'type' => 'selectwithtmatchingoption',
+                'subfields' => array(
+                    'select' => array(
+                        'name' => 'orderstatus.carrier',
+                        'matching' => 'matchShopShippingOptions',
+                        'type' => 'am_attributesselect'),
+                    'matching' => array(
+                        'i18n' => array('label' => '',),
+                        'name' => 'orderstatus.carrier.duplicate',
+                        'type' => 'duplicate',
+                        'duplicate' => array(
+                            'field' => array(
+                                'type' => 'subFieldsContainer'
+                            )
+                        ),
+                        'subfields' => array(
+                            array(
+                                'i18n' => array('label' => ''),
+                                'name' => 'orderstatus.carrier.matching',
+                                'breakbefore' => true,
+                                'type' => 'matchingcarrier',
+                                'cssclasses' => array('tableHeadCarrierMatching')
+                            ),
+                        ),
+
+                    ),
+                ),
+
             ),
             array(
                 'name' => 'orderstatus.canceled',

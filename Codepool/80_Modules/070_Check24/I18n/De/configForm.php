@@ -61,14 +61,8 @@ MLI18n::gi()->add('check24_config_account', array(
             'label' => 'Benutzername',
             'help' => 'Die Zugangsdaten für die CHECK24 Schnittstelle finden Sie nach dem Login auf CHECK24 unter "Einstellungen" -> "Bestellübermittlung" -> Konfiguration und dort in der Sektion "Ihre Schnittstellen-Zugangsdaten".',
         ),
-        'ftpserver' => array(
-            'label' => 'FTP Server',
-        ),
         'mppassword' => array(
             'label' => 'FTP Passwort',
-        ),
-        'port' => array(
-            'label' => 'FTP Port',
         ),
         'csvurl' => array(
             'label' => 'Pfad zu Ihrer CSV-Tabelle',
@@ -121,23 +115,69 @@ Die Quelldateien werden aus dem Bildordner <i>{#setting:sSourceImagePath#}</i> v
         'shippingcost' => array(
             'label' => 'Versandkosten <span class="bull">•</span>',
         ),
+        'marke' => array(
+            'label' => 'Marke',
+        ),
+        'hersteller_name' => array(
+            'label' => 'Hersteller: Name',
+        ),
+        'hersteller_strasse_hausnummer' => array(
+            'label' => 'Hersteller: Straße und Hausnummer',
+        ),
+        'hersteller_plz' => array(
+            'label' => 'Hersteller: PLZ',
+        ),
+        'hersteller_stadt' => array(
+            'label' => 'Hersteller: Stadt',
+        ),
+        'hersteller_land' => array(
+            'label' => 'Hersteller: Land',
+        ),
+        'hersteller_email' => array(
+            'label' => 'Hersteller: E-Mail',
+        ),
+        'hersteller_telefonnummer' => array(
+            'label' => 'Hersteller: Telefonnummer',
+        ),
+        'verantwortliche_person_fuer_eu_name' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Name',
+        ),
+        'verantwortliche_person_fuer_eu_strasse_hausnummer' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Straße und Hausnummer',
+        ),
+        'verantwortliche_person_fuer_eu_plz' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: PLZ',
+        ),
+        'verantwortliche_person_fuer_eu_stadt' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Stadt',
+        ),
+        'verantwortliche_person_fuer_eu_land' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Land',
+        ),
+        'verantwortliche_person_fuer_eu_email' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: E-Mail',
+        ),
+        'verantwortliche_person_fuer_eu_telefonnummer' => array(
+            'label' => 'Verantwortliche Person f&uuml;r EU: Telefonnummer',
+        ),
         'delivery' => array(
             'label' => 'Art des Versands',
         ),
         'two_men_handling' => array(
             'label' => 'Lieferung bis zum Aufstellort',
-            'help' => 'Falls Sie kostenlos bis zum Aufstellort liefern, tragen Sie hier &quot;ja&quot; ein, sonst den Aufpreis. Wenn Sie dies nicht anbieten, lassen Sie das Feld leer.'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'installation_service' => array(
             'label' => 'Installation des Artikels',
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'removal_old_item' => array(
             'label' => 'Mitnahme des Altger&auml;ts',
-            'help' => 'Bei Speditionsware:<br />Mitnahme des Altger&auml;ts'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'removal_packaging' => array(
             'label' => 'Mitnahme der Verpackung',
-            'help' => 'Bei Speditionsware:<br />Mitnahme der Verpackung'
+            'hint' => 'Preis eintragen, sofern zutreffend.'
         ),
         'available_service_product_ids' => array(
             'label' => 'Zubuchbare Services',
@@ -191,7 +231,7 @@ MLI18n::gi()->add('check24_config_price', array(
             '
         ),
         'priceoptions' => array(
-            'label' => 'Preisoptionen',
+            'label' => 'Verkaufspreis aus Kundengruppe',
             'help' => '{#i18n:configform_price_field_priceoptions_help#}',
             'hint' => '',
         ),
@@ -221,23 +261,7 @@ MLI18n::gi()->add('check24_config_sync', array(
         'stocksync.tomarketplace' => array(
             'label' => 'Lagerveränderung Shop',
             'hint' => '',
-            'help' => '
-                <dl>
-                    <dt>Automatische Synchronisierung per CronJob (empfohlen)</dt>
-                    <dd>
-                        Die Funktion "Automatische Synchronisierung" gleicht alle 4 Stunden (beginnt um 0:00 Uhr nachts) den aktuellen {#setting:currentMarketplaceName#}-Lagerbestand an der Shop-Lagerbestand an (je nach Konfiguration ggf. mit Abzug).<br />
-                        <br />
-                        Dabei werden die Werte aus der Datenbank geprüft und übernommen, auch wenn die Änderungen durch z.B. eine Warenwirtschaft nur in der Datenbank erfolgten.<br />
-                        <br />
-                        Einen manuellen Abgleich können Sie anstoßen, indem Sie den entsprechenden Funktionsbutton "Preis- und Lagersynchronisation" oben rechts im magnalister Plugin anklicken.<br />
-                        Zusätzlich können Sie den Lagerabgleich (ab Tarif Flat - maximal viertelstündlich) auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
-                        <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
-                    </dd>
-                </dl>
-                <br />
-                <strong>Hinweis:</strong> Die Einstellungen unter "Konfiguration" → "Artikelvorbereitung" → "Stückzahl Lagerbestand" werden berücksichtigt.
-            ',
+            'help' => '{#i18n:formfields__stocksync.tomarketplace__help#}',
         ),
         'stocksync.frommarketplace' => array(
             'label' => 'Lagerveränderung CHECK24',
@@ -261,7 +285,7 @@ MLI18n::gi()->add('check24_config_sync', array(
                         <br />
                         Zusätzlich können Sie den Preisabgleich auch durch einen eigenen CronJob anstoßen, indem Sie folgenden Link zu Ihrem Shop aufrufen:<br />
                         <i>{#setting:sSyncInventoryUrl#}</i><br />
-                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
+                        Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die häufiger als viertelstündlich laufen, werden geblockt.<br />
                     </dd>
                 </dl>
                 <br />
@@ -317,10 +341,10 @@ MLI18n::gi()->add('check24_config_orderimport', array(
                 Sollen Bestellungen aus den Marktplatz importiert werden? <br/><br/>Wenn die Funktion aktiviert ist, werden Bestellungen voreingestellt st&uuml;ndlich
                 importiert.<br><br>
 				Einen manuellen Import k&ouml;nnen Sie ansto&szlig;en, indem Sie den entsprechenden Funktionsbutton in der Kopfzeile vom magnalister anklicken (oben rechts).<br><br>
-				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Flat - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link
+				Zus&auml;tzlich k&ouml;nnen Sie den Bestellimport (ab Tarif Enterprise - maximal viertelst&uuml;ndlich) auch durch einen eigenen CronJob ansto&szlig;en, indem Sie folgenden Link
     			zu Ihrem Shop aufrufen: <br>
     			<i>{#setting:sImportOrdersUrl#}</i><br><br>
-    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Flat sind, oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.
+    			Eigene CronJob-Aufrufe durch Kunden, die nicht im Tarif Enterprise sind oder die h&auml;ufiger als viertelst&uuml;ndlich laufen, werden geblockt.
 				'
         ),
         'import' => array(
@@ -349,7 +373,7 @@ MLI18n::gi()->add('check24_config_orderimport', array(
             'label' => 'Versandart der Bestellungen',
             'help' => 'Versandart, die allen CHECK24-Bestellungen zugeordnet wird. Standard: "CHECK24".<br><br>'
                 . 'Diese Einstellung ist wichtig f&uuml;r den Rechnungs- und Lieferscheindruck und f&uuml;r '
-                . 'die nachtr&amul;gliche Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
+                . 'die nachtr&auml;gliche Bearbeitung der Bestellung im Shop sowie einige Warenwirtschaften.',
         ),
     ),
 ), false);

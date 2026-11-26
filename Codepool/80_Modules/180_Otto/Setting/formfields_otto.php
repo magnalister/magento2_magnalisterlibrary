@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2021 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -19,8 +19,21 @@
 MLSetting::gi()->add('formfields_otto', array(
     'vat' => array(
         'name' => 'vat',
-        'type' => 'matching',
-        'required' => true
+        'type' => 'duplicate',
+        'duplicate' => array(
+            'field' => array('type' => 'subFieldsContainer')
+        ),
+        'subfields' => array(
+            'taxclass' => array(
+                'name' => 'vat.taxclass',
+                'type' => 'select',
+            ),
+            'ottocode' => array(
+                'name' => 'vat.ottocode',
+                'type' => 'select',
+                'cascading' => true,
+            ),
+        ),
     ),
     'lang' => array(
         'i18n' => '{#i18n:formfields_otto__lang#}',
@@ -34,19 +47,25 @@ MLSetting::gi()->add('formfields_otto', array(
         'type' => 'select',
         'default' => '2000',
     ),
+    'blacklisting' => array(
+        'i18n' => '{#i18n:formfields__orderimport.blacklisting#}',
+        'name' => 'orderimport.blacklisting',
+        'type' => 'bool',
+        'default' => false,
+    ),
     'delivery' => array(
         'i18n' => '{#i18n:formfields_otto__delivery#}',
         'name' => 'delivery',
         'type' => 'subFieldsContainer',
         'subfields' => array(
-            'deliverytype' => array(
-                'i18n' => '{#i18n:formfields_otto__deliverytype#}',
-                'name' => 'deliverytype',
+            'shippingprofile' => array(
+                'i18n' => '{#i18n:formfields_otto__shippingprofile#}',
+                'name' => 'shippingprofile',
                 'type' => 'select'
             ),
-            'deliverytime' => array(
-                'i18n' => '{#i18n:formfields_otto__deliverytime#}',
-                'name' => 'deliverytime',
+            'processingtime' => array(
+                'i18n' => '{#i18n:formfields_otto__processingtime#}',
+                'name' => 'processingtime',
                 'type' => 'select'
             ),
         ),
@@ -61,16 +80,6 @@ MLSetting::gi()->add('formfields_otto', array(
         'name' => 'usevariations',
         'type' => 'bool',
         'default' => true
-    ),
-    'processingtime' => array(
-        'i18n' => '{#i18n:formfields_otto__processingtime#}',
-        'name' => 'processingtime',
-        'type' => 'select',
-    ),
-    'shippingtype' => array(
-        'i18n' => '{#i18n:formfields_otto__shippingtype#}',
-        'name' => 'shippingtype',
-        'type' => 'select',
     ),
     'prepare_title_disabled' => array(
         'i18n' => '{#i18n:formfields_otto__prepare_title#}',
@@ -88,6 +97,12 @@ MLSetting::gi()->add('formfields_otto', array(
         'i18n' => '{#i18n:formfields_otto__prepare_image#}',
         'name' => 'Images',
         'type' => 'imagemultipleselect',
+        'singleproduct' => true,
+    ),
+    'prepare_mainimage' => array(
+        'i18n' => '{#i18n:formfields_otto__prepare_mainimage#}',
+        'name' => 'MainImage',
+        'type' => 'imageselect',
         'singleproduct' => true,
     ),
     'prepare_category' => array(
@@ -129,7 +144,7 @@ MLSetting::gi()->add('formfields_otto', array(
         'type'      => 'selectwithtextoption',
         'subfields' => array(
             'select' => array('name' => 'orderimport.shippingmethod', 'type' => 'select'),
-            'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => 'otto',)
+            'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => 'OTTO',)
         ),
         'expert'    => true,
     ),
@@ -157,6 +172,11 @@ MLSetting::gi()->add('formfields_otto', array(
                 'name' => 'orderstatus.shippedaddress.zip',
                 'required' => true,
                 'type' => 'string'
+            ),
+            array(
+                'i18n' => '{#i18n:formfields_otto__orderstatus.shippedaddress.returnwarehouse#}',
+                'name' => 'orderstatus.shippedaddress.returnwarehouse',
+                'type' => 'select'
             ),
         ),
     ),
@@ -239,6 +259,12 @@ MLSetting::gi()->add('formfields_otto', array(
 
             ),
         ),
+    ),
+
+    'orderstatus.returnwarehouse' => array(
+        'i18n' => '{#i18n:formfields_otto__orderstatus.returnwarehouse#}',
+        'name' => 'orderstatus.returnwarehouse',
+        'type' => 'select',
     ),
 
     'orderstatus.returncarrier' => array(

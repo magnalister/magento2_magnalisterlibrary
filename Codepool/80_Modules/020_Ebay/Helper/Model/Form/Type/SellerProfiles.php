@@ -29,19 +29,14 @@ class ML_Ebay_Helper_Model_Form_Type_SellerProfiles {
      * @throws Exception no prifiles
      */
     protected function getSellerProfiles ($sProfileType, $blForceRefresh=false) {
+        // removed the flag use "$blForceRefresh" because we want these calls to be cached all the time
         $sProfileType = strtolower($sProfileType);
         if ($this->aSellerProfiles === null) {
             $this->aSellerProfiles = array();
             try {
-                if ($blForceRefresh) {
-                	$aProfiles = MagnaConnector::gi()->submitRequest(array(
-                            'ACTION' => 'GetSellerProfiles',
-                        ));
-                } else {
-                	$aProfiles = MagnaConnector::gi()->submitRequestCached(array(
-	                    'ACTION' => 'GetSellerProfiles',
-	                ), 30 * 60);
-                }
+                $aProfiles = MagnaConnector::gi()->submitRequestCached(array(
+                    'ACTION' => 'GetSellerProfiles',
+                ), 8 * 60 * 60);
                 if ($aProfiles['STATUS'] == 'SUCCESS' && isset($aProfiles['DATA']['Profiles']) && is_array($aProfiles['DATA']['Profiles'])) {
                     foreach ($aProfiles['DATA']['Profiles'] as $iProfile => $aProfile) {
                         $aProfile['ProfileType'] = $aProfile['ProfileType'] == 'RETURN_POLICY' ? 'return' : $aProfile['ProfileType'];
@@ -52,15 +47,9 @@ class ML_Ebay_Helper_Model_Form_Type_SellerProfiles {
                     }
                 }
                 try {
-                    if ($blForceRefresh) {
-                	$aProfilesContents = MagnaConnector::gi()->submitRequest(array(
-                            'ACTION' => 'GetSellerProfileContents',
-                        ));
-                    } else {
-                        $aProfilesContents = MagnaConnector::gi()->submitRequestCached(array(
-                            'ACTION' => 'GetSellerProfileContents',
-                        ), 30 * 60);
-                    }
+                    $aProfilesContents = MagnaConnector::gi()->submitRequestCached(array(
+                        'ACTION' => 'GetSellerProfileContents',
+                    ), 8 * 60 * 60);
                     if ($aProfilesContents['STATUS'] == 'SUCCESS' && isset($aProfilesContents['DATA']) && is_array($aProfiles['DATA'])) {
                         foreach ($aProfilesContents['DATA'] as $sProfileContent => $aProfileContent) {
                             $sProfileContent = strtolower($sProfileContent);
@@ -162,11 +151,8 @@ class ML_Ebay_Helper_Model_Form_Type_SellerProfiles {
                     }
                 }
             }
-            if (MLSetting::gi()->get('blDebug') && array_key_exists('i18n', $aField)) {
-                $aField['i18n']['hint'] = (isset($aField['i18n']['hint']) ? $aField['i18n']['hint'] : '');
-                ob_start();
-                new dBug($aProfiles, '', true);
-                $aField['i18n']['hint'] .= '<div style="position:absolute;">'.ob_get_clean().'</div>';
+            if (MLSetting::gi()->get('blDebug')) {
+                MLMessage::gi()->addDebug(__FUNCTION__.__LINE__, $aProfiles);
             }
         } catch (Exception $oEx) {
             unset($aField['type']);//dont display;

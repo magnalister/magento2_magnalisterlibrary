@@ -184,8 +184,17 @@ abstract class ML_Shop_Model_Order_Abstract extends ML_Database_Model_Table_Orde
      * @return ML_Shop_Model_Order_Abstract
      */
     public function getByMagnaOrderId($sId) {
+        // First query the indexed `special` column.
+        // Searching only with LIKE '%"<id>"%' on `data` cannot use an index
+        // because the leading wildcard causes a full table scan for every order.
         $oSelect = MLDatabase::factorySelectClass();
-        $aData = $oSelect->from($this->sTableName)->where(array('data', 'like', "%\"$sId\"%"))->getResult();
+        $aData = $oSelect->from($this->sTableName)->where(array('special' => (string)$sId))->getResult();
+        if (empty($aData)) {
+            // Previous order IDs remain only in `data` after `special` is updated.
+            // Keep the fallback so merged orders remain discoverable by their previous IDs.
+            $oSelect = MLDatabase::factorySelectClass();
+            $aData = $oSelect->from($this->sTableName)->where(array('data', 'like', "%\"$sId\"%"))->getResult();
+        }
         if (!empty($aData)) {
             $aData = array_shift($aData);
             $this->blLoaded = true;

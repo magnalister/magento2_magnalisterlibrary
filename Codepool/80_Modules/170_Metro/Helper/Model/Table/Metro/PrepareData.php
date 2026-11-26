@@ -55,14 +55,14 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
 
     public function quantityField(&$aField) {
         $aField['value'] = $this->oProduct->getSuggestedMarketplaceStock(
-            MLModul::gi()->getConfig('quantity.type'),
-            MLModul::gi()->getConfig('quantity.value'),
-            $this->getField('checkout', 'value') ? MLModul::gi()->getConfig('maxquantity') : null
+            MLModule::gi()->getConfig('quantity.type'),
+            MLModule::gi()->getConfig('quantity.value'),
+            $this->getField('checkout', 'value') ? MLModule::gi()->getConfig('maxquantity') : null
         );
     }
 
     public function productPriceField(&$aField) {
-        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject());
+        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject());
     }
 
     public function gtinField(&$aField) {
@@ -75,7 +75,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
         $sMPN = $this->getFirstValue($manufacturerPartNumberField, $this->oProduct->getManufacturerPartNumber());
 
         if ((!isset($aField['value']) || $aField['value'] === '') && (empty($sManufacturer) || empty($sMPN))) {
-            $this->aErrors[] = 'ML_METRO_ERROR_MISSING_GTIN_MPN_MANUFACTURER';
+            $this->setError( 'ML_METRO_ERROR_MISSING_GTIN_MPN_MANUFACTURER', $this->oProduct->getMarketPlaceSku());
         }
     }
 
@@ -95,13 +95,69 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
         $aField['value'] = $this->oProduct->getTax();
     }
 
-    protected function titleField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField, $this->oProduct->getName());
 
-        if (!isset($aField['value']) || $aField['value'] === '') {
-            $this->aErrors[] = 'ML_METRO_ERROR_MISSING_TITLE';
+    /**
+     * Processes and sets the title field value based on various conditions, including fallback mechanisms
+     * and additional logic for prepared values.
+     *
+     * @param array $aField The field array to be processed and updated with the title value.
+     * @return void
+     */
+    protected function titleField(&$aField) {
+        // First, retrieve the base value via getFirstValue (without product name fallback).
+        $aMyField = $aField;
+        unset($aMyField['value']);
+        $sBasicValue = $this->getFirstValue($aMyField);
+
+        // Fallback to product name if no other value is available
+        $sValue = $sBasicValue !== null ? $sBasicValue : $this->oProduct->getName();
+
+        // Title-specific variant logic only if from prepare table
+        if ($sBasicValue !== null && $this->isPreparedValue($sBasicValue)) {
+            $sValue = $this->enhanceTitleWithVariant($sValue);
         }
+
+        if (!isset($sValue) || $sValue === '') {
+            $this->setError('ML_METRO_ERROR_MISSING_TITLE', $this->oProduct->getMarketPlaceSku());
+        }
+
+        $aField['value'] = $sValue;
     }
+
+    /**
+     * Checks if the given value originates from the prepared table.
+     *
+     * @param string $sValue The value to be checked.
+     * @return bool Returns true if the value is found in the prepared table, otherwise false.
+     */
+    private function isPreparedValue($sValue) {
+        // Check whether the value comes from the Prepare table
+        $aPrepared = $this->getPrepareList()->get('title', true);
+        return count($aPrepared) == 1 && current($aPrepared) === $sValue;
+    }
+
+    /**
+     * Enhances the given title value by appending the variant name, if applicable,
+     * based on the parent product's name and the current product's name.
+     *
+     * @param string $sValue The original title value to potentially enhance with the variant name.
+     * @return string The enhanced title value with the appended variant name, if conditions are met.
+     */
+    private function enhanceTitleWithVariant($sValue) {
+        if ($this->oProduct->get('parentid') !== '0') {
+            $oParentProduct = $this->oProduct->getParent();
+            $sParentProductName = $oParentProduct->getName();
+            $sProductName = $this->oProduct->getName();
+            $variantName = trim(substr($sProductName, strlen($sParentProductName)));
+
+            if (!empty($variantName) && strpos($sValue, $variantName) === false) {
+                return $sValue . $variantName;
+            }
+        }
+
+        return $sValue;
+    }
+
 
     public function manufacturerField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, $this->oProduct->getManufacturer());
@@ -112,7 +168,14 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
     }
 
     public function brandField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField, $this->oProduct->getManufacturer());
+        $brandFiled = $this->oProduct->getBrandDefaultField();
+
+        $value = $this->oProduct->__get($brandFiled);
+        if (empty($value) && !empty($brandFiled)) {
+            $value = $this->oProduct->getModulField($brandFiled);
+        }
+
+        $aField['value'] = $this->getFirstValue($aField, $value);
     }
 
     public function shortDescriptionField(&$aField) {
@@ -128,7 +191,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
             try {
                 $aField['values'][$sImage] = MLImage::gi()->resizeImage($sImage, 'products', 80, 80);
             } catch (Exception $oEx) {
-                $this->aErrors[] = 'metro_prepare_images_not_exist';
+                $this->setError('metro_prepare_images_not_exist', $this->oProduct->getMarketPlaceSku());
             }
         }
 
@@ -142,7 +205,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
         }
 
         if (!isset($aField['value']) || $aField['value'] === '') {
-            $this->aErrors[] = 'ML_METRO_ERROR_MISSING_IMAGES';
+            $this->setError('ML_METRO_ERROR_MISSING_IMAGES', $this->oProduct->getMarketPlaceSku());
         }
         if(!empty($aField['additemmode'])){
             $aAllImages = $aField['value'];
@@ -152,20 +215,47 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
                     $aField['value'][] = $sImage;
                 }
             }
-
+            $mainImage = $this->getField('mainImage', 'value');
+            if (!empty($mainImage)) {
+                if (($key = array_search($mainImage, $aField['value'])) !== false) {
+                    unset($aField['value'][$key]);
+                }
+                $aField['value'] = array_values($aField['value']);
+                array_unshift($aField['value'], $mainImage);
+            }
         }
+    }
+
+    protected function mainImageField(&$aField) {
+        $aImages = $this->oProduct->getImages();
+        if ($this->oProduct->get('parentid') !== '0') {
+            $aImages = array_merge($aImages, $this->oProduct->getParent()->getImages());
+        }
+        reset($aImages);
+        foreach ($aImages as $sImage) {
+            try {
+                $aField['values'][$sImage] = MLImage::gi()->resizeImage($sImage, 'products', 80, 80);
+            } catch (Exception $oEx) {
+                MLMessage::gi()->addDebug($oEx);
+            }
+        }
+        $aField['value'] = $this->getFirstValue($aField, current($aImages));
     }
 
     public function descriptionField(&$aField) {
         $sDescription = $this->getFirstValue($aField, $this->oProduct->getDescription());
+
+        // tinyMCE uses strong instead of bold tags so convert them before sanitize
+        $sDescription = preg_replace('/<strong[^>]*>(.*?)<\/strong>/i', '<b>${1}</b>', $sDescription);
+
         $aField['value'] = sanitizeProductDescription(
             $sDescription,
             '<p><ul><ol><li><span><br><b>)',
-            '_keep_all_'
+            ''
         );
 
         if (!isset($aField['value']) || $aField['value'] === '') {
-            $this->aErrors[] = 'ML_METRO_ERROR_MISSING_DESCRIPTION';
+            $this->setError('ML_METRO_ERROR_MISSING_DESCRIPTION', $this->oProduct->getMarketPlaceSku());
         }
     }
 
@@ -188,19 +278,21 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
     }
 
     public function shippingProfileField(&$aField) {
-        $aDefaultTemplate = MLModul::gi()->getConfig('shippingprofile');
+        $aDefaultTemplate = MLModule::gi()->getConfig('shippingprofile');
         $iDefault = 0;
-        foreach ($aDefaultTemplate as $iKey => $sValue) {
-            if ($sValue['default']) {
-                $iDefault = $iKey;
+        if(is_array( $aDefaultTemplate )) {
+            foreach ($aDefaultTemplate as $iKey => $sValue) {
+                if ($sValue['default']) {
+                    $iDefault = $iKey;
+                }
             }
+            $aField['value'] = $this->getFirstValue($aField, $iDefault);
         }
-        $aField['value'] = $this->getFirstValue($aField, $iDefault);
     }
 
     public function shippingCostField(&$aField) {
-        $aDefaultTemplate = MLModul::gi()->getConfig('shippingprofile');
-        $aTemplateCost = MLModul::gi()->getConfig('shippingprofile.cost');
+        $aDefaultTemplate = MLModule::gi()->getConfig('shippingprofile');
+        $aTemplateCost = MLModule::gi()->getConfig('shippingprofile.cost');
         $iDefault = 0;
         $iKey = $this->getField('shippingProfile', 'value');
         $aField['value'] = $aTemplateCost[$iKey];
@@ -211,19 +303,21 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
     }
 
     public function shippingGroupField(&$aField) {
-        $aDefaultGroup = MLModul::gi()->getConfig('shipping.group');
+        $aDefaultGroup = MLModule::gi()->getConfig('shipping.group');
         $iDefault = 0;
+        if (is_array($aDefaultGroup)) {
         foreach ($aDefaultGroup as $iKey => $sValue) {
-            if ($sValue['default']) {
-                $iDefault = $iKey;
+                if ($sValue['default']) {
+                    $iDefault = $iKey;
+                }
             }
         }
         $aField['value'] = $this->getFirstValue($aField, $iDefault);
     }
 
     public function shippingGroupIdField(&$aField) {
-        $aDefaultGroup = MLModul::gi()->getConfig('shipping.group');
-        $aGroupId = MLModul::gi()->getConfig('shippingprofile.group.id');
+        $aDefaultGroup = MLModule::gi()->getConfig('shipping.group');
+        $aGroupId = MLModule::gi()->getConfig('shippingprofile.group.id');
         $iDefault = 0;
         $iKey = $this->getField('shippingGroup', 'value');
         $aField['value'] = $aGroupId[$iKey];
@@ -245,7 +339,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
         if(isset($aField['value'])) {
             $aField['value'] = str_replace(',', '.', trim($aField['value']));
             if ((string)((float)$aField['value']) != $aField['value']) {
-                $this->aErrors[] = 'ML_METRO_ERROR_WRONG_MANUFACTURERSSUGGESTEDRETAILPRICE';
+                $this->setError('ML_METRO_ERROR_WRONG_MANUFACTURERSSUGGESTEDRETAILPRICE');
             } else {
                 $aField['value'] = number_format($aField['value'], 2);
             }
@@ -280,7 +374,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
         }
 
         if (empty($aField['value'])) {
-            $this->aErrors[] = 'ML_METRO_ERROR_MISSING_CATEGORY';
+            $this->setError('ML_METRO_ERROR_MISSING_CATEGORY', $this->oProduct->getMarketPlaceSku());
         }
     }
 
@@ -301,8 +395,23 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
 
     protected function marketplaceAttributesField(&$aField) {
         $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
+
+        $aStoredMatching = $this->getField('ShopVariation', 'value');
+        // The React attribute matching persists the matching only in the variantmatching
+        // table (keyed by the primary category); the per-product prepare ShopVariation
+        // column stays empty ("[]") after the classic prepare finalize. Fall back to the
+        // variantmatching table so additem gets the real matching instead of an empty set.
+        if (empty($aStoredMatching)) {
+            $sIdentifier = $this->getField('primarycategory', 'value');
+            if (!empty($sIdentifier)) {
+                $aStoredMatching = MLDatabase::getVariantMatchingTableInstance()
+                    ->set('mpID', MLModule::gi()->getMarketPlaceId())
+                    ->getMatchedVariations($sIdentifier, '');
+            }
+        }
+
         $aCatAttributes = $attributesMatchingService->mergeConvertedMatchingToNameValue(
-            $this->getField('ShopVariation', 'value'),
+            $aStoredMatching,
             $this->oProduct,
             $this->oMasterProduct//If a value is matched only for main variant, this matching will be used for not matched variant in the product as default
         );
@@ -336,7 +445,7 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
     }
 
     protected function getImageSize() {
-        $sSize = MLModul::gi()->getConfig('imagesize');
+        $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize === null ? 500 : (int)$sSize;
         return $iSize;
     }
@@ -393,5 +502,6 @@ class ML_Metro_Helper_Model_Table_Metro_PrepareData extends ML_Form_Helper_Model
             $aField['value'] = array(); // if you don't set it to an empty array it will use data from magnalister database
         }
     }
+
 
 }

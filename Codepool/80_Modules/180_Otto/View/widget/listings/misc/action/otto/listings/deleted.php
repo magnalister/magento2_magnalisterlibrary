@@ -28,14 +28,6 @@ if (!class_exists('ML', false))
 <div class="ml-container-action">
     <div class="ml-container-inner ml-container-sm"></div>
     <div class="ml-container-inner ml-container-md">
-        <?php if($this->isSearchable()){?>
-            <div class="newSearch">
-                <input id="tfSearch" placeholder="<?php $this->__('Productlist_Filter_sSearch') ?>"  name="<?php echo MLHttp::gi()->parseFormFieldName('tfSearch') ?>" type="text" value="<?php echo fixHTMLUTF8Entities($this->search, ENT_COMPAT) ?>"/>
-                <button type="submit" class="mlbtn action">
-                    <span></span>
-                </button>
-            </div>
-        <?php }?>
     </div>
     <div class="ml-container-inner ml-container-sm"></div>
 </div>

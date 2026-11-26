@@ -8,7 +8,7 @@
                 event.preventDefault();
                 controllElements.removeClass('active');
                 contentElements.hide();
-                var infoTextElement = contentElements.andSelf()
+                var infoTextElement = contentElements.addBack()
                     .find($(this).addClass("active").attr("href"))
                     .show().addClass("active")
                     .find(".ml-js-toInfo")
@@ -20,7 +20,7 @@
             var interval = window.setInterval(function () {// wait till tinymce's are rendered
                 if (
                     typeof tinyMCE === 'undefined'
-                    || contentElements.find(".mceEditor").length >= contentElements.find("textarea.tinymce").length
+                    || contentElements.find(".tox-tinymce").length >= contentElements.find("textarea.tinymce").length
                 ) {
                     controllElements.first().trigger('click');
                     window.clearInterval(interval);

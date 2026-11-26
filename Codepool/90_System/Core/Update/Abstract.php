@@ -30,7 +30,7 @@ abstract class ML_Core_Update_Abstract {
 
     /**
      * makes update
-     * @return this
+     * @return $this
      * @throws Exception, ML_Core_Exception_Update
      */
     public function execute() {

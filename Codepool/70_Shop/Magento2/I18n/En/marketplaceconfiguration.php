@@ -54,3 +54,16 @@ The following magnalister functions trigger the exchange-rate update:
 <li>Synchronization of stock and prices</li>
 </ul>
 </p>';
+MLI18n::gi()->{'magento2_configform_orderimport_nonshopproducttaxclassid_label'} = 'Product Tax Class for Non-Shop Products';
+MLI18n::gi()->{'magento2_configform_orderimport_nonshopproducttaxclassid_help'} = 'Select the tax class to be used for products not found in the shop. This setting works with the order\'s shipping and billing address data, allowing Magento to calculate tax based on the destination country using its built-in tax calculation functionality. Product tax classes in Magento can be found and defined here:<br/> 
+Stores > Taxes > Tax Rules';
+MLI18n::gi()->{'formfields__mwst.fallback__label'} = 'Fallback VAT on Non-Shop Items';
+MLI18n::gi()->{'formfields__mwst.fallback__hint'} = 'The fallback tax rate (in %) to apply to non-shop items on order imports, if VAT cannot be calculated based on the shipping address, billing address and Product Tax Class.';
+MLI18n::gi()->{'formfields__mwst.fallback__help'} = '
+        This fallback tax rate is used for non-shop items on order imports if VAT cannot be determined using the shipping address, billing address, and Product Tax Class.<br />
+        <br />
+        If VAT calculation is not possible because the item is not found in the web-shop or the necessary tax information is missing, magnalister will apply the fallback rate specified here.<br />
+        <br />
+        This ensures that a tax rate is always applied, even when marketplaces do not provide sufficient VAT details during order import.
+    ';
+MLI18n::gi()->{'magento2_configform_orderimport_nonshopproducttaxclassid_empty_value'} = 'Always use the fallback value';

@@ -102,7 +102,7 @@ MLI18n::gi()->add('configuration', array(
                                                         oder ebenfalls "inaktiv" gesetzt werden (&uuml;brige).<br/>
                                                         <br/>
                                                         Damit diese Funktion wirksam wird, aktivieren Sie bitte auch im jeweiligen Marktplatz Modul unter<br/>
-                                                        "<i>Synchronisation des Inventars</i>" > "<i>Lagerver&auml;nderung Shop</i>" ><br/>
+                                                        "<i>Synchronisation</i>" > "<i>Synchronisation des Inventars</i>" > "<i>Lagerver&auml;nderung Shop</i>" ><br/>
                                                         "<i>automatische Synchronisation per CronJob</i>".<br/>',
             'values' => array(
                 'true'  => 'Wenn Produktstatus inaktiv ist, wird der Lagerbestand wie 0 behandelt<br>',

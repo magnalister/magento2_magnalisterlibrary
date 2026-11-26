@@ -55,8 +55,8 @@ MLI18n::gi()->configform_stocksync_values = array(
     'no' => '{#i18n:configform_sync_value_no#}',
 );
 MLI18n::gi()->{'configform_price_field_strikeprice_label'} = 'Durchgestrichener {#setting:currentMarketplaceName#}-Preis (Streichpreis)';
-MLI18n::gi()->{'configform_price_field_strikeprice_help'} = 'Die {#setting:currentMarketplaceName#} Streichpreis-Funktion bietet die Darstellung von Aktionspreisen oder unverbindliche Preisempfehlungen (UVP). Ein durchgestrichener Preis wird neben dem finalen Verkaufspreis angezeigt.<br /><br />
-<b>Wichtige Hinweise:</b><br />
+MLI18n::gi()->{'configform_price_field_strikeprice_help'} = '<p>Die {#setting:currentMarketplaceName#} Streichpreis-Funktion bietet die Darstellung von Aktionspreisen oder unverbindliche Preisempfehlungen (UVP). Ein durchgestrichener Preis wird neben dem finalen Verkaufspreis angezeigt.</p>
+<p><b>Wichtige Hinweise:</b></p>
 <ul>
 <li>Wenn der Streichpreis niedriger als der Verkaufspreis ist, wird kein Streichpreis übermittelt.</li>
 <li>Streichpreise werden im magnalister Plugin in den Produktübersichten mit rot durchgestrichenem Preis neben dem Verkaufspreis angezeigt.</li>
@@ -84,6 +84,31 @@ MLI18n::gi()->{'configform_price_field_priceoptions_help'} = '<p>Mit dieser Funk
 <li>F&uuml;gen Sie in Ihrem Web-Shop an den Artikeln in der neuen Kundengruppe die gew&uuml;nschten Preise ein.</li>
  </ul>';
 
+
+MLI18n::gi()->configuration_price_field_exchangerate_help = '<strong>Grundsätzlich:</strong>
+<p>
+Wenn die Standardwährung des Webshops von der Währung des Marktplatzes abweicht, verwendet magnalister beim Import von Bestellungen und beim Hochladen von Artikeln den im Webshop hinterlegten Wechselkurs.
+</p>
+<p>
+<strong>Wichtig</strong>: Die benötigte Währung muss im Webshop angelegt sein. Sollte die Währung eines Marktplatzes in der Währungskonfiguration des Web-Shops nicht existieren, gibt magnalister beim Bestellimport eine Fehlermeldung aus und die Bestellung kann nicht importiert werden.
+</p>
+<p>
+<strong>Beispiel</strong>: Wenn Sie Kaufland CZ nutzen, muss die Währung "CZK" (Tschechische Krone) in Ihrem Webshop angelegt sein, damit Bestellungen importiert werden können.
+</p>
+<strong>Achtung:</strong>
+<p>
+Durch Aktivieren dieser Funktion hier wird der im Web-Shop hinterlegte Wechselkurs mit dem aktuellen Kurs der European Central Bank (EZB) aktualisiert (einmal täglich).
+<u>Dadurch werden die Preise in Ihrem Webshop mit dem aktualisierten Wechselkurs angezeigt.</u>
+</p>
+<p>
+Folgende Funktionen lösen die Aktualisierung aus:
+<ul>
+<li>Bestellimport</li>
+<li>Artikel-Vorbereitung</li>
+<li>Artikel-Upload</li>
+<li>Lager-/Preis-Synchronisation</li>
+</ul>
+</p>';
 // E-Mail Template placeholders
 MLI18n::gi()->{'configform_emailtemplate_legend'} = 'E-Mail an K&auml;ufer';
 MLI18n::gi()->{'configform_emailtemplate_field_send_label'} = 'E-Mail bei Bestelleingang an Käufer';
@@ -92,3 +117,14 @@ MLI18n::gi()->{'configform_emailtemplate_field_send_hint'} = 'E-Mail versenden?'
 MLI18n::gi()->{'generic_prepareform_day'} = 'Tag';
 MLI18n::gi()->{'orderstatus_carrier_defaultField_value_shippingname'} = 'Versandart als Spediteur &uuml;bergeben';
 MLI18n::gi()->{'marketplace_configuration_orderimport_payment_method_from_marketplace'} = 'Vom Marktplatz übermittelte Zahlart übernehmen';
+
+MLI18n::gi()->{'config_carrier_option_group_marketplace_carrier'} = 'Von {#setting:currentMarketplaceName#} vorgeschlagene Transportunternehmen';
+MLI18n::gi()->{'config_carrier_matching_title_shop_carrier'} = 'Versanddienstleister aus Webshop Versandkosten-Modul';
+MLI18n::gi()->{'config_carrier_option_group_shopfreetextfield_option_carrier'} = 'Transportunternehmen aus einem Webshop-Freitextfeld (Bestellungen) wählen';
+MLI18n::gi()->{'config_carrier_option_matching_option_carrier'} = 'Von {#setting:currentMarketplaceName#} vorgeschlagene Transportunternehmen mit Versanddienstleistern aus Webshop Versandkosten-Modul matchen';
+MLI18n::gi()->{'config_carrier_option_orderfreetextfield_option'} = 'magnalister fügt ein Freitextfeld in den Bestelldetails hinzu';
+MLI18n::gi()->{'config_carrier_option_freetext_option_carrier'} = 'Transportunternehmen pauschal aus Textfeld übernehmen';
+MLI18n::gi()->{'config_carrier_option_group_additional_option'} = 'Zusätzliche Optionen';
+MLI18n::gi()->{'config_carrier_matching_title_marketplace_carrier'} = 'Von {#setting:currentMarketplaceName#} vorgeschlagene Transportunternehmen';
+MLI18n::gi()->{'config_carrier_option_group_marketplace_carrier'} = 'Von {#setting:currentMarketplaceName#} vorgeschlagene Transportunternehmen';
+MLI18n::gi()->config_use_shop_value = 'Vom Shop übernehmen';

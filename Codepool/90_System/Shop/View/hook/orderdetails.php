@@ -6,7 +6,9 @@ $oI18n = MLI18n::gi();
 ?><table><?php
     $oOrder  = !isset($oOrder) && isset($o_order) ? $o_order:$oOrder;
     foreach ($oOrder->get('data') as $sKey => $mValue) {
-        $aPrefixes = array("_platformName_" => $oOrder->get('platform'));
+        $sPlatform = $oOrder->get('platform');
+        $sPlatformName = $oI18n->get('sModuleName' . ucfirst($sPlatform), array(), false);
+        $aPrefixes = array("_platformName_" => $sPlatformName ?: ucfirst($sPlatform));
         $sTitle = $oI18n->get($sKey, $aPrefixes);
         $sInfo = '';
         $sDate = null;
@@ -36,13 +38,19 @@ $oI18n = MLI18n::gi();
             }
         }
         if (is_array($mValue)) {
-            $sInfo .='<ul>';
+            // TruncatedFields: use special class to display as block list instead of comma-separated
+            $sUlClass = ($sKey === 'TruncatedFields') ? ' class="truncated-fields"' : '';
+            $sInfo .='<ul' . $sUlClass . '>';
             foreach ($mValue as $sValueKey => $sValue) {
-                $sInfo .='<li>' .(is_numeric($sValueKey) ? '' : $sValueKey.': '). $oI18n->get($sValue, $aPrefixes) . '</li>';
+                if ($sKey === 'TruncatedFields') {
+                    $sInfo .='<li><strong>' . htmlspecialchars($sValueKey) . ':</strong> ' . htmlspecialchars($sValue) . '</li>';
+                } else {
+                    $sInfo .='<li>' .(is_numeric($sValueKey) ? '' : $sValueKey.': '). $oI18n->get($sValue, $aPrefixes) . '</li>';
+                }
             }
             $sInfo .='</ul>';
         } else {
-            $sInfo .= '&nbsp;' .$oI18n->get($mValue, $aPrefixes). (isset($sDate) ? "&nbsp;({$sDate})" : '');;
+            $sInfo .= $oI18n->get($mValue, $aPrefixes) . (isset($sDate) ? " ({$sDate})" : '');
         }
         ?>
         <tr>

@@ -35,12 +35,12 @@ class ML_Database_Model_Query_TableSchema{
                 }
             }
 
-            $this->aColumns[$sKey]=array(
-                'Type'=>$aValue['Type'],
-                'Null'=>$aValue['Null'],
-                'Default'=>$aValue['Default'],
-                'Extra'=>$aValue['Extra'],
-                'Comment'=>$aValue['Comment']
+            $this->aColumns[$sKey] = array(
+                'Type'    => $aValue['Type'],
+                'Null'    => $aValue['Null'],
+                'Default' => $aValue['Default'],
+                'Extra'   => $aValue['Extra'],
+                'Comment' => $aValue['Comment']
             );
             if (isset($aValue['Collation'])) {
                 $this->aColumns[$sKey]['Collation'] = $aValue['Collation'];
@@ -113,11 +113,24 @@ class ML_Database_Model_Query_TableSchema{
                         if ($a === $b || (is_numeric($a) && (float)$a === (float)$b)) {
                             return 0;
                         }
+                        // MySQL strips whitespace inside enum/set definitions when storing them.
+                        // Normalize both sides so "enum('a', 'b')" and "enum('a','b')" do not diff.
+                        if (is_string($a) && is_string($b)
+                            && preg_match('/^(enum|set)\s*\(/i', $a)
+                            && preg_match('/^(enum|set)\s*\(/i', $b)) {
+                            $aNorm = preg_replace('/\s*,\s*/', ',', $a);
+                            $bNorm = preg_replace('/\s*,\s*/', ',', $b);
+                            if ($aNorm === $bNorm) {
+                                return 0;
+                            }
+                        }
                         return $a > $b ? 1 : -1;
                     }
                 );
+                $diffArray = $this->correctDiffMySQL8($diffArray, $aCurrentColumns[$sColumn], $aColumn);
             } else {
                 $diffArray = array();
+
             }
 
             if (
@@ -169,7 +182,11 @@ class ML_Database_Model_Query_TableSchema{
         // 1.2 drop changed key and add new or changed Key
         foreach($this->aKeys as $sKey=>$aKey){
             $aKey = $this->normalizeKeys($aKey);
-            $aCurrentKey = $this->normalizeKeys($aCurrentKeys[$sKey]);
+            if(!isset($aCurrentKeys[$sKey])){
+                $aCurrentKey = array();
+            } else {
+                $aCurrentKey = $this->normalizeKeys($aCurrentKeys[$sKey]);
+            }
             if(
                 !isset($aCurrentKeys[$sKey])
                 || count(array_diff_assoc($aKey, $aCurrentKey)) > 0
@@ -183,7 +200,7 @@ class ML_Database_Model_Query_TableSchema{
                             'Database' => $aCurrentKeys,
                         )
                     );
-                    if ($sKey == 'PRIMARY') {
+                    if ($sKey === 'PRIMARY') {
                         $aSql[] = "    DROP PRIMARY KEY,\n";
                     } else {
                         $aSql[] = "    DROP KEY `".$sKey."`,\n";
@@ -226,8 +243,32 @@ class ML_Database_Model_Query_TableSchema{
                                    AND TABLE_NAME=\'' . $aCollationTableInfo['table'] . '\'
                                    AND COLUMN_NAME=\'' . $aCollationTableInfo['field'] . '\'
                         ');
+                $sCharset = null;
+                $sCollation = null;
                 if (!empty($collation) && is_array($collation)) {
-                    $sSql .= "\n" . 'CHARACTER SET ' . $collation['CHARACTER_SET_NAME'] . ' COLLATE ' . $collation['COLLATION_NAME'] . ' ';
+                    $sCharset = $collation['CHARACTER_SET_NAME'];
+                    $sCollation = $collation['COLLATION_NAME'];
+                }
+                // Fallback: the reference column carries no charset/collation
+                // (e.g. it is a non-string column, so information_schema returns
+                // (NULL, NULL)). Derive it from the product table's own table-level
+                // definition instead. Table options use `CHARSET=`/`COLLATE=`
+                // (with `=`), whereas per-column options use `CHARACTER SET`/
+                // `COLLATE ` (with a space), so these regexes only match the
+                // table-level values.
+                if (empty($sCharset)) {
+                    $aCreate = MLDatabase::getDbInstance()->fetchRow('SHOW CREATE TABLE `' . $aCollationTableInfo['table'] . '`');
+                    if (!empty($aCreate) && is_array($aCreate) && !empty($aCreate['Create Table'])) {
+                        if (preg_match('/CHARSET=([^\s]+)/', $aCreate['Create Table'], $aMatch)) {
+                            $sCharset = $aMatch[1];
+                        }
+                        if (preg_match('/COLLATE=([^\s]+)/', $aCreate['Create Table'], $aMatch)) {
+                            $sCollation = $aMatch[1];
+                        }
+                    }
+                }
+                if (!empty($sCharset)) {
+                    $sSql .= "\n" . 'CHARACTER SET ' . $sCharset . (empty($sCollation) ? '' : ' COLLATE ' . $sCollation) . ' ';
                 }
             }
         } catch (Exception $ex) {
@@ -247,7 +288,7 @@ class ML_Database_Model_Query_TableSchema{
         return
             "`".$sColumn."` ".
             $aColumn['Type']." ".
-            ($aColumn['Null'] == 'NO' ? "NOT" : "")." Null".
+            ($aColumn['Null'] === 'NO' ? "NOT" : "")." Null".
             $this->getDefaultOfColumn($aColumn).
             ($aColumn['Extra'] != '' ? " ".$aColumn['Extra'] : "").
             ' COMMENT ' . ($aColumn['Comment'] != '' ? " '" . $aColumn['Comment'] . "' " : "''") .
@@ -264,7 +305,7 @@ class ML_Database_Model_Query_TableSchema{
     }
 
     protected function buildKey($sKey, $aKey) {
-        if ($sKey == 'PRIMARY') {
+        if ($sKey === 'PRIMARY') {
             $sSql = "PRIMARY KEY (";
         } elseif ($aKey['Non_unique'] == '0') {
             $sSql = "UNIQUE KEY `".$sKey."` (";
@@ -288,4 +329,78 @@ class ML_Database_Model_Query_TableSchema{
         }
         return $aKey;
     }
+
+    /**
+     * Adjusts the difference array for MySQL 8 specific quirks by normalizing column type, default value, and extra attributes.
+     *
+     * @param array $diffArray An associative array representing differences between database schema and model schema.
+     * @param array $modelColumn The column definition from the model schema.
+     * @param array $aColumn The column definition from the database schema.
+     * @return array The modified difference array after applying corrections.
+     */
+    protected function correctDiffMySQL8($diffArray, $modelColumn, $aColumn) {
+        // Normalize case-insensitive type comparison (e.g., LONGTEXT vs longtext)
+        if (isset($diffArray['Type'])) {
+            if (strtolower($modelColumn['Type']) === strtolower($aColumn['Type'])) {
+                unset($diffArray['Type']);
+                return $diffArray;
+            }
+        }
+
+        // Normalize numeric length in types (e.g., int(11) vs int)
+        if (count($diffArray) === 1 && isset($diffArray['Type'])) {
+            $type1 = $modelColumn['Type'];
+            $type2 = $aColumn['Type'];
+            $pattern = array('/\b(int|longint|tinyint|smallint|mediumint|bigint|decimal|numeric|float|double)\(\d+\)/i');
+            $replacement = array('$1');
+            $type2 = preg_replace($pattern, $replacement, $type2);
+            $type1 = preg_replace($pattern, $replacement, $type1);
+            if ($type1 === $type2) {
+                unset($diffArray['Type']);
+            }
+        }
+
+        // Normalize CURRENT_TIMESTAMP default (e.g., CURRENT_TIMESTAMP vs current_timestamp())
+        if (isset($diffArray['Default'])) {
+            $d1 = $modelColumn['Default']; // current database value
+            $d2 = $aColumn['Default'];     // desired model value
+
+            $normalizeCurrentTimestamp = function ($v) {
+                if ($v === null) { return null; }
+                $s = strtolower(trim($v));
+                // remove optional parentheses after function name
+                if (strpos($s, 'current_timestamp') === 0) {
+                    return 'CURRENT_TIMESTAMP';
+                }
+                return $v;
+            };
+
+            if ($normalizeCurrentTimestamp($d1) === $normalizeCurrentTimestamp($d2)) {
+                unset($diffArray['Default']);
+            }
+        }
+
+        // Normalize CURRENT_TIMESTAMP in Extra field (e.g., "on update CURRENT_TIMESTAMP" vs "on update current_timestamp()")
+        if (isset($diffArray['Extra'])) {
+            $e1 = $modelColumn['Extra']; // current database value
+            $e2 = $aColumn['Extra'];     // desired model value
+
+            $normalizeExtra = function ($v) {
+                if ($v === null || $v === '') { return ''; }
+                $s = strtolower(trim($v));
+                // Normalize "on update current_timestamp()" to "on update CURRENT_TIMESTAMP"
+                if (strpos($s, 'on update current_timestamp') === 0) {
+                    return 'on update CURRENT_TIMESTAMP';
+                }
+                return $v;
+            };
+
+            if ($normalizeExtra($e1) === $normalizeExtra($e2)) {
+                unset($diffArray['Extra']);
+            }
+        }
+
+        return $diffArray;
+    }
+
 }

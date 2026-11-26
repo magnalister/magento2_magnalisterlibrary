@@ -25,7 +25,7 @@ if (ML::isInstalled()) {
         'magnalister.mlbtn.css?%s',//%s=clientversion
         'magnalister.modal.css?%s',
         'magnalister.translation.modal.css?%s',
-        'jqueryui/jquery-ui-1.9.1.custom.css?%s',
+        'jqueryui/jquery-ui-1.13.3.custom.css?%s',
     ), true);
 } else {
     MLSetting::gi()->add('aInstallCss',array(

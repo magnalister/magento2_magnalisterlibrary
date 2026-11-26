@@ -72,17 +72,69 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_ConfigData extends ML_Form_Hel
         }
     }
 
+    public function warehouseField(&$aField) {
+        $warehouses = $this->callApi(array('ACTION' => 'GetListOfWarehouses'), 21600);
+        $aField['values']['0'] = MLI18n::gi()->get('hitmeister_warehouse_default');
+        if (is_array($warehouses) && is_array(current($warehouses))
+            && array_key_exists('WarehouseId', current($warehouses))
+        ) {
+            foreach ($warehouses as $warehouse) {
+                $aField['values'][$warehouse['WarehouseId'].''] = $warehouse['Name'];
+            }
+        }
+        $aField['optional']['active'] = true;
+    }
+
+    /**
+     * Shop field whose value is sent to Kaufland as the item description: one property, custom field
+     * or standard field of the shop, or the shop description (default, empty value).
+     * Resolved per item in ML_Hitmeister_Helper_Model_Table_Hitmeister_PrepareData::getShopDescription().
+     */
+    public function prepare_descriptionsourceField(&$aField) {
+        $aField['values'] = array('' => MLI18n::gi()->get('hitmeister_config_descriptionsource_shopdescription'))
+            + $this->getSortedShopAttributes();
+    }
+
+    /**
+     * @var array|null grouped shop attributes, built once per request: two fields of the form use them
+     */
+    protected static $aSortedShopAttributes = null;
+
+    /**
+     * @return array
+     */
+    protected function getSortedShopAttributes() {
+        if (self::$aSortedShopAttributes === null) {
+            self::$aSortedShopAttributes = MLFormHelper::getPrepareAMCommonInstance()->getSortedShopAttributes();
+        }
+        return self::$aSortedShopAttributes;
+    }
+
+    /**
+     * The shop attributes offered in attribute matching, plus one own value for all items.
+     * Resolved per item in ML_Hitmeister_Helper_Model_Service_Product::getManufacturerGuaranteeYears().
+     */
+    public function manufacturerGuaranteeYearsField(&$aField) {
+        $aValues = array('' => MLI18n::gi()->get('hitmeister_config_manufacturerguaranteeyears_none'))
+            + $this->getSortedShopAttributes();
+        $aValues[MLI18n::gi()->get('attributes_matching_additional_options')] = array(
+            'freetext' => array('name' => MLI18n::gi()->get('attributes_matching_option_free_text')),
+            'optGroupClass' => 'additionalOptions',
+        );
+        $aField['subfields']['select']['values'] = $aValues;
+    }
+
     public function primaryCategoryField(&$aField) {
         $aRequest = MLRequest::gi()->data();
-        if (MLModul::gi()->getMarketPlaceName().':'.MLModul::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
-            $aField['values'] = MLDatabase::factory(MLModul::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
+        if (MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().'_prepare_variations' === $aRequest['controller']) {
+            $aField['values'] = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_variantmatching')->getTopPrimaryCategories();
         } else {
-            $aField['values'] = MLDatabase::factory( MLModul::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
+            $aField['values'] = MLDatabase::factory( MLModule::gi()->getMarketPlaceName() . '_prepare')->getTopPrimaryCategories();
         }
     }
     
 	public function checkin_currencyField(&$aField) {
-		$currencies = MLModul::gi()->getConfig('site.currencies');
+		$currencies = MLModule::gi()->getConfig('site.currencies');
 		$aField['values'][''] = ML_AMAZON_LABEL_APPLY_PLEASE_SELECT;
 		foreach ($currencies as $code => $symbol) {
 			$aField['values'][$code] = $code;
@@ -90,7 +142,7 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_ConfigData extends ML_Form_Hel
 	}
 	
 	public function checkin_listingTypeField(&$aField) {
-		$aListingTypes = MLModul::gi()->getConfig('site.listing_types');
+		$aListingTypes = MLModule::gi()->getConfig('site.listing_types');
 		$aField['values'][''] = ML_AMAZON_LABEL_APPLY_PLEASE_SELECT;
 		foreach ($aListingTypes as $code => $name) {
 			$aField['values'][$code] = $name;
@@ -120,20 +172,48 @@ class ML_Hitmeister_Helper_Model_Table_Hitmeister_ConfigData extends ML_Form_Hel
     }
     
 	public function orderstatus_carrierField(&$aField) {
-        if (MLSetting::gi()->IVCarrierFreeTextFieldMatching) {//we don't release right now for all because of lot work about content and all detail
-            $aShopFreeTextFieldsAttributes = MLFormHelper::getShopInstance()->getOrderFreeTextFieldsAttributes();
-            $optGroups = array(
-                MLI18n::gi()->get('hitmeister_config_carrier_option_group_marketplace_carrier').':' => MLModule::gi()->getCarriers()
-            );
-            if (!empty($aShopFreeTextFieldsAttributes)) {
-                $aShopFreeTextFieldsAttributes['optGroupClass'] = 'freetextfield';
-                $optGroups += array(
-                    MLI18n::gi()->get('hitmeister_config_carrier_option_group_shopfreetextfield_option_carrier').':' => $aShopFreeTextFieldsAttributes
-                );
+        $aField = $this->selectWithMatchingOptionsFromTypeValueGenerator(array(), $aField, 'carrier', 'GetOrderStatusData');
+    }
+
+    /**
+     *
+     * @param $field
+     * @return array
+     * @throws MLAbstract_Exception
+     */
+    public function orderstatus_carrier_matchingField(&$field) {
+        $field['i18n']['matching'] = array(
+            'titlesrc' => MLI18n::gi()->get('config_carrier_matching_title_marketplace_carrier'),
+            'titledst' => MLI18n::gi()->get('config_carrier_matching_title_shop_carrier')
+        );
+        $field['valuesdst'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+        $field['valuessrc'] = array('' => MLI18n::gi()->get('ML_AMAZON_LABEL_APPLY_PLEASE_SELECT'));
+
+        $shopCarriers = MLFormHelper::getShopInstance()->getShopShippingModuleValues();
+        if (!empty($shopCarriers)) {
+            $field['valuesdst'] = $field['valuesdst'] + $shopCarriers;
+        }
+
+        // Pull Carriers from API
+        $marketplaceDeliveryModes = $this->callApiCarriers(array('ACTION' => 'GetOrderStatusData'), 60);
+        $marketplaceDeliveryModes['UseShopValue'] = MLI18n::gi()->config_use_shop_value;
+        if (!empty($marketplaceDeliveryModes)) {
+            $field['valuessrc'] = $field['valuessrc'] + $marketplaceDeliveryModes;
+        }
+
+        return $field;
+    }
+
+    protected function callApiCarriers($aRequest, $iLifeTime) {
+        try {
+            $aResponse = MagnaConnector::gi()->submitRequestCached($aRequest, $iLifeTime);
+            if ($aResponse['STATUS'] == 'SUCCESS' && isset($aResponse['DATA']) && is_array($aResponse['DATA'])) {
+                return $aResponse['DATA']['CarrierCodes'];
+            } else {
+                return array();
             }
-            $aField['values'] = $optGroups;
-        } else {
-            $aField['values'] = MLModule::gi()->getCarriers();
+        } catch (MagnaException $e) {
+            return array();
         }
     }
     

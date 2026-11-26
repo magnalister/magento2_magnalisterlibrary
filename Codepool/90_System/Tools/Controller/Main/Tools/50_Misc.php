@@ -33,6 +33,195 @@ class ML_Tools_Controller_Main_Tools_Misc extends ML_Core_Controller_Abstract {
         return $aMethods;
     }
 
+    /**
+     * Analyzes the cache directory and returns statistics
+     */
+    protected function callAjax_analyzeCacheSize() {
+        @set_time_limit(120);
+
+        $sCachePath = MLFilesystem::getCachePath();
+
+        if (!is_dir($sCachePath)) {
+            return '<div class="ml-error">Cache directory not found: '.$sCachePath.'</div>';
+        }
+
+        $iFileCount = 0;
+        $iTotalSize = 0;
+        $iOldestTimestamp = time();
+        $iNewestTimestamp = 0;
+
+        $_timer = microtime(true);
+
+        // Count files in batches to avoid memory issues
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($sCachePath, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile()) {
+                $iFileCount++;
+                $iTotalSize += $file->getSize();
+
+                $iMTime = $file->getMTime();
+                if ($iMTime < $iOldestTimestamp) {
+                    $iOldestTimestamp = $iMTime;
+                }
+                if ($iMTime > $iNewestTimestamp) {
+                    $iNewestTimestamp = $iMTime;
+                }
+
+                // Reset timer every 100 files
+                if ($iFileCount % 100 == 0) {
+                    @set_time_limit(120);
+                }
+            }
+        }
+
+        $time = microtime2human(microtime(true) - $_timer);
+
+        return '
+            <div class="ml-info">
+                <h3>Cache Analysis Results</h3>
+                <table class="ml-table">
+                    <tr><th>Cache Path:</th><td>'.$sCachePath.'</td></tr>
+                    <tr><th>Total Files:</th><td>'.number_format($iFileCount, 0, ',', '.').'</td></tr>
+                    <tr><th>Total Size:</th><td>'.$this->formatBytes($iTotalSize).'</td></tr>
+                    <tr><th>Oldest File:</th><td>'.date('Y-m-d H:i:s', $iOldestTimestamp).' ('.microtime2human(time() - $iOldestTimestamp).' ago)</td></tr>
+                    <tr><th>Newest File:</th><td>'.date('Y-m-d H:i:s', $iNewestTimestamp).' ('.microtime2human(time() - $iNewestTimestamp).' ago)</td></tr>
+                    <tr><th>Analysis Time:</th><td>'.$time.'</td></tr>
+                </table>
+
+                <p style="margin-top: 20px;"><strong>Note:</strong> If you have many files, the cleanup process will run in batches to avoid timeout issues.</p>
+            </div>
+        ';
+    }
+
+    /**
+     * Cleans up the cache in batches to avoid timeout
+     */
+    protected function callAjax_cleanupCache() {
+        @set_time_limit(120);
+
+        $sCachePath = MLFilesystem::getCachePath();
+        $iBatchSize = (int)MLRequest::gi()->data('batchSize', 10000);
+        $iOffset = (int)MLRequest::gi()->data('offset', 0);
+
+        if (!is_dir($sCachePath)) {
+            return '<div class="ml-error">Cache directory not found: '.$sCachePath.'</div>';
+        }
+
+        $iDeleted = 0;
+        $iProcessed = 0;
+        $aErrors = array();
+
+        $_timer = microtime(true);
+
+        // Use DirectoryIterator for better performance
+        try {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($sCachePath, RecursiveDirectoryIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST
+            );
+
+            foreach ($iterator as $file) {
+                // Reset time limit every 100 files
+                if ($iProcessed % 100 == 0) {
+                    @set_time_limit(120);
+                }
+
+                // Skip until we reach the offset
+                if ($iProcessed < $iOffset) {
+                    $iProcessed++;
+                    continue;
+                }
+
+                // Stop if we've processed enough files in this batch
+                if ($iDeleted >= $iBatchSize) {
+                    break;
+                }
+
+                $iProcessed++;
+
+                if ($file->isFile()) {
+                    $sFilePath = $file->getPathname();
+
+                    // Try to delete the file
+                    if (@unlink($sFilePath)) {
+                        $iDeleted++;
+                    } else {
+                        $aErrors[] = 'Could not delete: '.$sFilePath;
+                    }
+                } elseif ($file->isDir()) {
+                    // Try to remove empty directories
+                    @rmdir($file->getPathname());
+                }
+            }
+
+        } catch (Exception $e) {
+            $aErrors[] = 'Error during cleanup: '.$e->getMessage();
+        }
+
+        $time = microtime2human(microtime(true) - $_timer);
+        $iNewOffset = $iOffset + $iDeleted;
+
+        $sResult = '
+            <div class="'.($iDeleted > 0 ? 'ml-success' : 'ml-info').'">
+                <h3>Cache Cleanup Results</h3>
+                <table class="ml-table">
+                    <tr><th>Files Deleted (this batch):</th><td>'.number_format($iDeleted, 0, ',', '.').'</td></tr>
+                    <tr><th>Total Files Deleted:</th><td>'.number_format($iNewOffset, 0, ',', '.').'</td></tr>
+                    <tr><th>Processing Time:</th><td>'.$time.'</td></tr>
+                </table>
+        ';
+
+        if (!empty($aErrors)) {
+            $sResult .= '
+                <h4>Errors:</h4>
+                <ul><li>'.implode('</li><li>', array_slice($aErrors, 0, 10)).'</li></ul>
+            ';
+            if (count($aErrors) > 10) {
+                $sResult .= '<p>... and '.(count($aErrors) - 10).' more errors</p>';
+            }
+        }
+
+        // If we deleted the full batch, there might be more files
+        if ($iDeleted >= $iBatchSize) {
+            $sResult .= '
+                <p><strong>More files to process!</strong></p>
+                <p>Click the "cleanupCache" button again to continue with the next batch.</p>
+                <script>
+                    // Auto-store offset for next run
+                    if (typeof mlCacheCleanupOffset === "undefined") {
+                        mlCacheCleanupOffset = '.$iNewOffset.';
+                    }
+                </script>
+            ';
+        } else {
+            $sResult .= '
+                <p><strong>Cleanup completed!</strong></p>
+                <p>All cache files have been processed.</p>
+            ';
+        }
+
+        $sResult .= '</div>';
+
+        return $sResult;
+    }
+
+    /**
+     * Formats bytes to human readable format
+     */
+    private function formatBytes($iBytes, $iPrecision = 2) {
+        $aUnits = array('B', 'KB', 'MB', 'GB', 'TB');
+
+        for ($i = 0; $iBytes > 1024 && $i < count($aUnits) - 1; $i++) {
+            $iBytes /= 1024;
+        }
+
+        return round($iBytes, $iPrecision).' '.$aUnits[$i];
+    }
+
     public function callAjaxExecuteMethod() {
         MLSetting::gi()->add('aAjaxPlugin', array(
             'dom' => array(
@@ -42,11 +231,12 @@ class ML_Tools_Controller_Main_Tools_Misc extends ML_Core_Controller_Abstract {
         ));
     }
 
-    protected function callAjax_phpinfo() {
-        ob_start();
-        phpinfo();
-        return preg_replace('/.*(<div\sclass\=\"center\">.*<\/div>).*/Uis', '$1', ob_get_clean());
-    }
+    // Disabled: flagged as a security risk (exposes the full PHP configuration).
+    // protected function callAjax_phpinfo() {
+    //     ob_start();
+    //     phpinfo();
+    //     return preg_replace('/.*(<div\sclass\=\"center\">.*<\/div>).*/Uis', '$1', ob_get_clean());
+    // }
 
     protected function callAjax_functionsExists() {
         ob_start();
@@ -142,13 +332,16 @@ class ML_Tools_Controller_Main_Tools_Misc extends ML_Core_Controller_Abstract {
                 }
                 foreach ($res as $col) {
                     $col['COLUMN_DEFAULT_ORG'] = $col['COLUMN_DEFAULT'];
-                    $col['COLUMN_DEFAULT'] = ltrim($col['COLUMN_DEFAULT'], "'");
-                    $col['COLUMN_DEFAULT'] = rtrim($col['COLUMN_DEFAULT'], "'");
+                    if (is_string($col['COLUMN_DEFAULT'])) {
+                        $col['COLUMN_DEFAULT'] = ltrim($col['COLUMN_DEFAULT'], "'");
+                        $col['COLUMN_DEFAULT'] = rtrim($col['COLUMN_DEFAULT'], "'");
+                    }
                     if (($col['COLUMN_DEFAULT'] === null || $col['COLUMN_DEFAULT'] === "NULL" || $col['COLUMN_DEFAULT_ORG'] === "") && ($col['IS_NULLABLE'] == 'NO')) {
                         $append = 'NOT NULL';
                     } else if (($col['COLUMN_DEFAULT'] === null || $col['COLUMN_DEFAULT'] === "NULL" || $col['COLUMN_DEFAULT_ORG'] === "") && ($col['IS_NULLABLE'] == 'YES')) {
                         $append = 'DEFAULT NULL';
                     } else if (($col['COLUMN_DEFAULT'] !== null && $col['COLUMN_DEFAULT'] !== "NULL") && ($col['IS_NULLABLE'] == 'NO')) {
+
                         $append = 'NOT NULL DEFAULT \''.$col['COLUMN_DEFAULT'].'\'';
                     } else if (($col['COLUMN_DEFAULT'] !== null && $col['COLUMN_DEFAULT'] !== "NULL") && ($col['IS_NULLABLE'] == 'YES')) {
                         $append = 'DEFAULT \''.$col['COLUMN_DEFAULT'].'\'';
@@ -161,6 +354,7 @@ class ML_Tools_Controller_Main_Tools_Misc extends ML_Core_Controller_Abstract {
                             ALTER TABLE `'.$tbl.'` CHANGE `'.$col['COLUMN_NAME'].'` `'.$col['COLUMN_NAME'].'` '.$col['COLUMN_TYPE'].' 
                                 CHARACTER SET '.$collation['CHARACTER_SET_NAME'].' COLLATE '.$collation['COLLATION_NAME'].' '.$append;
                         if (!$oMlDb->query($query)) {
+                            MLMessage::gi()->addDebug($col);
                             $errors[] = 'Failed to fix table `'.$tbl.'` column '.$col['COLUMN_NAME'].'.'."\n".$query."\n".var_dump_pre($col, '$col');
                         }
                     }

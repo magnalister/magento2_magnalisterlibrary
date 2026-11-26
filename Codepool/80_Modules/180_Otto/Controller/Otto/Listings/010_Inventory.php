@@ -21,6 +21,7 @@ MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_InventoryAbst
 class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_Widget_Listings_InventoryAbstract {
 
     protected $aParameters = array('controller');
+    protected $blLoadShopDataByAjax = true;
 
     public function __construct() {
         parent::__construct();
@@ -39,18 +40,21 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'sku',
                 'Getter' => 'getSKU',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Title' => array(
                 'Label' => $oI18n->ML_LABEL_SHOP_TITLE,
                 'Sorter' => null,
                 'Getter' => 'getItemShopTitle',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'ProductUrl' => array(
                 'Label' => 'URL',
                 'Sorter' => null,
                 'Getter' => 'getProductUrl',
                 'Field' => null,
+                'ShopData' => true,
             ),
 //          OTTO doesn't have id that is visible to the seller, only moin (my otto identification number)
 //            'OttoId' => array(
@@ -64,11 +68,19 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
-                'Label' => $this->__('ML_STOCK_SHOP_STOCK_OTTO') . '<br />' . $this->__('ML_LAST_SYNC'),
+                'Label' => $this->__('ML_STOCK_SHOP_STOCK_OTTO'),
                 'Sorter' => null,
                 'Getter' => 'getQuantities',
+                'Field' => null,
+                'ShopData' => true,
+            ),
+            'LastSync' => array(
+                'Label' => $this->__('ML_LAST_SYNC'),
+                'Sorter' => 'lastsync',
+                'Getter' => 'getLastSync',
                 'Field' => null,
             ),
             'DateAdded' => array(
@@ -119,6 +131,7 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
     }
 
     protected function manipulateSortParameter($aSort) {
+        $aSort['lastsync'] = 'DateUpdated';
         return $aSort;
     }
 
@@ -138,28 +151,6 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
                 $item['Currency'] = 'EUR'; //always EUR for now
                 $item['DateAdded'] = strtotime($item['DateAdded']);
                 $item['LastSync'] = strtotime($item['DateUpdated']);
-
-                $oProduct = MLProduct::factory();
-
-                try {
-                    /* @var $oProduct ML_Shop_Model_Product_Abstract */
-                    if (
-                        !$oProduct->getByMarketplaceSKU(trim($item['SKU']))->exists() && !$oProduct->getByMarketplaceSKU(trim($item['SKU']), true)->exists()
-                    ) {
-                        throw new Exception;
-                    }
-                    $item['ProductsID'] = $oProduct->get('productsid');
-                    $item['ShopQuantity'] = $oProduct->getStock();
-                    $item['ShopPrice'] = $oProduct->getShopPrice();
-                    $item['ShopTitle'] = $oProduct->getName();
-                    $item['editUrl'] = $oProduct->getEditLink();
-                } catch (Exception $oExc) {
-                    $item['ShopQuantity'] = $item['ShopPrice'] = $item['ShopTitle'] = '&mdash;';
-                    $item['ProductsID'] = 0;
-                    $item['editUrl'] = '';
-                    $item['ShopPrice'] = '&mdash;';
-                    MLMessage::gi()->addDebug($oExc);
-                }
 
                 $item['ShippingCost'] = 0.00;
 
@@ -186,7 +177,7 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
     }
 
     protected function getItemPrice($item) {
-        $renderedShopPrice = (isset($item['Currency']) && isset($item['ShopPrice']) && 0 != $item['ShopPrice']) ? MLPrice::factory()->format($item['ShopPrice'], $item['Currency']) : '&mdash;';
+        $renderedShopPrice = $this->formatShopPrice($item, isset($item['Currency']) ? $item['Currency'] : null);
         $renderedMpPrice = ((isset($item['Currency']) && isset($item['Price']) && 0 != $item['Price'])
         ? MLPrice::factory()->format($item['Price'], $item['Currency'])
           . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.MLPrice::factory()->format($item['ShippingCost'], $item['Currency']).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
@@ -202,10 +193,6 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
     protected function getItemOttoTitle($item) {
         return '<td title="' . fixHTMLUTF8Entities($item['ItemTitle'], ENT_COMPAT) . '">' . $item['ItemTitle'] . '</td>';
     }*/
-
-    protected function getQuantities($item) {
-        return '<td>' . $item['ShopQuantity'] . ' / ' . $item['Quantity'] . '<br />' . date("d.m.Y", $item['LastSync']) . ' &nbsp;&nbsp;<span class="small">' . date("H:i", $item['LastSync']) . '</span></td>';
-    }
 
     protected function getIcon($item) {
         return '';

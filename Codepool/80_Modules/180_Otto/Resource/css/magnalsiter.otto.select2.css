@@ -13,9 +13,6 @@ body.magna .select2-container {
     margin-top: 0px !important;
 }*/
 
-.select2-container--default .select2-selection--single .select2-selection__arrow b {
-    margin-left: -11px;
-}
 .select2__rendered_matching_fix::before {
     top: 2px !important;
 }

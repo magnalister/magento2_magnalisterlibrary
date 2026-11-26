@@ -19,7 +19,7 @@ class ML_Check24_Controller_Check24_Listings_Inventory extends ML_Listings_Contr
                 $aFields, array(
             'LastSync' => array(
                 'Label' => MLI18n::gi()->ML_GENERIC_LASTSYNC,
-                'Sorter' => null,
+                'Sorter' => 'lastsync',
                 'Getter' => 'getItemLastSyncTime',
                 'Field' => null
             ),

@@ -7,4 +7,4 @@ if (isset($aField['attributes'])) {
     }
 }
 ?> id="<?php echo $aField['id']; ?>" name="<?php echo MLHttp::gi()->parseFormFieldName($aField['name']) ?>"
-    <?php echo isset($aField['maxlength']) ? "maxlength='{$aField['maxlength']}'" : ''; ?> ><?php echo isset($aField['value']) ? $aField['value'] : '' ?></textarea>
+    <?php echo isset($aField['maxlength']) ? "maxlength='{$aField['maxlength']}'" : ''; ?> ><?php echo isset($aField['value']) && is_scalar($aField['value']) ? htmlspecialchars($aField['value'], ENT_QUOTES) : '' ?></textarea>

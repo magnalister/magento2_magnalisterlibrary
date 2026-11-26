@@ -1,6 +1,6 @@
 <?php
 
-
+MLI18n::gi()->{'ebay_prepare_form__field__title__optional__checkbox__labelNegativ'} = 'Tome siempre el último nombre de artículo de la tienda web';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__description__hint'} = '        Lista de marcadores de posición disponibles para la descripción del producto:
         <dl>
             <dt>#TITLE#</dt><dd>Nombre del producto (título)</dd>
@@ -23,4 +23,3 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__description__hint'} = '        L
     ';
 MLI18n::gi()->{'ebay_prepare_form__field__title__hint'} = 'Título máx. 80 caracteres';
 MLI18n::gi()->{'ebay_prepare_form__field__title__label'} = 'Nombre del producto';
-MLI18n::gi()->{'ebay_prepare_form__field__title__optional__checkbox__labelNegativ'} = 'Tome siempre el último nombre de artículo de la tienda web';

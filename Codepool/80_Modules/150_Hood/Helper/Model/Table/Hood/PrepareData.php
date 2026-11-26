@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -77,35 +77,35 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function payPalEmailAddressField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('paypal.address');
+        $aField['value'] = MLModule::gi()->getConfig('paypal.address');
     }
 
     protected function taxField(&$aField) {
         // forcefallback active or not configured (then behave like before)
-        if (    (MLModul::gi()->getConfig('forcefallback') === null)
-             || (MLModul::gi()->getConfig('forcefallback') == 1)) {
-            $aField['value'] = MLModul::gi()->getConfig('mwst');
+        if (    (MLModule::gi()->getConfig('forcefallback') === null)
+            || (MLModule::gi()->getConfig('forcefallback') == 1)) {
+            $aField['value'] = MLModule::gi()->getConfig('mwst');
             return;
         }
-        // Hood.de is a German MP, so we use the German tax rate
+        // Hood is a German MP, so we use the German tax rate
         $taxRate = $this->oProduct->getTax(array('Shipping' => array('CountryCode' => 'DE')));
         if ($taxRate !== null) {
             $aField['value'] = $taxRate;
         } else {
-            $aField['value'] = MLModul::gi()->getConfig('mwst');
+            $aField['value'] = MLModule::gi()->getConfig('mwst');
         }
     }
 
     protected function postalCodeField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('postalcode');
+        $aField['value'] = MLModule::gi()->getConfig('postalcode');
     }
 
     protected function locationField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('location');
+        $aField['value'] = MLModule::gi()->getConfig('location');
     }
 
     protected function countryField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('country');
+        $aField['value'] = MLModule::gi()->getConfig('country');
     }
 
     protected function skuField(&$aField) {
@@ -113,7 +113,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function quantityField(&$aField) {
-        $aConf = MLModul::gi()->getStockConfig($this->getField('ListingType', 'value'));
+        $aConf = MLModule::gi()->getStockConfig($this->getField('ListingType', 'value'));
 
         $aField['value'] = $this->oProduct->getSuggestedMarketplaceStock($aConf['type'], $aConf['value'], $aConf['max']);
     }
@@ -127,24 +127,33 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function titleField(&$aField) {
-        $sValue = $this->getFirstValue($aField, MLModul::gi()->getConfig('template.name'));
+        $sValue = $this->getFirstValue($aField, MLModule::gi()->getConfig('template.name'));
+        $aMyField = $aField;
+        unset($aMyField['value']);
+        $oParentProduct = $this->oProduct;
+        if ($this->oProduct->get('ParentId') !== '0') {
+            $oParentProduct = $this->oProduct->getParent();
+        }
+        $sPreparedTitle = $this->getFirstValue($aMyField);
+        $sParentProductName = $oParentProduct->getName();
+        if (
+            $sPreparedTitle !== null && //if any title is prepared
+            strpos($sValue, $sPreparedTitle) === false &&//prepared title doesn't exist in current product title(it happens by single product)
+            $sPreparedTitle !== $sParentProductName && //if prepared title is different from product title
+            strpos($sValue, $sParentProductName) === 0//if current product title contain product title(e.g. The variation title contains product title)
+        ) {
+            $sValue = str_replace($sParentProductName, $sPreparedTitle, $sValue);
+        }
         $aField['value'] = $this->replaceTitle($sValue);
     }
 
     public function replaceTitle($sTitle) {
         if ($this->oProduct !== null) {
-            //          $sBasePrice = $this->getField('BasePriceString', 'value');
-            $this->hookHoodTitle($sTitle);
-            $aReplace = array(
-                '#TITLE#' => $this->oProduct->getName(),
-                '#ARTNR#' => $this->oProduct->getMarketPlaceSku(),
-                '#PID#'   => $this->oProduct->get('marketplaceidentid'),
-                //            '#BASEPRICE#'       => $sBasePrice,
-            );
-            $aReplace['#PRICE#'] = html_entity_decode(MLPrice::factory()->format($this->getField('Price', 'value'), MLModul::gi()->getConfig('currency')), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
-            $sTitle = str_replace(array_keys($aReplace), array_values($aReplace), $sTitle);
+            $sTitle = $this->replacePlaceholder($sTitle);
         }
-        return trim($sTitle) == '' ? $this->oProduct->getName() : $sTitle;
+        // Replace &nbsp; (if any) by single spaces
+        $sTitle = str_replace('&nbsp;', ' ', $sTitle);
+        return trim($sTitle) == '' ? str_replace('&nbsp;', ' ', $this->oProduct->getName()) : $sTitle;
     }
 
     protected function basePriceStringField(&$aField) {
@@ -162,7 +171,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function getImageSize() {
-        $sSize = MLModul::gi()->getConfig('imagesize');
+        $sSize = MLModule::gi()->getConfig('imagesize');
         $iSize = $sSize == null ? 500 : (int)$sSize;
         return $iSize;
     }
@@ -181,8 +190,8 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         if (($sHook = MLFilesystem::gi()->findhook('hooddescription', 1)) !== false) {
             $iMagnalisterProductsId = $this->oProduct->get('id');
             $aProductData = $this->oProduct->data();
-            $iMarketplaceId = MLModul::gi()->getMarketPlaceId();
-            $sMarketplaceName = MLModul::gi()->getMarketPlaceName();
+            $iMarketplaceId = MLModule::gi()->getMarketPlaceId();
+            $sMarketplaceName = MLModule::gi()->getMarketPlaceName();
             require $sHook;
         }
     }
@@ -202,55 +211,72 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
 
             $iMagnalisterProductsId = $this->oProduct->get('id');
             $aProductData = $this->oProduct->data();
-            $iMarketplaceId = MLModul::gi()->getMarketPlaceId();
-            $sMarketplaceName = MLModul::gi()->getMarketPlaceName();
+            $iMarketplaceId = MLModule::gi()->getMarketPlaceId();
+            $sMarketplaceName = MLModule::gi()->getMarketPlaceName();
             require $sHook;
         }
     }
 
     public function replaceDescription($sDescription) {
-        if (version_compare(PHP_VERSION, '5.2.0', '>=') && version_compare(PHP_VERSION, '5.3.6', '<=')) {
+        if (version_compare(PHP_VERSION, '5.2.0', '>=') && version_compare(PHP_VERSION, '7.0.0', '<')) {
             if (!@ini_set('pcre.backtrack_limit', '10000000') || !ini_set('pcre.recursion_limit', '10000000')) {
                 MLMessage::gi()->addDebug('cannot set pcre limits (ini_set)');
             }
         }
-        $this->hookHoodDescription($sDescription);
-        $oProduct = $this->oProduct;
-        $aReplace = $oProduct->getReplaceProperty();
-        $aReplace['#PRICE#'] = MLPrice::factory()->format($this->getField('Price', 'value'), MLModul::gi()->getConfig('currency'));
-        $sDescription = str_replace(array_keys($aReplace), array_values($aReplace), $sDescription);
+        $sDescription = $this->replacePlaceholder($sDescription);
+        return $sDescription;
+    }
+    protected function replacePlaceholder($sText) {
+        $aReplace = $this->oProduct->getReplaceProperty();
+        $aReplace['#PRICE#'] = html_entity_decode(MLPrice::factory()->format($this->getField('Price', 'value'), MLModule::gi()->getConfig('currency')), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
+        $this->replacePlaceholderWithModifier($sText, $aReplace);
+        $replace = array_values($aReplace);
+
+        // prevent php notice if some replace value are array instead of string
+        if (array_filter(array_values($aReplace), 'is_array')) {
+            // Check if any replacement values are arrays
+            if (array_filter($replace, 'is_array')) {
+                $iJsonFlags = defined('JSON_THROW_ON_ERROR') ? JSON_THROW_ON_ERROR : 0;
+                $replace = array_map(/**
+                 * @throws JsonException
+                 */ static function($value) use ($iJsonFlags) {
+                    return is_array($value) ? json_encode($value, $iJsonFlags) : $value;
+                }, $replace);
+            }
+        }
+
+        $sText = str_replace(array_keys($aReplace), $replace, $sText);
+
         $iSize = $this->getImageSize();
         //images
-        $aImages = $oProduct->getImages();
+        $aImages = $this->oProduct->getImages();
         $iImageIndex = 1;
-        foreach ($aImages as $sPath) {
+        foreach ($aImages as $sPath){
+
             try {
                 $aImage = MLImage::gi()->resizeImage($sPath, 'products', $iSize, $iSize);
-                $sDescription = preg_replace('/(url|URL)(\s*)(\()([\'"]{0,1})#PICTURE'.$iImageIndex.'#([\'"]{0,1})(\))/', '\1\2\3\4'.$aImage['url'].'\5\6', $sDescription);
-                $sDescription = preg_replace('/(src|SRC|href|HREF|rev|REV)(\s*=\s*)(\'|")(#PICTURE'.$iImageIndex.'#)/', '\1\2\3'.$aImage['url'], $sDescription);
-                $sDescription = str_replace('#PICTURE'.$iImageIndex.'#', "<img src=\"".$aImage['url']."\" style=\"border:0;\" alt=\"\" title=\"\" />", $sDescription);
-                $iImageIndex++;
-            } catch (Exception $oEx) {
+                $sText = preg_replace( '/(url|URL)(\s*)(\()([\'"]{0,1})#PICTURE'.$iImageIndex.'#([\'"]{0,1})(\))/', '\1\2\3\4'.$aImage['url'].'\5\6', $sText);
+                $sText = preg_replace( '/(src|SRC|href|HREF|rev|REV)(\s*=\s*)(\'|")(#PICTURE'.$iImageIndex.'#)/', '\1\2\3'.$aImage['url'], $sText);
+                $sText = str_replace('#PICTURE'.$iImageIndex.'#', "<img src=\"".$aImage['url']."\" style=\"border:0;\" alt=\"\" title=\"\" />", $sText);
+                $iImageIndex ++;
+            }catch(Exception $oEx){
                 //no image in fs
             }
         }
         // delete not replaced #PICTUREx#
-        $sDescription = preg_replace('/<[^<]*(src|SRC|href|HREF|rev|REV)\s*=\s*(\'|")#PICTURE\d+#(\'|")[^>]*\/*>/', '', $sDescription);
-        $sDescription = preg_replace('/#PICTURE\d+#/', '', $sDescription);
+        $sText = preg_replace('/<[^<]*(src|SRC|href|HREF|rev|REV)\s*=\s*(\'|")#PICTURE\d+#(\'|")[^>]*\/*>/', '', $sText);
+        $sText = preg_replace('/#PICTURE\d+#/','', $sText);
         // delete empty images
-        $sDescription = preg_replace('/<img[^>]*src=(""|\'\')[^>]*>/i', '', $sDescription);
-        $sDescription = preg_replace(
-            '/#('.implode('|', $oProduct->getReplacePropertyCountingKeys()).')\d+#/', '', $sDescription
-        );
-        return $sDescription;
-    }
+        $sText = preg_replace('/<img[^>]*src=(""|\'\')[^>]*>/i', '', $sText);
+        return $sText;
 
+    }
     public function replaceDescriptionMain($sDescription) {
         return $this->replaceDescription($sDescription);
     }
 
     public function descriptionField(&$aField) {
-        $sDescription = $this->getFirstValue($aField, MLModul::gi()->getConfig('template.content'));
+        $sDescription = $this->getFirstValue($aField, MLModule::gi()->getConfig('template.content'));
         $aField['value'] = $this->replaceDescriptionMain($sDescription);
     }
 
@@ -278,15 +304,23 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         } else {
             $aField['value'] = (array)$this->getFirstValue($aField, $aImages);
         }
+        // Drop the imagemultipleselect placeholder ("false" / boolean false) and any other
+        // non-path entry that may have been persisted. If nothing real remains, fall back
+        // to the product's images so a save with the picker never rendered behaves like
+        // "use shop images".
+        $aClean = array_values(array_filter($aField['value'], function ($v) {
+            return is_string($v) && $v !== '' && $v !== 'false';
+        }));
+        $aField['value'] = !empty($aClean) ? $aClean : $aImages;
     }
 
     protected function picturePackField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('picturepack') && MLShop::gi()->addonBooked('HoodPicturePack') ? true : false;
+        $aField['value'] = MLModule::gi()->getConfig('picturepack') && MLShop::gi()->addonBooked('HoodPicturePack') ? true : false;
     }
 
 
     protected function purgePicturesField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('picturepack') && MLShop::gi()->addonBooked('HoodPicturePack');
+        $aField['value'] = MLModule::gi()->getConfig('picturepack') && MLShop::gi()->addonBooked('HoodPicturePack');
     }
 
     protected function ConditionTypeField(&$aField) {
@@ -299,11 +333,11 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
 
     protected function priceField(&$aField) {
 
-        $aField['value'] = $this->getFirstValue($aField, $this->oProduct->getSuggestedMarketplacePrice(MLModul::gi()->getPriceObject($this->getField('ListingType', 'value')), true));
+        $aField['value'] = $this->getFirstValue($aField, $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject($this->getField('ListingType', 'value')), true));
     }
 
     protected function currencyIdField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('currency');
+        $aField['value'] = MLModule::gi()->getConfig('currency');
     }
 
     protected function primaryCategoryField(&$aField) {
@@ -354,6 +388,15 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     protected function shopVariationField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, array());
     }
+    protected function marketplaceAttributesField(&$aField) {
+        $shopVariations = $this->getField('shopVariation', 'value');
+        /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
+        $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
+        $aField['value'] = $attributesMatchingService->mergeConvertedMatchingToNameValue(
+            $shopVariations, $this->oProduct, $this->oMasterProduct
+        );
+    }
+
 
     protected function variationThemeBlacklistField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, array());
@@ -374,36 +417,6 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = $this->getField('VariationThemeBlacklist', 'value');
     }
 
-    protected function itemSpecificsField(&$aField) {
-        $shopVariations = $this->getField('shopVariation', 'value');
-        if (empty($shopVariations)) {
-            $this->oldItemSpecificsField($aField);
-            return;
-        }
-
-        $aField['value'] = array('ShopVariation' => $this->fixShopVariationValues($shopVariations));
-    }
-
-    protected function fixShopVariationValues($shopVariations) {
-        /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
-        $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
-        return $attributesMatchingService->mergeConvertedMatchingToNameValue(
-            $shopVariations, $this->oProduct, $this->oMasterProduct
-        );
-    }
-
-    protected function oldItemSpecificsField(&$aField) {
-        foreach (array(1 => 'primaryCategoryAttributes', 2 => 'secondaryCategoryAttributes') as $iKey => $sField) {
-            $aCatField = $this->getField($sField, 'value');
-            if (is_array($aCatField) && count($aCatField) > 0) {
-                $aCatField = current($aCatField);
-                if (isset($aCatField['specifics'])) {
-                    $aField['value'][$iKey] = $aCatField['specifics'];
-                }
-            }
-        }
-    }
-
     protected function attributesField(&$aField) {
         foreach (array(1 => 'primaryCategoryAttributes', 2 => 'secondaryCategoryAttributes') as $iKey => $sField) {
             $aCatField = $this->getField($sField, 'value');
@@ -417,7 +430,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function listingTypeField(&$aField) {
-        $aField['value'] = $this->getFirstValue($aField, key(MLModul::gi()->getListingTypeValues()));
+        $aField['value'] = $this->getFirstValue($aField, key(MLModule::gi()->getListingTypeValues()));
     }
 
     protected function listingDurationField(&$aField) {
@@ -453,8 +466,10 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
      */
     protected function _shippingField(&$aField) {
 
-        $aField['value'] = array_values($this->getFirstValue($aField, array()));
-        $aField['value'] = is_array($aField['value']) ? $aField['value'] : array();
+        $mValue = $this->getFirstValue($aField, array());
+        // getFirstValue() can return a non-array (e.g. a string from the prepared
+        // table), so guard before array_values() instead of after it.
+        $aField['value'] = is_array($mValue) ? array_values($mValue) : array();
     }
 
     protected function shippingLocalField(&$aField) {
@@ -474,11 +489,11 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function shippingLocalProfileField(&$aField) {
-        $this->_shippingProfileField($aField, MLModul::gi()->getConfig('default.shippingprofile.international'));
+        $this->_shippingProfileField($aField, MLModule::gi()->getConfig('default.shippingprofile.international'));
     }
 
     protected function shippingInternationalProfileField(&$aField) {
-        $this->_shippingProfileField($aField, MLModul::gi()->getConfig('default.shippingprofile.local'));
+        $this->_shippingProfileField($aField, MLModule::gi()->getConfig('default.shippingprofile.local'));
     }
 
     protected function _shippingProfileField(&$aField, $iDefault) {
@@ -533,7 +548,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function paymentInstructionsField(&$aField) {
-        $aField['value'] = MLModul::gi()->getConfig('paymentinstructions');
+        $aField['value'] = MLModule::gi()->getConfig('paymentinstructions');
     }
 
     /**
@@ -556,12 +571,12 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         }
         if (isset($aField['value']['ShippingDiscountProfileID']) && isset($aField['value']['ShippingServiceOptions'])) {
             foreach ($aField['value']['ShippingServiceOptions'] as &$aService) {
-                $aService['ShippingServiceAdditionalCost'] = MLModul::gi()->getShippingDiscountProfiles($aField['value']['ShippingDiscountProfileID']);
+                $aService['ShippingServiceAdditionalCost'] = MLModule::gi()->getShippingDiscountProfiles($aField['value']['ShippingDiscountProfileID']);
             }
         }
         if (isset($aField['value']['InternationalShippingDiscountProfileID'])) {
             foreach ($aField['value']['InternationalShippingServiceOption'] as &$aService) {
-                $aService['ShippingServiceAdditionalCost'] = MLModul::gi()->getShippingDiscountProfiles($aField['value']['InternationalShippingDiscountProfileID']);
+                $aService['ShippingServiceAdditionalCost'] = MLModule::gi()->getShippingDiscountProfiles($aField['value']['InternationalShippingDiscountProfileID']);
             }
         }
         // RateTableDetails: possibly switchable-off by config in the future
@@ -599,7 +614,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function restrictedToBusinessField(&$aField) {
-        if (MLModul::gi()->getConfig('restrictedtobusiness')) {
+        if (MLModule::gi()->getConfig('restrictedtobusiness')) {
             $aField['value'] = true;
         }
     }
@@ -637,6 +652,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
      * @return string
      */
     public function basePriceReplace($mValue, $aData, $iMaxChars = 85) {
+
         if (isset($aData['ShortBasePriceString'])) {
             $sBasePriceString = $aData['ShortBasePriceString'];
         } elseif (isset($aData['BasePriceString'])) {
@@ -653,9 +669,9 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         ) {
             $mValue = str_replace('#BASEPRICE#', '', $mValue); //remove #BASEPRICE#
             if (function_exists('mb_substr')) {
-                $mValue = mb_substr($mValue, 0, $iMaxChars - $iBasePriceLength, 'UTF-8').'#BASEPRICE#'; // short string and add #BASEPRICE# to the end
+                $mValue = mb_substr($mValue, 0, $iMaxChars - $iBasePriceLength, 'UTF-8') . '#BASEPRICE#'; // short string and add #BASEPRICE# to the end
             } else {
-                $mValue = substr($mValue, 0, $iMaxChars - $iBasePriceLength).'#BASEPRICE#'; // short string and add #BASEPRICE# to the end
+                $mValue = substr($mValue, 0, $iMaxChars - $iBasePriceLength) . '#BASEPRICE#'; // short string and add #BASEPRICE# to the end
             }
         }
         $mValue = str_replace('#BASEPRICE#', $sBasePriceString, $mValue);
@@ -664,6 +680,7 @@ class ML_Hood_Helper_Model_Table_Hood_PrepareData extends ML_Form_Helper_Model_T
         } else {
             $mValue = substr($mValue, 0, $iMaxChars);
         }
+
         return $mValue;
     }
 

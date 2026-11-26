@@ -11,7 +11,7 @@
  *                                      boost your Online-Shop
  *
  * -----------------------------------------------------------------------------
- * (c) 2010 - 2023 RedGecko GmbH -- http://www.redgecko.de
+ * (c) 2010 - 2026 RedGecko GmbH -- http://www.redgecko.de
  *     Released under the MIT License (Expat)
  * -----------------------------------------------------------------------------
  */
@@ -38,11 +38,11 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
                 $sField = isset($aField['realname']) ? $aField['realname'] : $aField['name'];
             }
         }
-        if (in_array(strtolower($sField), array('ebayplus', 'secondarycategory', 'storecategory', 'storecategory2'))) {
+        if (in_array(strtolower($sField), array('secondarycategory', 'storecategory', 'storecategory2'))) {
             $aFieldBackup = $aField;
             $aField = $this->getField($aField);
             if (empty($aField)) {
-                $aField = $aFieldBackup; //could be in ebay plus
+                $aField = $aFieldBackup;
             }
         }
         return parent::optionalIsActive($aField);
@@ -123,7 +123,7 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     protected function startTimeField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField);
     }
-    
+
     protected function titleField(&$aField) {
         $sValue = $this->getFirstValue($aField, MLModule::gi()->getConfig('template.name'));
         $aMyField = $aField;
@@ -147,16 +147,8 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     
     public function replaceTitle($sTitle) {
         if ($this->oProduct !== null) {
-//          $sBasePrice = $this->getField('BasePriceString', 'value');
             $this->hookEbayTitle($sTitle);
-            $aReplace = array(
-                '#TITLE#'           => $this->oProduct->getName(),
-                '#ARTNR#'           => $this->oProduct->getMarketPlaceSku(),
-                '#PID#'             => $this->oProduct->get('marketplaceidentid'),
-    //            '#BASEPRICE#'       => $sBasePrice,
-            );
-            $aReplace['#PRICE#'] = html_entity_decode(MLPrice::factory()->format($this->getField('StartPrice', 'value'), MLModule::gi()->getConfig('currency')), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
-            $sTitle =  str_replace(array_keys($aReplace), array_values($aReplace), $sTitle);
+            $sTitle = $this->replacePlaceholder($sTitle);
         }
         // Replace &nbsp; (if any) by single spaces
         $sTitle = str_replace('&nbsp;', ' ', $sTitle);
@@ -235,30 +227,7 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
             }
         }
         $this->hookEbayDescription($sDescription);
-        $oProduct = $this->oProduct;
-        $aReplace = $oProduct->getReplaceProperty();
-        $aReplace['#PRICE#'] = MLPrice::factory()->format($this->getField('StartPrice', 'value'), MLModule::gi()->getConfig('currency'));
-        $sDescription = str_replace(array_keys($aReplace), array_values($aReplace), $sDescription);
-        $iSize = $this->getImageSize();
-        //images
-        $aImages = $oProduct->getImages();
-        $iImageIndex = 1;
-        foreach ($aImages as $sPath){
-            try {
-                $aImage = MLImage::gi()->resizeImage($sPath, 'products', $iSize, $iSize);
-                $sDescription = preg_replace( '/(url|URL)(\s*)(\()([\'"]{0,1})#PICTURE'.$iImageIndex.'#([\'"]{0,1})(\))/', '\1\2\3\4'.$aImage['url'].'\5\6', $sDescription);
-                $sDescription = preg_replace( '/(src|SRC|href|HREF|rev|REV)(\s*=\s*)(\'|")(#PICTURE'.$iImageIndex.'#)/', '\1\2\3'.$aImage['url'], $sDescription);
-                $sDescription = str_replace('#PICTURE'.$iImageIndex.'#', "<img src=\"".$aImage['url']."\" style=\"border:0;\" alt=\"\" title=\"\" />", $sDescription);
-                $iImageIndex ++;
-            }catch(Exception $oEx){
-                //no image in fs
-            }
-        }
-        // delete not replaced #PICTUREx#
-        $sDescription = preg_replace('/<[^<]*(src|SRC|href|HREF|rev|REV)\s*=\s*(\'|")#PICTURE\d+#(\'|")[^>]*\/*>/', '', $sDescription);
-        $sDescription = preg_replace('/#PICTURE\d+#/','', $sDescription);
-        // delete empty images
-        $sDescription = preg_replace('/<img[^>]*src=(""|\'\')[^>]*>/i', '', $sDescription);
+        $sDescription = $this->replacePlaceholder($sDescription);
         return $sDescription;
     }
     
@@ -315,17 +284,59 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = true;
     }
     
+    /**
+     * Has the "listing without pictures" error already been reported in this request?
+     *
+     * The preparation calls pictureUrlField() for every selected product and MLMessage
+     * keeps a backtrace per entry, so one message per product would let the message
+     * cache grow unbounded (see the note on MLMessage::addDebug()).
+     *
+     * @var bool
+     */
+    protected static $blImageErrorReported = false;
+
+    /**
+     * One image could not be processed - log the reason.
+     *
+     * An explicit text is used when the exception carries no message of its own,
+     * because MLMessage::add() discards entries with an empty message and the picture
+     * would disappear without any trace in the log.
+     *
+     * @param Exception $oEx
+     * @param string $sImage
+     * @return void
+     */
+    protected function addSkippedImageDebug($oEx, $sImage) {
+        MLMessage::gi()->addDebug(
+            $oEx->getMessage() === '' ? 'Image cannot be processed: '.$sImage : $oEx,
+            array('image' => $sImage)
+        );
+    }
+
     public function pictureUrlField(&$aField) {
         $aImages = $this->oProduct->getImages();
         if ($this->oProduct->get('parentid') != 0) {
             $aImages = array_merge($aImages, $this->oProduct->getParent()->getImages());
         }
+        $aImageErrors = array();
         foreach ($aImages as $sImage) {
             try {
                 $aField['values'][$sImage] = MLImage::gi()->resizeImage($sImage, 'products', 80, 80);
             } catch(Exception $oEx) {
-                //no image in fs
+                // The image cannot be processed (file missing, unsupported format, ...).
+                // Log the reason: without it the picture just disappears from the prepare
+                // form, nothing is stored and the listing is sent without any image.
+                $aImageErrors[$sImage] = $oEx->getMessage();
+                $this->addSkippedImageDebug($oEx, $sImage);
             }
+        }
+        if (!empty($aImages) && empty($aField['values']) && !self::$blImageErrorReported) {
+            self::$blImageErrorReported = true;
+            MLMessage::gi()->addError(
+                'At least one product could not be prepared with its images, '
+                .'such a listing is sent without any picture.',
+                array('md5' => 'ml-prepare-image-failed', 'images' => $aImageErrors)
+            );
         }
         if (isset($aField['values'])) {
             reset($aImages);
@@ -431,7 +442,8 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
                                         self::$aCachedVariationPictures[$iProductId]['variationpictures'][$aVariationData['code']][$aVariationData['value']]['title'] = $aVariationData['value'];
                                         self::$aCachedVariationPictures[$iProductId]['default'][$aVariationData['code']][$aVariationData['value']][] = $sImage;
                                     } catch (Exception $oEx) {
-                                        //no image in fs
+                                        // see pictureUrlField(): log why the image is skipped
+                                        $this->addSkippedImageDebug($oEx, $sImage);
                                     }
                                 }
                                 if(isset(self::$aCachedVariationPictures[$iProductId]['default'][$aVariationData['code']][$aVariationData['value']])) {
@@ -476,12 +488,17 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function strikePriceField(&$aField) {
+        // auctions have no strike prices
+        if ($this->getField('ListingType', 'value') == 'Chinese') {
+            $aField['value'] = 'false';
+            return;
+        }
         $aField['value'] = $this->getFirstValue($aField, MLModule::gi()->getConfig('strikeprice.active'));
         if ($aField['value'] === '1') $aField['value'] = 'true';
     }
 
     protected function strikePriceForUploadField(&$aField) {
-        if($this->getField('StrikePrice', 'value') == 'true') {
+        if($this->getField('StrikePrice', 'value') == 'true' && $this->getField('ListingType', 'value') != 'Chinese') {
             //MLMessage::gi()->addDebug(__LINE__.':'.microtime(true), array());
             $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject('strikeprice'));
         }else{
@@ -559,8 +576,46 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = $this->oProduct->getPrefixedVariationData();
     }
 
+    /**
+     * The matching the upload works with: the stored ShopVariation of the product, healed by
+     * healMissingItemSpecifics(). Item specifics and variation specifics both read it, so an
+     * aspect the heal restores (e.g. a required "Schrittlänge" matched to the size option) also
+     * reaches the variations. Before, only the item specifics saw the healed matching and the
+     * variations were built without the restored aspect.
+     */
+    /**
+     * The self-heal in rawAttributesMatchingField() reads and may write the prepare data per variant.
+     * The inventory sync turns it off: it doesn't upload item specifics and must not change prepare data.
+     *
+     * @var bool
+     */
+    protected $blHealMissingItemSpecifics = true;
+
+    /**
+     * @param bool $blHeal false = RawAttributesMatching returns the stored matching without the self-heal
+     * @return $this
+     */
+    public function setHealMissingItemSpecifics($blHeal) {
+        $this->blHealMissingItemSpecifics = (bool)$blHeal;
+        return $this;
+    }
+
     protected function rawAttributesMatchingField(&$aField) {
-        $aField['value'] = $this->getField('shopVariation', 'value');
+        // Self-heal (#608085/#611906): if a REQUIRED item specific, or a GPSR item specific
+        // (EU General Product Safety Regulation aspects - eBay marks these non-Required but
+        // merchants still expect them uploaded once matched), is missing from the stored
+        // per-product ShopVariation (wiped by the pre-fix batch-replace race), restore it from
+        // the category's global match BEFORE the upload builds the NameValueList, so the article
+        // is no longer listed without it. Deliberately NOT widened to every optional aspect: an
+        // optional, non-GPSR aspect left blank on one product may be a genuine per-product
+        // difference, not the race, so it is left to the merchant's own matching as before. Only
+        // affects the products that actually have the gap, exactly when they are uploaded.
+        // IMPORTANT: this reads the global match table directly
+        // (MLDatabase::getVariantMatchingTableInstance) - it must NOT instantiate the prepare
+        // controller, whose constructor runs construct() -> redirect()/stop() when no product is
+        // selected (always the case mid-upload) and would abort the whole upload.
+        $aShopVariation = $this->getField('shopVariation', 'value');
+        $aField['value'] = $this->blHealMissingItemSpecifics ? $this->healMissingItemSpecifics($aShopVariation) : $aShopVariation;
     }
 
     protected function rawVariationThemeBlacklistField(&$aField) {
@@ -568,13 +623,146 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function itemSpecificsField(&$aField) {
-        $shopVariations = $this->getField('shopVariation', 'value');
+        // Healed matching (see rawAttributesMatchingField), the same the variations are built from
+        $shopVariations = $this->getField('RawAttributesMatching', 'value');
+
         if (empty($shopVariations)) {
             $this->oldItemSpecificsField($aField);
             return;
         }
 
         $aField['value'] = array('ShopVariation' => $this->fixShopVariationValues($shopVariations));
+    }
+
+    /**
+     * Whether a global-match entry belongs to a category other than the one being healed.
+     *
+     * The global match row only ever grows, and it collects entries stamped with the id of
+     * whatever category they were matched in - each keeping THAT category's Required flag. An
+     * entry carrying no CategoryId at all (custom attributes) is never treated as foreign.
+     *
+     * @param mixed $aEntry single entry of the global match
+     * @param string $sCategoryId the category currently being healed
+     * @return bool
+     */
+    protected function isForeignCategoryEntry($aEntry, $sCategoryId) {
+        return is_array($aEntry)
+            && isset($aEntry['CategoryId'])
+            && (string)$aEntry['CategoryId'] !== (string)$sCategoryId;
+    }
+
+    /**
+     * Restores REQUIRED item specifics, and GPSR item specifics regardless of Required, that are
+     * missing (or have an empty Code) in the stored per-product ShopVariation from the category's
+     * GLOBAL match (magnalister_ebay_variantmatching - the same row getAttributesFromDB reads),
+     * and persists the merged matching once. GPSR aspects are included even when eBay marks them
+     * non-Required because they are effectively mandatory compliance data (EU General Product
+     * Safety Regulation) that merchants expect uploaded once matched; every OTHER optional aspect
+     * keeps the pre-existing, more conservative behaviour (left to the merchant's own per-product
+     * matching) so no attribute is ever auto-filled with a category-wide value the merchant hasn't
+     * confirmed for that specific aspect. Reads the global match via the table instance only, so
+     * it never instantiates the prepare controller (no construct()/redirect/stop, no API call) and
+     * can never break the upload. Never overwrites an existing real Code, never writes an empty
+     * Code. No-op (and no write) when nothing is missing or the global match has no usable entry.
+     * See ticket #608085 / #611906.
+     *
+     * @param mixed $shopVariations decoded ShopVariation matching (array) or empty
+     * @return array the (possibly healed) ShopVariation matching
+     */
+    protected function healMissingItemSpecifics($shopVariations) {
+        try {
+            if (!is_array($shopVariations)) {
+                $shopVariations = array();
+            }
+            if (!($this->oProduct instanceof ML_Shop_Model_Product_Abstract)) {
+                return $shopVariations;
+            }
+            $oDb = MLDatabase::getDbInstance();
+            $sProductId = $this->oProduct->get('id');
+            $sIdField = $this->getPrepareTableProductsIdField();
+            // A product can have one row per eBay marketplace config (mpID, products_id is the
+            // table's unique key) - always scope by mpID too, otherwise a shop with 2+ eBay
+            // accounts could read/heal the wrong account's row.
+            $iMpId = MLModule::gi()->getMarketPlaceId();
+            $aRow = $oDb->fetchRow("
+                SELECT PrimaryCategory, ShopVariationId
+                FROM magnalister_ebay_prepare
+                WHERE mpID = '" . $oDb->escape($iMpId) . "'
+                  AND {$sIdField} = '" . $oDb->escape($sProductId) . "'
+            ");
+            if (empty($aRow) || empty($aRow['PrimaryCategory'])) {
+                return $shopVariations;
+            }
+
+            // Global match for the category - pure DB read, no controller.
+            $aGlobal = MLDatabase::getVariantMatchingTableInstance()->getMatchedVariations($aRow['PrimaryCategory']);
+            if (!is_array($aGlobal) || empty($aGlobal)) {
+                return $shopVariations;
+            }
+
+            $blChanged = false;
+            foreach ($aGlobal as $sKey => $aEntry) {
+                // An empty Code is dropped at upload anyway
+                // (AttributesMatching::convertSingleProductMatchingToNameValue).
+                if (!is_array($aEntry) || !isset($aEntry['Code']) || $aEntry['Code'] === '') {
+                    continue;
+                }
+                // An entry stamped with another category carries THAT category's Required flag,
+                // which is never re-checked here: trusting it restores an aspect this category
+                // does not offer - uploaded on every listing, yet never shown in the preparation
+                // form the merchant edits.
+                if ($this->isForeignCategoryEntry($aEntry, $aRow['PrimaryCategory'])) {
+                    continue;
+                }
+                // Restore if REQUIRED (original #608085 behaviour), or if this is a GPSR aspect
+                // even though it is not Required. Every other optional aspect is left alone -
+                // it may genuinely differ per product, not just be a race casualty.
+                $blIsGpsr = (stripos($sKey, 'GPSR') === 0)
+                    || (isset($aEntry['Code']) && stripos($aEntry['Code'], 'gpsr') !== false);
+                if (empty($aEntry['Required']) && !$blIsGpsr) {
+                    continue;
+                }
+                $blExistingHasCode = isset($shopVariations[$sKey]) && is_array($shopVariations[$sKey])
+                    && isset($shopVariations[$sKey]['Code']) && $shopVariations[$sKey]['Code'] !== '';
+                if (!$blExistingHasCode) {
+                    $shopVariations[$sKey] = $aEntry;
+                    $blChanged = true;
+                }
+            }
+
+            if ($blChanged && !empty($aRow['ShopVariationId'])) {
+                // magnalister_ebay_prepare_longtext is content-addressed: TextId is a sha256 of
+                // its own JSON Value (see ML_Database_Model_Table_Prepare_Abstract::
+                // saveLongTextFields()), and the SAME TextId is deliberately shared by many
+                // unrelated products (batch edit assigns one TextId to a whole selection). Never
+                // overwrite that shared row's Value in place - that would silently rewrite the
+                // stored matching for every OTHER product still pointing at the old TextId, and
+                // break the TextId==sha256(Value) invariant relied on elsewhere. Instead, give
+                // the healed content its own TextId and repoint only THIS product's row at it.
+                $sJsonValue = json_encode($shopVariations);
+                $sNewTextId = hash('sha256', $sJsonValue);
+                if ($sNewTextId !== $aRow['ShopVariationId']) {
+                    $oLongText = MLDatabase::factory(MLModule::gi()->getMarketPlaceName() . '_preparelongtext');
+                    $oLongText->set('TextId', $sNewTextId);
+                    $oLongText->set('ReferenceFieldName', 'shopvariation');
+                    if (!$oLongText->exists()) {
+                        $oLongText->set('Value', $sJsonValue);
+                        $oLongText->save();
+                    }
+                    $oDb->query("
+                        UPDATE magnalister_ebay_prepare
+                        SET ShopVariationId = '" . $oDb->escape($sNewTextId) . "'
+                        WHERE mpID = '" . $oDb->escape($iMpId) . "'
+                          AND {$sIdField} = '" . $oDb->escape($sProductId) . "'
+                    ");
+                }
+                MLMessage::gi()->addDebug('eBay item specifics self-heal (#608085): product ' . $sProductId, json_encode(array_keys($shopVariations)));
+            }
+        } catch (Exception $oEx) {
+            // never break the upload because of the heal attempt
+            MLMessage::gi()->addDebug('eBay item specifics self-heal failed (#608085)', $oEx->getMessage());
+        }
+        return $shopVariations;
     }
 
     protected function fixShopVariationValues($shopVariations) {
@@ -620,7 +808,11 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     protected function privateListingField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, false);
     }
-    
+
+    protected function autoPayField(&$aField) {
+        $aField['value'] = $this->getFirstValue($aField, MLModule::gi()->getConfig('autopay'));
+    }
+
     protected function bestOfferEnabledField(&$aField) {
         $aField['value'] = $this->getFirstValue($aField, false);
     }
@@ -637,8 +829,8 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
      */
     protected function _shippingField (&$aField) {
         if (!MLHelper::gi('model_form_type_sellerprofiles')->manipulateShippingFieldForSellerProfile($aField, $this->getField('shippingSellerProfile'))) {
-            $aField['value'] = array_values($this->getFirstValue($aField, array()));
-            $aField['value'] = is_array($aField['value']) ? $aField['value'] : array();
+            $mValue = $this->getFirstValue($aField, array());
+            $aField['value'] = is_array($mValue) ? array_values($mValue) : array();
         }
     }
     
@@ -693,32 +885,157 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
 
     public $aAttributeMatchingMapping = array();
     protected function variationField(&$aField) {
-        $variations = array();
         /* @var $attributesMatchingService ML_Modul_Helper_Model_Service_AttributesMatching */
         $attributesMatchingService = MLHelper::gi('Model_Service_AttributesMatching');
-        $iProductId = $this->getCurrentProductMasterId();
-        foreach ($this->getField('RawShopVariation', 'value') as $variationDefinition) {
-            $convertedVariationDefinition = $attributesMatchingService->convertSingleProductMatchingToNameValue(
+        $aRawShopVariation = $this->getField('RawShopVariation', 'value');
+        $aConverted = array();
+        foreach ($aRawShopVariation as $iKey => $variationDefinition) {
+            $aConverted[$iKey] = $attributesMatchingService->convertSingleProductMatchingToNameValue(
                 $this->getField('RawAttributesMatching', 'value'),
                 $this->oProduct,
                 array($variationDefinition['code'])
             );
-            $names = array_keys($convertedVariationDefinition);
-            $sName = current($names);
-            $sValue = current($convertedVariationDefinition);
+        }
+        $aField['value'] = $this->buildVariationSpecifics($aRawShopVariation, $aConverted, $this->getCurrentProductMasterId());
+    }
+
+    /**
+     * Builds the eBay variation specifics from the shop variation options and their matched values.
+     *
+     * One shop option can be matched to several eBay aspects, e.g. a size "32/36" to "Width" = 32
+     * and "Length" = 36. Every matched aspect becomes a variation specific. The first one takes the
+     * option's own position; the others are appended after all options, because
+     * AddItems::replaceVariationDimensionForPictures() reads Variation[$i] as the counterpart of
+     * RawShopVariation[$i] and that pairing must not shift.
+     *
+     * The picture mapping (aAttributeMatchingMapping) holds one eBay name per shop option, so it
+     * keeps the first matched aspect, as before.
+     *
+     * @param array $aRawShopVariation Shop variation options (name, code, value) of the variant
+     * @param array $aConverted Per option: matched eBay aspect name => value, same keys as $aRawShopVariation
+     * @param int|string $iProductId Master product id for the picture mapping
+     * @return array List of array('name' => ..., 'value' => ...)
+     */
+    protected function buildVariationSpecifics($aRawShopVariation, $aConverted, $iProductId) {
+        $aVariations = array();
+        $aAdditional = array();
+        foreach ($aRawShopVariation as $iKey => $variationDefinition) {
+            $aMatched = (isset($aConverted[$iKey]) && is_array($aConverted[$iKey])) ? $aConverted[$iKey] : array();
+            $aNames = array_keys($aMatched);
+            $sName = current($aNames);
             if (empty($sName)) {
-                    $sName = $variationDefinition['name'];
-                    $sValue = $variationDefinition['value'];
-            } else {
-                $this->aAttributeMatchingMapping[$iProductId]['names'][$variationDefinition['name']] = $sName;
-                $this->aAttributeMatchingMapping[$iProductId]['values'][$variationDefinition['value']] = $sValue;
+                $aVariations[] = array(
+                    'name' => $variationDefinition['name'],
+                    'value' => $variationDefinition['value'],
+                );
+                continue;
             }
-            $variations[] = array(
+            $sValue = $aMatched[$sName];
+            $this->aAttributeMatchingMapping[$iProductId]['names'][$variationDefinition['name']] = $sName;
+            $this->aAttributeMatchingMapping[$iProductId]['values'][$variationDefinition['value']] = $sValue;
+            $aVariations[] = array(
                 'name' => $sName,
                 'value' => $sValue,
             );
+            foreach (array_slice($aNames, 1) as $sAdditionalName) {
+                $aAdditional[] = array(
+                    'name' => $sAdditionalName,
+                    'value' => $aMatched[$sAdditionalName],
+                );
+            }
         }
-        $aField['value'] = $variations;
+
+        // eBay rejects a variation with the same aspect twice: an aspect already set keeps its value
+        $aUsedNames = array();
+        foreach ($aVariations as $aVariation) {
+            $aUsedNames[(string)$aVariation['name']] = true;
+        }
+        foreach ($aAdditional as $aVariation) {
+            if (!isset($aUsedNames[(string)$aVariation['name']])) {
+                $aUsedNames[(string)$aVariation['name']] = true;
+                $aVariations[] = $aVariation;
+            }
+        }
+
+        return $aVariations;
+    }
+
+    /**
+     * eBay allows at most this many variation specific names per listing.
+     */
+    const MAX_VARIATION_SPECIFICS = 5;
+
+    /**
+     * Makes the additional aspects from buildVariationSpecifics() the same on all variants of one item.
+     *
+     * buildVariationSpecifics() runs per variant. An additional aspect is only there when that variant's
+     * option value is matched for it: "32/36" can give Width + Length, while "M" gives only Width.
+     * eBay needs the same variation specific names on every variant and rejects the whole item otherwise,
+     * so an additional aspect is kept only when every variant has it.
+     * eBay also allows at most MAX_VARIATION_SPECIFICS names, so additional aspects beyond that are dropped.
+     *
+     * The first aspect per shop option (Variation[$i] for RawShopVariation[$i]) is never touched, so the
+     * result for items without additional aspects stays as before.
+     * Variants with a 'notmatch' value are removed before aligning, so dropping an additional
+     * aspect cannot erase their exclusion marker and let them reach the upload.
+     *
+     * @param array $aVariations Prepared variants, each with 'Variation' and 'RawShopVariation'
+     * @return array Remaining variants, reindexed and with aligned additional aspects
+     */
+    public function alignAdditionalVariationSpecifics(array $aVariations) {
+        $aCommonNames = null;
+        $iMaxOptions = 0;
+        foreach ($aVariations as $iVariant => $aVariant) {
+            if (!isset($aVariant['Variation']) || !is_array($aVariant['Variation'])) {
+                continue;
+            }
+            foreach ($aVariant['Variation'] as $aSpecific) {
+                if (isset($aSpecific['value']) && $aSpecific['value'] === 'notmatch') {
+                    unset($aVariations[$iVariant]);
+                    continue 2;
+                }
+            }
+            $iOptions = $this->countVariationOptions($aVariant);
+            $iMaxOptions = max($iMaxOptions, $iOptions);
+            $aNames = array();
+            foreach (array_slice($aVariant['Variation'], $iOptions) as $aSpecific) {
+                $aNames[] = (string)$aSpecific['name'];
+            }
+            $aCommonNames = $aCommonNames === null ? $aNames : array_values(array_intersect($aCommonNames, $aNames));
+        }
+        $aVariations = array_values($aVariations);
+        if ($aCommonNames === null) {
+            return $aVariations;
+        }
+        $aKeepNames = array_flip(array_slice($aCommonNames, 0, max(0, self::MAX_VARIATION_SPECIFICS - $iMaxOptions)));
+
+        foreach ($aVariations as &$aVariant) {
+            if (!isset($aVariant['Variation']) || !is_array($aVariant['Variation'])) {
+                continue;
+            }
+            $iOptions = $this->countVariationOptions($aVariant);
+            $aSpecifics = array_slice($aVariant['Variation'], 0, $iOptions);
+            foreach (array_slice($aVariant['Variation'], $iOptions) as $aSpecific) {
+                if (isset($aKeepNames[(string)$aSpecific['name']])) {
+                    $aSpecifics[] = $aSpecific;
+                }
+            }
+            $aVariant['Variation'] = $aSpecifics;
+        }
+        unset($aVariant);
+
+        return $aVariations;
+    }
+
+    /**
+     * Number of shop options of a prepared variant = number of first aspects in its 'Variation'.
+     */
+    protected function countVariationOptions(array $aVariant) {
+        if (isset($aVariant['RawShopVariation']) && is_array($aVariant['RawShopVariation'])) {
+            return count($aVariant['RawShopVariation']);
+        }
+        // without the shop options, all specifics count as first aspects and nothing is dropped
+        return count($aVariant['Variation']);
     }
 
     protected function getCurrentProductMasterId(){
@@ -812,6 +1129,9 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     public function tecDocKTypeField(&$aField) {
         $aField['value'] = $this->oProduct->getModulField('productfield.tecdocktype', false, true);
     }
+    public function tecDocKTypeConstraintsField(&$aField) {
+        $aField['value'] = $this->oProduct->getModulField('productfield.tecdocktypeconstraints', false, true);
+    }
     /**
      * in version 3 we always calculate baseprice in Plugin , because each shopsystem(e.g. Shopware and Prestashop) has different style to show baseprice
      * @param array $aField
@@ -820,24 +1140,6 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
         $aField['value'] = 'false';
     }
 
-    public function eBayPlusField(&$aField) {
-        $mValue = $this->getFirstValue($aField, false);
-        $blEbayPlusActive = true;
-        $aSetting = MLModule::gi()->getEBayAccountSettings();
-        if(!isset($aSetting['eBayPlus']) || $aSetting['eBayPlus'] != "true"){
-            $blEbayPlusActive = false;
-        }
-        if($blEbayPlusActive && $mValue !== null && $this->getField('ListingType', 'value') !='Chinese'){
-            $aField['optional']['active'] = true;
-            if(in_array($mValue, array("true" , "false"))){//ebay preapare table "true", "false"
-                $aField['value'] = $mValue ;
-            }else {//config 1,0
-                $aField['value'] = $mValue ? "true" : "false";
-            }
-        }else{
-            $aField = array();
-        }
-    }
 
     protected function restrictedToBusinessField(&$aField) {
         if (MLModule::gi()->getConfig('restrictedtobusiness')) {
@@ -861,7 +1163,8 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
             if (!in_array($aVariation['ShortBasePriceString'], $aVariationBasePrice)) {
                 $aVariationBasePrice[] = $aVariation['ShortBasePriceString'];
             }
-            $iVariationMaxCount = max($iVariationMaxCount, count($aVariation['Variation']));
+            // count shop options, not specifics: additional aspects of one option are no extra dimension
+            $iVariationMaxCount = max($iVariationMaxCount, $this->countVariationOptions($aVariation));
         }
         return (
             $iVariationMaxCount < 2 //one-dimension
@@ -870,8 +1173,11 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     }
 
     public function manageVariationBasePrice(&$aVariation , $sIsMasterBasePrice){
+        // the base price belongs to the shop option values, not to additional aspects (e.g. Length "36")
+        $iOptions = $this->countVariationOptions($aVariation);
+        $iIndex = 0;
         foreach ($aVariation['Variation'] as &$aVariationData) {
-            if ($sIsMasterBasePrice) { // no Baseprice, just cut end of string
+            if ($sIsMasterBasePrice || $iIndex++ >= $iOptions) { // no Baseprice, just cut end of string
                 $aVariationData['value'] = $this->basePriceReplace($aVariationData['value'], $aVariation, 65);
             } else {
                 $aVariationData['value'] = $this->basePriceReplace($aVariationData['value'].' #BASEPRICE#', $aVariation, 65);
@@ -894,33 +1200,35 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
         } else {
             $sBasePriceString = '';
         }
-        $iBasePriceLength = strlen($sBasePriceString);
-        $iBasePricePos = strpos($mValue, '#BASEPRICE#');
-        // omit double strings (like '5 kg 5 kg (1 EUR / kg)' )
-        if (!empty($sBasePriceString)) {
-            $sBasePriceQuantity = trim(substr($sBasePriceString, 0, strpos($sBasePriceString, '(')));
-            if (    !empty($sBasePriceQuantity)
-                 && strpos($mValue, $sBasePriceQuantity) !== false) {
-                $sBasePriceString = trim(str_replace($sBasePriceQuantity, '', $sBasePriceString));
+        if(!is_array($mValue)) {//ebay multiple value attribute don't need to be checked
+            $iBasePriceLength = strlen($sBasePriceString);
+            $iBasePricePos = strpos($mValue, '#BASEPRICE#');
+            // omit double strings (like '5 kg 5 kg (1 EUR / kg)' )
+            if (!empty($sBasePriceString)) {
+                $sBasePriceQuantity = trim(substr($sBasePriceString, 0, strpos($sBasePriceString, '(')));
+                if (!empty($sBasePriceQuantity)
+                    && strpos($mValue, $sBasePriceQuantity) !== false) {
+                    $sBasePriceString = trim(str_replace($sBasePriceQuantity, '', $sBasePriceString));
+                }
             }
-        }
-        if (
-            $iBasePricePos !== false //have #BASEPRICE#
-            && strlen($sBasePriceString) != 0 // Baseprice exists
-            && $iBasePricePos + 1 + $iBasePriceLength  > $iMaxChars // baseprice is out of string
-        ) {
-            $mValue = str_replace('#BASEPRICE#', '', $mValue);//remove #BASEPRICE#
-            if(function_exists('mb_substr')) {
-              $mValue = mb_substr($mValue, 0, $iMaxChars - $iBasePriceLength, 'UTF-8').'#BASEPRICE#';// short string and add #BASEPRICE# to the end
+            if (
+                $iBasePricePos !== false //have #BASEPRICE#
+                && strlen($sBasePriceString) != 0 // Baseprice exists
+                && $iBasePricePos + 1 + $iBasePriceLength > $iMaxChars // baseprice is out of string
+            ) {
+                $mValue = str_replace('#BASEPRICE#', '', $mValue);//remove #BASEPRICE#
+                if (function_exists('mb_substr')) {
+                    $mValue = mb_substr($mValue, 0, $iMaxChars - $iBasePriceLength, 'UTF-8') . '#BASEPRICE#';// short string and add #BASEPRICE# to the end
+                } else {
+                    $mValue = substr($mValue, 0, $iMaxChars - $iBasePriceLength) . '#BASEPRICE#';// short string and add #BASEPRICE# to the end
+                }
+            }
+            $mValue = str_replace('#BASEPRICE#', $sBasePriceString, $mValue);
+            if (function_exists('mb_substr')) {
+                $mValue = mb_substr($mValue, 0, $iMaxChars, 'UTF-8');
             } else {
-              $mValue = substr($mValue, 0, $iMaxChars - $iBasePriceLength).'#BASEPRICE#';// short string and add #BASEPRICE# to the end
+                $mValue = substr($mValue, 0, $iMaxChars);
             }
-        }
-        $mValue = str_replace('#BASEPRICE#', $sBasePriceString, $mValue);
-        if(function_exists('mb_substr')) {
-          $mValue = mb_substr($mValue, 0, $iMaxChars, 'UTF-8');
-        } else {
-          $mValue = substr($mValue, 0, $iMaxChars);
         }
         return $mValue;
     }
@@ -969,5 +1277,53 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
 
     protected function weightField(&$aField) {
         $aField['value'] = $this->oProduct->getWeight();
+    }
+
+    protected function replacePlaceholder($sText) {
+        $aReplace = $this->oProduct->getReplaceProperty();
+        $aReplace['#PRICE#'] = html_entity_decode(MLPrice::factory()->format($this->getField('StartPrice', 'value'), MLModule::gi()->getConfig('currency')), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
+
+        // The description editor stores special characters as HTML entities
+        // (e.g. #PROPERTY_Größe# becomes #PROPERTY_Gr&ouml;&szlig;e# in the template),
+        // while the replace keys come from the shop as raw UTF-8. Add an entity-encoded
+        // alias for every key so both spellings are replaced.
+        foreach ($aReplace as $sKey => $sVal) {
+            $sEncodedKey = htmlentities($sKey, ENT_QUOTES, 'UTF-8');
+            if ($sEncodedKey !== $sKey && !isset($aReplace[$sEncodedKey])) {
+                $aReplace[$sEncodedKey] = $sVal;
+            }
+        }
+
+        $this->replacePlaceholderWithModifier($sText, $aReplace);
+        $sText = str_replace(array_keys($aReplace), array_values($aReplace), $sText);
+
+        $iSize = $this->getImageSize();
+        //images
+        $aImages = $this->oProduct->getImages();
+        $iImageIndex = 1;
+        foreach ($aImages as $sPath){
+
+            try {
+                $aImage = MLImage::gi()->resizeImage($sPath, 'products', $iSize, $iSize);
+                $sText = preg_replace( '/(url|URL)(\s*)(\()([\'"]{0,1})#PICTURE'.$iImageIndex.'#([\'"]{0,1})(\))/', '\1\2\3\4'.$aImage['url'].'\5\6', $sText);
+                $sText = preg_replace( '/(src|SRC|href|HREF|rev|REV)(\s*=\s*)(\'|")(#PICTURE'.$iImageIndex.'#)/', '\1\2\3'.$aImage['url'], $sText);
+                $sText = str_replace('#PICTURE'.$iImageIndex.'#', "<img src=\"".$aImage['url']."\" style=\"border:0;\" alt=\"\" title=\"\" />", $sText);
+                $iImageIndex ++;
+            }catch(Exception $oEx){
+                // see pictureUrlField(): log why the image is skipped
+                $this->addSkippedImageDebug($oEx, $sPath);
+            }
+        }
+        // delete not replaced #PICTUREx#
+        $sText = preg_replace('/<[^<]*(src|SRC|href|HREF|rev|REV)\s*=\s*(\'|")#PICTURE\d+#(\'|")[^>]*\/*>/', '', $sText);
+        $sText = preg_replace('/#PICTURE\d+#/','', $sText);
+        // delete empty images
+        $sText = preg_replace('/<img[^>]*src=(""|\'\')[^>]*>/i', '', $sText);
+        foreach ($this->oProduct->getReplacePropertyKeys() as $key) {
+            $pattern = '/#'.$key.'[^#]*?#/';
+            $sText = preg_replace($pattern, '', $sText);
+        }
+        return $sText;
+
     }
 }

@@ -33,7 +33,9 @@ class ML_Cdiscount_Model_Service_AddItems extends ML_Modul_Model_Service_AddItem
         foreach ($variantProducts as $variation) {
             $variation['ParentSKU'] = $variationMasterSku;
             $variation['Title'] = $variationMasterItemTitle;
-            $variation['IsSplit'] = intval($variationMasterSku != $productToClone['SKU']);
+            // Every item reaching this method is a member of a variant family, so flag it for the marketplace
+            // grouping. This survives the setProductVariationValues() rebuild that replaces the outer product.
+            $variation['IsVariant'] = 1;
             unset($variation['ItemTitle'], $variation['Variation']);
             $this->unsetShopRawData($variation);
             $variationProducts[] = $variation;
@@ -64,7 +66,12 @@ class ML_Cdiscount_Model_Service_AddItems extends ML_Modul_Model_Service_AddItem
             }
             foreach ($aMasterProducts[$sParentSku] as &$aVariantProduct) {
                 if (isset($aPreparedImageExcludeVariantImages[$sParentSku])) {
-                    $aVariantProduct['Images'] = array_merge($aVariantProduct['Images'], $aPreparedImageExcludeVariantImages[$sParentSku]);
+                    $aVariantProduct['Images'] = array_merge(
+                        isset($aVariantProduct['Images']) && is_array($aVariantProduct['Images'])
+                            ? $aVariantProduct['Images']
+                            : array(),
+                        $aPreparedImageExcludeVariantImages[$sParentSku]
+                    );
                     $aImages = array();
                     foreach ($aVariantProduct['Images'] as &$image) {
                         $aImages[] = array('URL' => $image);
@@ -79,13 +86,17 @@ class ML_Cdiscount_Model_Service_AddItems extends ML_Modul_Model_Service_AddItem
     protected function processingVariationData($aMasterProducts) {
         $aDataToUpload = array();
         foreach ($aMasterProducts as $sParentSku => $variationData) {
+            // A group with more than one member is a real variant family. The master variant (SKU == ParentSKU)
+            // is emitted here directly and never passes through createVariantMasterProducts(), so it must be
+            // flagged for the marketplace grouping at this point. The remaining members are flagged there.
+            $blIsVariant = intval(count($variationData) > 1);
             foreach ($variationData as $variantId => $variationDatum) {
                 if ($variationDatum['SKU'] === $sParentSku) {
                     $variationDatum['ParentSKU'] = $sParentSku;
+                    $variationDatum['IsVariant'] = $blIsVariant;
                     $aDataToUpload[$variantId] = $variationDatum;
                     continue;
                 }
-                $variationDatum['ItemTitle'] = $variationDatum['Title'];
                 $aDataToUpload[$variantId] = $variationDatum;
                 $aDataToUpload[$variantId]['SKU'] = $sParentSku;
                 $variationDatum['Variation'] = $variationDatum;
@@ -99,7 +110,7 @@ class ML_Cdiscount_Model_Service_AddItems extends ML_Modul_Model_Service_AddItem
         if (!isset($aPreparedImageExcludeVariantImages[$sParentSku])) {//initial prepared image
             // Backwards compatibility for PHP 8
             // PreparedImages could be null, which turns into a Fatal Error on the array_diff() call below
-            if (null === $variationData['PreparedImages']) {
+            if (empty($variationData['PreparedImages'])) {
                 $aPreparedImageExcludeVariantImages[$sParentSku] = null;
 
                 return $aPreparedImageExcludeVariantImages;
@@ -110,9 +121,85 @@ class ML_Cdiscount_Model_Service_AddItems extends ML_Modul_Model_Service_AddItem
         //remove variant image from prepared image
         $aPreparedImageExcludeVariantImages[$sParentSku] = array_diff(
             $aPreparedImageExcludeVariantImages[$sParentSku],
-            $variationData['Images']
+            isset($variationData['Images']) && is_array($variationData['Images'])
+                ? $variationData['Images']
+                : array()
         );
         return $aPreparedImageExcludeVariantImages;
     }
 
+    protected function shouldSendShopData() {
+        return true;
+    }
+
+    /**
+     * Processes each variation one by one
+     *
+     * @param $product
+     * @return false|mixed
+     */
+    protected function setProductVariationValues($product) {
+        $variants = $this->createVariantMasterProducts(
+            $product['Variations'], $product['Title'],
+            $product['SKU'], current($product['Variations'])
+        );
+
+        $product = current($variants);
+
+        unset($product['Variations']);
+
+        return $product;
+    }
+
+    /**
+     * remove master and variation with quantity <= 0
+     * @return boolean
+     */
+    protected function checkQuantity() {
+        $quantityPerParentSKUs = array();
+        foreach ($this->aData as $sKey => $aItem) {
+            if (!array_key_exists('ParentSKU', $aItem)) {
+                $aItem['ParentSKU'] = '';
+            } else {
+                // set the total quantity for variation products
+                $quantityPerParentSKUs[$aItem['ParentSKU']] = isset($quantityPerParentSKUs[$aItem['ParentSKU']]) ?
+                    $quantityPerParentSKUs[$aItem['ParentSKU']] + $aItem['Quantity'] : $aItem['Quantity'];
+            }
+            if (isset($aItem['Quantity']) && ((int)$aItem['Quantity']) <= 0) {
+                if ($aItem['ParentSKU'] == $aItem['SKU']) { // Simple Product
+                    $sMessage = MLI18n::gi()->get('sAddItemProductWithZeroQuantity');
+                    MLMessage::gi()->addWarn($sMessage, '', false);
+
+                    $oProduct = MLProduct::factory()->getByMarketplaceSKU($aItem['SKU'], true);
+                    if (!$oProduct->existsMlProduct()) {
+                        $oProduct = MLProduct::factory()->getByMarketplaceSKU($aItem['SKU']);
+                    }
+                    $iProductId = $oProduct->get('id');
+                    MLErrorLog::gi()->addError($iProductId, $aItem['SKU'], $sMessage, array('SKU' => $aItem['SKU']));
+                    $this->aError[] = $sMessage;
+                    unset($this->aData[$sKey]);
+                } else { // Variation Product
+                    $sMessage = MLI18n::gi()->get('sAddItemProductWithZeroQuantity');
+                    MLMessage::gi()->addWarn($sMessage, '', false);
+                    unset($this->aData[$sKey]);
+
+                }
+            }
+        }
+        // check if there are variation products that have 0 quantity in all variations
+        $zeroQuantityParentSKUs = array_filter($quantityPerParentSKUs, function ($value) {
+            return $value <= 0;
+        });
+
+        // add error message for variation products with 0 quantity in all variations
+        foreach ($zeroQuantityParentSKUs as $parentSKU => $quantity) {
+            $sMessage = MLI18n::gi()->get('sAddItemProductWithZeroQuantity');
+            MLMessage::gi()->addWarn($sMessage, '', false);
+            $oProduct = MLProduct::factory()->getByMarketplaceSKU($parentSKU, true);
+            MLErrorLog::gi()->addError($oProduct->get('id'), $parentSKU, $sMessage, array('SKU' => $parentSKU));
+            $this->aError[] = $sMessage;
+        }
+
+        return !empty($this->aData);
+    }
 }

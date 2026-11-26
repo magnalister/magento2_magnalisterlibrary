@@ -1,7 +1,7 @@
 <?php
 if (!class_exists('ML', false))
     throw new Exception();
-$latestReport = MLModul::gi()->getConfig('inventory.import');
+$latestReport = MLModule::gi()->getConfig('inventory.import');
 ?>
 
 <table class="magnaframe">

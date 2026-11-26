@@ -125,23 +125,6 @@ class ML_Hitmeister_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service
         }
     }
 
-    protected function getCarrier($oOrder)
-    {
-        $sCarrier = $oOrder->getShippingCarrier();
-        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
-
-        //order attribute freetext field(only in Shopware 5)
-        if (is_string($sConfigCarrier) && strpos($sConfigCarrier, 'a_') === 0) {
-            return $oOrder->getAttributeValue($sConfigCarrier);
-        } elseif (
-            $sConfigCarrier == null || $sConfigCarrier == '-1'//shipping method will be transferred as carrier
-        ) {
-            return $sCarrier;
-        } else {
-            return $sConfigCarrier;
-        }
-    }
-
     /**
      * Skip processing for FBK orders.
      *
@@ -195,5 +178,10 @@ class ML_Hitmeister_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service
         }
 
         parent::submitRequestAndProcessResult($sAction, $aRequest, $aModels, $singleOrderRequestOrderId);
+    }
+
+    public function getOrderstatusCarrier() {
+        $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
+        return $sConfigCarrier;
     }
 }

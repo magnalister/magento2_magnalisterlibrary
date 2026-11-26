@@ -49,101 +49,106 @@
     </tbody>
     <!--<tr class="spacer"><td colspan="4"></td></tr>-->
     <script type="text/javascript">/*<![CDATA[*/
-        var productDetailJson_<?php echo $aProduct['Id'] ?> = <?php echo $this->renderDetailView($aProduct); ?>
-
-        jqml('#productDetails_<?php echo $aProduct['Id'] ?>').click(function() {
-            myConsole.log(productDetailJson_<?php echo $aProduct['Id'] ?>);
-            jqml('#productDetailContainer').html(productDetailJson_<?php echo $aProduct['Id'] ?>.content).jDialog({
-                width: "75%",
-                title: productDetailJson_<?php echo $aProduct['Id'] ?>.title
-            });
-        });
-        jqml('#newSearchGo_<?php echo $aProduct['Id'] ?>').click(function() {
-            newSearch = jqml('#newSearch_<?php echo $aProduct['Id'] ?>').val();
-            if (jqml.trim(newSearch) != '') {
-                jqml.blockUI({ message: blockUIMessage, css: blockUICSS });
-                myConsole.log(newSearch);
-                jqml.ajax({
-                    type: 'POST',
-                    url: '<?php echo $this->getCurrentUrl() ?>',
-
-                    data: ({
-                        <?php foreach (MLHttp::gi()->getNeededFormFields() as $key => $value) {
-                            echo "'".$key."': '".addslashes($value)."',\n";
-                        }
-                        ?>
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('method') ?>': 'ItemSearchByTitle',
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('ajax') ?>': true,
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('productID') ?>': <?php echo $aProduct['Id'] ?>,
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('search') ?>': newSearch
-                    }),
-                    dataType: "json",
-                    success: function(data) {
-                        jqml('#matchingResults_<?php echo $aProduct['Id'] ?>').html(data[0]);
-                        if (function_exists("initRadioButtons")) {
-                            initRadioButtons('#matchingResults_<?php echo $aProduct['Id'] ?>');
-                        }
-                        jqml.unblockUI();
-                    },
-                    error: function() {
-                        jqml.unblockUI();
-                    }
-                });
-            }
-        });
-        jqml('#newSearch_<?php echo $aProduct['Id'] ?>').keypress(function(event) {
-            if (event.keyCode == '13') {
-                event.preventDefault();
-                jqml('#newSearchGo_<?php echo $aProduct['Id'] ?>').click();
-            }
-        });
-        jqml('#newEANGo_<?php echo $aProduct['Id'] ?>').click(function() {
-            newEAN = jqml('#newEAN_<?php echo $aProduct['Id'] ?>').val();
-            if (jqml.trim(newEAN) != '') {
-                myConsole.log(newEAN);
-                jqml.blockUI({ message: blockUIMessage, css: blockUICSS });
-                jqml.ajax({
-                    type: 'POST',
-                    url: '<?php echo $this->getCurrentUrl() ?>',
-                    data: ({
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('method') ?>': 'ItemSearchByEAN',
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('ajax') ?>': true,
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('productID') ?>': <?php echo $aProduct['Id'] ?>,
-                        '<?php echo MLHTTP::gi()->parseFormFieldName('ean') ?>': newEAN
-                    }),
-                    dataType: "json",
-                    success: function(data) {
-                        jqml('#matchingResults_<?php echo $aProduct['Id'] ?>').html(data[0]);
-                        if (function_exists("initRadioButtons")) {
-                            initRadioButtons('#matchingResults_<?php echo $aProduct['Id'] ?>');
-                        }
-                        jqml.unblockUI();
-                    },
-                    error: function() {
-                        jqml.unblockUI();
-                    }
-                });
-            }
-        });
-        jqml('#newEAN_<?php echo $aProduct['Id'] ?>').keypress(function(event) {
-            if (event.keyCode == '13') {
-                event.preventDefault();
-                jqml('#newEANGo_<?php echo $aProduct['Id'] ?>').click();
-            }
-        });
-
-        jqml('#hitmeister_prepare_match_manual_fieldset_manualmatching').on('change', 'input:radio', function() {
-            var me = jqml(this);
-            var productId = me.attr('data-id');
-            jqml('#match_title_' + productId).val(jqml('#title_' + me.attr('id')).attr('data-id'));
-            jqml('#match_ean_' + productId).val(me.attr('data-ean'));
-        });
-
+        // Declared outside the ready-handler on purpose: it must stay on `window`, because
+        // the AJAX-injected matching results reach it via function_exists('initRadioButtons'),
+        // which resolves against the global object.
         function initRadioButtons(context) {
             jqml(context + " input[type='radio']:checked").trigger('change');
         }
 
-        jqml('input:radio:checked').trigger('change');
+        jqml(document).ready(function () {
+            var productDetailJson_<?php echo $aProduct['Id'] ?> = <?php echo $this->renderDetailView($aProduct); ?>
+
+            jqml('#productDetails_<?php echo $aProduct['Id'] ?>').click(function() {
+                myConsole.log(productDetailJson_<?php echo $aProduct['Id'] ?>);
+                jqml('#productDetailContainer').html(productDetailJson_<?php echo $aProduct['Id'] ?>.content).jDialog({
+                    width: "75%",
+                    title: productDetailJson_<?php echo $aProduct['Id'] ?>.title
+                });
+            });
+            jqml('#newSearchGo_<?php echo $aProduct['Id'] ?>').click(function() {
+                newSearch = jqml('#newSearch_<?php echo $aProduct['Id'] ?>').val();
+                if (String(newSearch ?? '').trim() != '') {
+                    jqml.blockUI({ message: blockUIMessage, css: blockUICSS });
+                    myConsole.log(newSearch);
+                    jqml.ajax({
+                        type: 'POST',
+                        url: '<?php echo $this->getCurrentUrl() ?>',
+
+                        data: ({
+                            <?php foreach (MLHttp::gi()->getNeededFormFields() as $key => $value) {
+                                echo "'".$key."': '".addslashes($value)."',\n";
+                            }
+                            ?>
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('method') ?>': 'ItemSearchByTitle',
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('ajax') ?>': true,
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('productID') ?>': <?php echo $aProduct['Id'] ?>,
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('search') ?>': newSearch
+                        }),
+                        dataType: "json",
+                        success: function(data) {
+                            jqml('#matchingResults_<?php echo $aProduct['Id'] ?>').html(data[0]);
+                            if (function_exists("initRadioButtons")) {
+                                initRadioButtons('#matchingResults_<?php echo $aProduct['Id'] ?>');
+                            }
+                            jqml.unblockUI();
+                        },
+                        error: function() {
+                            jqml.unblockUI();
+                        }
+                    });
+                }
+            });
+            jqml('#newSearch_<?php echo $aProduct['Id'] ?>').keypress(function(event) {
+                if (event.keyCode == '13') {
+                    event.preventDefault();
+                    jqml('#newSearchGo_<?php echo $aProduct['Id'] ?>').click();
+                }
+            });
+            jqml('#newEANGo_<?php echo $aProduct['Id'] ?>').click(function() {
+                newEAN = jqml('#newEAN_<?php echo $aProduct['Id'] ?>').val();
+                if (String(newEAN ?? '').trim() != '') {
+                    myConsole.log(newEAN);
+                    jqml.blockUI({ message: blockUIMessage, css: blockUICSS });
+                    jqml.ajax({
+                        type: 'POST',
+                        url: '<?php echo $this->getCurrentUrl() ?>',
+                        data: ({
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('method') ?>': 'ItemSearchByEAN',
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('ajax') ?>': true,
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('productID') ?>': <?php echo $aProduct['Id'] ?>,
+                            '<?php echo MLHTTP::gi()->parseFormFieldName('ean') ?>': newEAN
+                        }),
+                        dataType: "json",
+                        success: function(data) {
+                            jqml('#matchingResults_<?php echo $aProduct['Id'] ?>').html(data[0]);
+                            if (function_exists("initRadioButtons")) {
+                                initRadioButtons('#matchingResults_<?php echo $aProduct['Id'] ?>');
+                            }
+                            jqml.unblockUI();
+                        },
+                        error: function() {
+                            jqml.unblockUI();
+                        }
+                    });
+                }
+            });
+            jqml('#newEAN_<?php echo $aProduct['Id'] ?>').keypress(function(event) {
+                if (event.keyCode == '13') {
+                    event.preventDefault();
+                    jqml('#newEANGo_<?php echo $aProduct['Id'] ?>').click();
+                }
+            });
+
+            jqml('#hitmeister_prepare_match_manual_fieldset_manualmatching').on('change', 'input:radio', function() {
+                var me = jqml(this);
+                var productId = me.attr('data-id');
+                jqml('#match_title_' + productId).val(jqml('#title_' + me.attr('id')).attr('data-id'));
+                jqml('#match_ean_' + productId).val(me.attr('data-ean'));
+            });
+
+            jqml('input:radio:checked').trigger('change');
+        });
     /*]]>*/
     </script>
 </table>

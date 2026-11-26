@@ -41,7 +41,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_ConfigData extends ML_Form_Helper_Mo
     }
     
 	public function checkin_currencyField(&$aField) {
-		$currencies = MLModul::gi()->getConfig('site.currencies');
+		$currencies = MLModule::gi()->getConfig('site.currencies');
 		$aField['values'][''] = ML_AMAZON_LABEL_APPLY_PLEASE_SELECT;
 		foreach ($currencies as $code => $symbol) {
 			$aField['values'][$code] = $code;
@@ -49,7 +49,7 @@ class ML_Ricardo_Helper_Model_Table_Ricardo_ConfigData extends ML_Form_Helper_Mo
 	}
 	
 	public function checkin_listingTypeField(&$aField) {
-		$aListingTypes = MLModul::gi()->getConfig('site.listing_types');
+		$aListingTypes = MLModule::gi()->getConfig('site.listing_types');
 		$aField['values'][''] = ML_AMAZON_LABEL_APPLY_PLEASE_SELECT;
 		foreach ($aListingTypes as $code => $name) {
 			$aField['values'][$code] = $name;

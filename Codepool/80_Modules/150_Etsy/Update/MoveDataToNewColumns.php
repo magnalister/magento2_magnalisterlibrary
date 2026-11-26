@@ -35,44 +35,44 @@ class ML_Etsy_Update_MoveDataToNewColumns extends ML_Core_Update_Abstract {
     );
 
     public function execute() {
-        $oDB = MLDatabase::getDbInstance();
-        if ($oDB->tableExists('magnalister_etsy_prepare')) {
-            // when column ShippingProfile no exists yet add it first
-            if (!$oDB->columnExistsInTable('ShippingProfile', 'magnalister_etsy_prepare')) {
-                $oDB->query("
+            $oDB = MLDatabase::getDbInstance();
+            if ($oDB->tableExists('magnalister_etsy_prepare')) {
+                // when column ShippingProfile no exists yet add it first
+                if (!$oDB->columnExistsInTable('ShippingProfile', 'magnalister_etsy_prepare')) {
+                    $oDB->query("
                     ALTER TABLE `magnalister_etsy_prepare` ADD `ShippingProfile` TEXT NOT NULL DEFAULT '' COMMENT 'New column for Etsy V3 API' AFTER `ShippingTemplate`;
                 ");
-            }
+                }
 
-            // only migrate data while column ShippingTemplate exists
-            if ($oDB->columnExistsInTable('ShippingTemplate', 'magnalister_etsy_prepare')) {
-                $oDB->query("
+                // only migrate data while column ShippingTemplate exists
+                if ($oDB->columnExistsInTable('ShippingTemplate', 'magnalister_etsy_prepare')) {
+                    $oDB->query("
                     UPDATE `magnalister_etsy_prepare` 
                        SET `ShippingProfile` = `ShippingTemplate`, `ShippingTemplate` = ''
                      WHERE     `ShippingProfile` = '' 
                            AND `ShippingTemplate` IS NOT NULL
                 ");
-            }
-        }
-
-        foreach (MLShop::gi()->getMarketplaces() as $iMarketPlace => $sMarketplace) {
-            if ($sMarketplace === 'etsy' && $oDB->tableExists('magnalister_config')) {
-                foreach ($this->aChangedConfigKeys as $oldConfigName => $newConfigName) {
-                    $oOldConfigDb = MLDatabase::factorySelectClass();
-                    $aConfig = $oOldConfigDb->from('magnalister_config')->where("mpid = '".$iMarketPlace."' AND mkey = '".$oldConfigName."'")->getRowResult();
-
-                    if (isset($aConfig['value']) && !empty($aConfig['value'])) {
-                        $oNewConfigDb = MLDatabase::factorySelectClass();
-                        $aNewConfig = $oNewConfigDb->from('magnalister_config')->where("mpid = '".$iMarketPlace."' AND mkey = '".$newConfigName."'")->getRowResult();
-                        if (!isset($aNewConfig['value'])) {
-                            $oDB->insert('magnalister_config', array('mpid' => $iMarketPlace, 'mkey' => $newConfigName, 'value' => $aConfig['value']));
-                        }
-
-                        // delete old config data
-                        $oOldConfigDb->delete('magnalister_config')->doDelete();
-                    }
                 }
             }
+
+            foreach (MLShop::gi()->getMarketplaces() as $iMarketPlace => $sMarketplace) {
+                if ($sMarketplace === 'etsy' && $oDB->tableExists('magnalister_config')) {
+                    foreach ($this->aChangedConfigKeys as $oldConfigName => $newConfigName) {
+                        $oOldConfigDb = MLDatabase::factorySelectClass();
+                    $aConfig = $oOldConfigDb->from('magnalister_config')->where("mpid = '".$iMarketPlace."' AND mkey = '".$oldConfigName."'")->getRowResult();
+
+                        if (isset($aConfig['value']) && !empty($aConfig['value'])) {
+                            $oNewConfigDb = MLDatabase::factorySelectClass();
+                        $aNewConfig = $oNewConfigDb->from('magnalister_config')->where("mpid = '".$iMarketPlace."' AND mkey = '".$newConfigName."'")->getRowResult();
+                            if (!isset($aNewConfig['value'])) {
+                                $oDB->insert('magnalister_config', array('mpid' => $iMarketPlace, 'mkey' => $newConfigName, 'value' => $aConfig['value']));
+                            }
+
+                            // delete old config data
+                            $oOldConfigDb->delete('magnalister_config')->doDelete();
+                        }
+                    }
+                }
         }
 
         return parent::execute();

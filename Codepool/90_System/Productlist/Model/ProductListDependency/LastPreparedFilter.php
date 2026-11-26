@@ -21,7 +21,7 @@ MLFilesystem::gi()->loadClass('ProductList_Model_ProductListDependency_SelectFil
 class ML_ProductList_Model_ProductListDependency_LastPreparedFilter extends ML_ProductList_Model_ProductListDependency_SelectFilter_Abstract {
     
     protected $aFilterValues = null;
-        
+
     /**
      * render current filter form-field
      * @param ML_Core_Controller_Abstract $oController
@@ -45,24 +45,71 @@ class ML_ProductList_Model_ProductListDependency_LastPreparedFilter extends ML_P
             $aValues = array(
                 'all' => array('value' => 'all', 'label' => MLI18n::gi()->get('Productlist_Filter_aLastPrepared_all')),
             );
-            $sField = MLDatabase::getPrepareTableInstance()->getPreparedTimestampFieldName();
-            $aField = MLDatabase::getPrepareTableInstance()->getTableInfo($sField);
+            $oPrepare = MLDatabase::getPrepareTableInstance();
+            $sField = $oPrepare->getPreparedTimestampFieldName();
+            $aField = $oPrepare->getTableInfo($sField);
             $sSql = "
-                SELECT DISTINCT DATE_FORMAT(".$sField.", '%Y-%m-%d %H:%i')
-                FROM ".MLDatabase::getPrepareTableInstance()->getTableName()."
-                WHERE " . MLDatabase::getPrepareTableInstance()->getMarketplaceIdFieldName() . "='" . MLModule::gi()->getMarketPlaceId() . "'
+                SELECT DATE_FORMAT(".$sField.", '%Y-%m-%d %H:%i') AS preparedts, PreparedTSIsUTC AS isutc
+                FROM ".$oPrepare->getTableName()."
+                WHERE ".$oPrepare->getMarketplaceIdFieldName()."='".MLModule::gi()->getMarketPlaceId()."'
                 ".($aField['Default'] !== null ? "AND ".$sField." != '".$aField['Default']."'" : '')."
-                ORDER BY ".$sField." DESC
+                GROUP BY DATE_FORMAT(".$sField.", '%Y-%m-%d %H:%i'), PreparedTSIsUTC
+                ORDER BY PreparedTSIsUTC DESC, MAX(".$sField.") DESC
                 LIMIT 100
             ";
-            foreach (MLDatabase::getDbInstance()->fetchArray($sSql, true) as $sDateTime) {
-                $aValues[$sDateTime] = array('value' => $sDateTime, 'label' => date (MLI18n::gi()->get('Productlist_Filter_aLastPrepared_dateFormat'), strtotime($sDateTime)));
+            $oLegacyTimeZone = $this->getLegacyDisplayTimeZone();
+            $sFormat = MLI18n::gi()->get('Productlist_Filter_aLastPrepared_dateFormat');
+            $aRows = MLDatabase::getDbInstance()->fetchArray($sSql);
+            foreach (is_array($aRows) ? $aRows : array() as $aRow) {
+                $sDateTime = $aRow['preparedts'];
+                if (empty($sDateTime)) {
+                    continue;
+                }
+                $blUtc = (bool)$aRow['isutc'];
+                // New UTC rows are localized in the browser. Legacy labels retain their previous conversion.
+                $oDate = new DateTime($sDateTime, $blUtc ? new DateTimeZone('UTC') : null);
+                if (!$blUtc && $oLegacyTimeZone !== null) {
+                    $oDate->setTimezone($oLegacyTimeZone);
+                }
+                $sValue = ($blUtc ? 'utc:' : '').$sDateTime;
+                $aValues[$sValue] = array(
+                    'value' => $sValue,
+                    'label' => $oDate->format($sFormat)
+                );
+                if ($blUtc) {
+                    $aValues[$sValue]['utc'] = $oDate->format('Y-m-d\\TH:i:s\\Z');
+                    $aValues[$sValue]['dateformat'] = $sFormat;
+                }
             }
+
             $this->aFilterValues = $aValues;
         }
         return $this->aFilterValues;
     }
     
+    /** @return DateTimeZone|null The display setting used before UTC preparation timestamps. */
+    protected function getLegacyDisplayTimeZone() {
+        $sTimeZone = MLShop::gi()->getTimeZoneOnlyForShow();
+        if (is_string($sTimeZone) && $sTimeZone !== '') {
+            try {
+                return new DateTimeZone($sTimeZone);
+            } catch (Exception $e) {
+                // Keep the legacy wall-clock label when the old display setting is invalid.
+            }
+        }
+        return null;
+    }
+
+    /** Keep legacy and UTC rows separate even when their stored clock values coincide. */
+    protected function getTimestampCondition($sPrefix = '') {
+        $sValue = $this->getFilterValue();
+        $blUtc = strpos($sValue, 'utc:') === 0;
+        $sTimestamp = $blUtc ? substr($sValue, 4) : $sValue;
+        return "DATE_FORMAT(".$sPrefix.MLDatabase::getPrepareTableInstance()->getPreparedTimestampFieldName().
+            ", '%Y-%m-%d %H:%i') = '".MLDatabase::getDbInstance()->escape($sTimestamp)."'".
+            " AND ".$sPrefix."PreparedTSIsUTC = ".($blUtc ? 1 : 0);
+    }
+
     /**
      * returns array with in or not in ident-type query-values
      * @return array array('in' => (array||null), 'notIn' => (array||null)) if null, filter-part is not active
@@ -81,7 +128,7 @@ class ML_ProductList_Model_ProductListDependency_LastPreparedFilter extends ML_P
                 FROM ".MLDatabase::getPrepareTableInstance()->getTableName()." prepare
                 INNER JOIN ".$sProductTable." variant ON prepare.".MLDatabase::getPrepareTableInstance()->getProductIdFieldName()." = variant.id
                 INNER JOIN ".$sProductTable." master ON variant.parentid = master.id
-                WHERE DATE_FORMAT(prepare.".MLDatabase::getPrepareTableInstance()->getPreparedTimestampFieldName().", '%Y-%m-%d %H:%i') = '".MLDatabase::getDbInstance()->escape($sValue)."'
+                WHERE ".$this->getTimestampCondition('prepare.')."
                 AND prepare.".MLDatabase::getPrepareTableInstance()->getMarketplaceIdFieldName()." = '".MLModule::gi()->getMarketPlaceId()."'
                 GROUP BY master.id
             ";
@@ -109,7 +156,7 @@ class ML_ProductList_Model_ProductListDependency_LastPreparedFilter extends ML_P
                 SELECT COUNT(*)
                   FROM ".MLDatabase::getPrepareTableInstance()->getTableName()."
                  WHERE     " . MLDatabase::getPrepareTableInstance()->getMarketplaceIdFieldName() . " = '" . MLModule::gi()->getMarketPlaceId() . "'
-                       AND DATE_FORMAT(".MLDatabase::getPrepareTableInstance()->getPreparedTimestampFieldName().", '%Y-%m-%d %H:%i') = '".MLDatabase::getDbInstance()->escape($sValue)."'
+                       AND ".$this->getTimestampCondition()."
                        AND ".MLDatabase::getPrepareTableInstance()->getProductIdFieldName()." = '".(int)$oProduct->get('id')."'
             ") > 0 ? true : false;
         }

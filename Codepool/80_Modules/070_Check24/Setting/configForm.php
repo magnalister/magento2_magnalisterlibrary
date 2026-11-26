@@ -35,17 +35,9 @@ MLSetting::gi()->add('check24_config_account', array(
                 'type' => 'string',
             ),
             array(
-                'name' => 'ftpserver',
-                'type' => 'string',
-            ),
-            array(
                 'name' => 'mppassword',
                 'type' => 'password',
                 'savevalue' => '__saved__'
-            ),
-            array(
-                'name' => 'port',
-                'type' => 'string',
             ),
             array(
                 'name' => 'csvurl',
@@ -134,15 +126,15 @@ MLSetting::gi()->add('check24_config_prepare', array(
             ),
             array(
                 'name' => 'installation_service',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'removal_old_item',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'removal_packaging',
-                'type' => 'select',
+                'type' => 'string',
             ),
             array(
                 'name' => 'available_service_product_ids',
@@ -216,7 +208,7 @@ MLSetting::gi()->add('check24_config_sync', array(
 MLSetting::gi()->add('check24_config_orderimport', array(
     'importactive' => array(
         'fields' => array(
-            array(
+            'importactive' => array(
                 'name' => 'importactive',
                 'type' => 'subFieldsContainer',
                 'subfields' => array(
@@ -224,16 +216,12 @@ MLSetting::gi()->add('check24_config_orderimport', array(
                     'preimport.start' => array('name' => 'preimport.start', 'type' => 'datepicker'),
                 ),
             ),
-            array(
+            'customergroup' => array(
                 'name' => 'customergroup',
                 'type' => 'select',
             ),
-            array(
+            'orderimport.shop' => array(
                 'name' => 'orderimport.shop',
-                'type' => 'select',
-            ),
-            array(
-                'name' => 'orderstatus.open',
                 'type' => 'select',
             ),
             'orderimport.shippingmethod' => array(
@@ -243,6 +231,10 @@ MLSetting::gi()->add('check24_config_orderimport', array(
                 'expert' => true,
             ),
             'orderimport.paymentmethod' =>'{#setting:formfields__orderimport.paymentmethod#}',
+            'orderstatus.open' => array(
+                'name' => 'orderstatus.open',
+                'type' => 'select',
+            ),
         ),
     ),
     'mwst' => array(

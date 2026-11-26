@@ -1,3 +1,20 @@
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
+ *
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
+ *
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2024 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
+ */
+
 (function($) {
     /**
      * response:{
@@ -14,10 +31,12 @@
     var sJsonMessage = '';
     var aStatistic = [];
     var blError, fPercent, fMainPercent, eDialog, eMainElement, async2sync, iTimeStart, iCurrentStep, iSuccessCount;
+    var initialAnimationTimeout = null; // Stores initial 10% animation timeout for cleanup
     var oOptions={
         iInterval            : 500,
         sOffset             : 'offset',
         sAddParam           : '',
+        aAddParam: [],
         aSteps              : [
 //            {sKey:'step',sValue:1,sI18n:'step 1'},
 //            {sKey:'step',sValue:2,sI18n:'step 2'},
@@ -57,6 +76,11 @@
             ], 
             beforeClose : function(){
                 window.clearInterval(async2sync);
+                // Clear initial animation timeout if dialog closes early
+                if (initialAnimationTimeout !== null) {
+                    window.clearTimeout(initialAnimationTimeout);
+                    initialAnimationTimeout = null;
+                }
                 eDialog.find('[data-interval]').each(function(){
                     window.clearInterval($(this).attr('data-interval'));
                 });
@@ -105,6 +129,13 @@
         },
         percent:function(f){
             if(typeof f !=='undefined'){
+                // Only accept higher percent values (never go backwards)
+                // Exception: f=0 is allowed for reset/initial state
+                if(f !== 0 && fPercent > 0 && f < fPercent){
+                    // Ignore lower values - keep current percent
+                    return fPercent;
+                }
+
                 var setPercent=function(f,eCurrentStep){
                     if(eCurrentStep.length!==0){
                         var eBar=eCurrentStep.find('.progressPercent');
@@ -161,7 +192,7 @@
             eDialog.find('.debug-ajax>.play').attr('disabled', false);
             eDialog.find('.debug-ajax>.loop').attr('disabled', true);
             eDialog.find(".successBoxBlue").css("display", "none");
-            if( typeof aStatistic.success !== "undefinded") {
+            if( typeof aStatistic.success !== "undefined") {
                 var str = (oOptions.oI18n.sSuccess + "").replace("{1}", aStatistic.success+"").replace("{2}", aStatistic.total+"");
                 str += sJsonMessage;
                 eDialog.find(".infoBox").html( str +"<br>" +eDialog.find(".infoBox").html());
@@ -183,7 +214,7 @@
                 
             eDialog.parent().find('.ui-dialog-buttonpane').css('display','block');
             if(eDialog.parent().find('.ui-dialog-buttonpane button:visible').length===0){
-                eDialog.parent().find('.ui-dialog-buttonpane').css('display','none'); 
+                eDialog.parent().find('.ui-dialog-buttonpane').css('display','none');
             }
             if(!oOptions.blDebug||blDebugPlay){
                 oOptions.onFinalize(blError);
@@ -192,7 +223,229 @@
         getMainElement:function(){
             return eMainElement;
         },
-        init:function(options){
+        serializeFormData(sData, iOffset, iTotal) {
+            sData = eMainElement.serializeArray();
+            var oOffset = {name: oOptions.sOffset, value: iOffset};
+            sData.push(oOffset);
+            if (iTotal > 0) {
+                var oTotal = {name: 'ml[total]', value: iTotal};
+                sData.push(oTotal);
+            }
+            var pairs = oOptions.sAddParam.split("&");
+
+            pairs.forEach(function (pair) {
+                var keyValue = pair.split("=");
+                var oParam = {name: keyValue[0], value: keyValue[1]};
+                sData.push(oParam);
+            });
+            return mlSerializer.prepareSerializedDataForAjax(sData);
+        }, handleAjaxNotJsonResponse(data) {
+            var base64decode = function (data) {
+                var b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+                var o1, o2, o3, h1, h2, h3, h4, bits, i = 0, ac = 0, dec = "", tmp_arr = [];
+                if (!data) {
+                    return data;
+                }
+                data += '';
+                do {
+                    h1 = b64.indexOf(data.charAt(i++));
+                    h2 = b64.indexOf(data.charAt(i++));
+                    h3 = b64.indexOf(data.charAt(i++));
+                    h4 = b64.indexOf(data.charAt(i++));
+                    bits = h1 << 18 | h2 << 12 | h3 << 6 | h4;
+                    o1 = bits >> 16 & 0xff;
+                    o2 = bits >> 8 & 0xff;
+                    o3 = bits & 0xff;
+                    if (h3 == 64) {
+                        tmp_arr[ac++] = String.fromCharCode(o1);
+                    } else if (h4 == 64) {
+                        tmp_arr[ac++] = String.fromCharCode(o1, o2);
+                    } else {
+                        tmp_arr[ac++] = String.fromCharCode(o1, o2, o3);
+                    }
+                } while (i < data.length);
+                dec = tmp_arr.join('');
+                return dec;
+            }
+            var extractLastMarker = function (c) {
+                var startpos = c.lastIndexOf('{#'), endpos = c.slice(startpos).lastIndexOf('#}');
+                return c.slice(startpos + 2, startpos + endpos);
+            }
+            var json = {};
+            try {
+                var m = extractLastMarker(data);
+                b = JSON.parse(base64decode(m));
+                if (typeof b.Complete != 'undefined' && b.Complete == 'true') {
+                    json.success = true;
+                } else if (b.Done == b.Total) {
+                    json.success = true;
+                } else {
+                    json = {
+                        offset: b.Done,
+                        info: {total: b.Total}
+                    };
+                }
+            } catch (e) {
+                json = {
+                    offset: 0,
+                    info: {total: 0},
+                    error: true,
+                };
+                blJSError = true;
+                
+                // Show part of the breaking response for debugging
+                var responsePreview = "";
+                if (data && typeof data === 'string' && data.length > 0) {
+                    responsePreview = "<br/><strong>Response Preview:</strong><br/>";
+                    responsePreview += "<div style='background: #f8f8f8; border: 1px solid #ddd; padding: 10px; margin: 5px 0; font-family: monospace; white-space: pre-wrap; max-height: 150px; overflow-y: auto; font-size: 12px;'>";
+                    // Show first 500 characters of the response
+                    responsePreview += data.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    responsePreview += "</div>";
+                }
+                
+                eDialog.find(".requestErrorBox").html(
+                    eDialog.find(".requestErrorBox").html() + 
+                    "<br />Json Encoding Error" + 
+                    responsePreview + 
+                    "<br>" + oOptions.oI18n.sError
+                ).css("display", "block");
+            }
+            return json;
+        }, debugModeEventAssignment:function(fAjax) {
+            eDialog.find('.debug-ajax>.next').click(function () {
+                if (eDialog.find(".successBoxBlue").is(':hidden')) {
+                    oOptions.onFinalize(blError);
+                } else {
+                    eDialog.find('.debug-ajax>.next').attr('disabled', true);
+                    eDialog.find('.debug-ajax>.play').attr('disabled', true);
+                    eDialog.find('.debug-ajax>.loop').attr('disabled', true);
+                    fAjax();
+                }
+            });
+            eDialog.find('.debug-ajax>.loop').click(function () {
+                var sOrg = oOptions.sAddParam;
+                oOptions.sAddParam += "&" + oOptions.sDebugLoopParam;
+                eDialog.find('.debug-ajax>.next').trigger('click');
+                oOptions.sAddParam = sOrg;
+            });
+            eDialog.find('.debug-ajax>.play').click(function () {
+                eDialog.find('.debug-ajax>.next').attr('disabled', true);
+                if (eDialog.find(".successBoxBlue").is(':hidden')) {
+                    oOptions.onFinalize(blError);
+                } else {
+                    eDialog.find('.debug-ajax>.next').attr('disabled', true);
+                    eDialog.find('.debug-ajax>.play').attr('disabled', true);
+                    eDialog.find('.debug-ajax>.loop').attr('disabled', true);
+                    eDialog.find('.debug-ajax>.pause').attr('disabled', false);
+                    async2sync = window.setInterval(function () {
+                        fAjax();
+                    }, oOptions.iInterval);
+                }
+            });
+            eDialog.find('.debug-ajax>.pause').click(function () {
+                if (async2sync !== null) {
+                    window.clearInterval(async2sync);
+                    async2sync = null;
+                }
+                eDialog.find('.debug-ajax>.pause').attr('disabled', true);
+                eDialog.find('.debug-ajax>.next').attr('disabled', true);
+                eDialog.find('.debug-ajax>.play').attr('disabled', true);
+                eDialog.find('.debug-ajax>.loop').attr('disabled', true);
+            });
+        }, handleAjaxErrorResponse:function(jqXHR, aRequestData, sUrl, sType, sData) {
+            var json = [];
+            json = {
+                offset: 0,
+                info: {total: 0},
+                error: true,
+            };
+            blJSError = true;
+            oMethods.error(true);
+            eDialog.find(".requestErrorBox").html(eDialog.find(".requestErrorBox").html() + '<br />Status: ' + jqXHR.status + "<br />Error: " + jqXHR.statusText + "<br>" + oOptions.oI18n.sError).css("display", "block");
+            aRequestData.push({
+                step: iCurrentStep,
+                percent: oMethods.percent(),
+                mainPercent: fMainPercent,
+                response: json,
+                request: {url: sUrl, type: sType, data: sData}
+            });
+        }, handleAjaxSuccessResponse:function(data, iOffset, blNext, iTotal, aRequestData, sUrl, sType, sData) {
+            if (async2sync === null) {
+                eDialog.find('.debug-ajax>.next').attr('disabled', false);
+                eDialog.find('.debug-ajax>.play').attr('disabled', false);
+                eDialog.find('.debug-ajax>.loop').attr('disabled', false);
+            }
+            try {
+                var json = JSON.parse(data);
+                oOptions.onResponse(data);
+            } catch (err) {
+                var json = this.handleAjaxNotJsonResponse(data);
+            }
+            var eContent = oMethods.content();
+            if (eContent.html() === '') {
+                eContent.removeClass('ui-widget-content');
+            } else {
+                eContent.addClass('ui-widget-content');
+            }
+            if (typeof json.error !== "undefined" && json.error === true) {
+                oMethods.error(true);
+            }
+            if (
+                (typeof json.success !== "undefined" && json.success === true)
+                ||
+                (typeof json.Complete !== "undefined" && json.Complete === "true")
+            ) {
+                iTimeStart = new Date().getTime();
+                if (iCurrentStep + 1 === oOptions.aSteps.length || oOptions.aSteps.length === 0) {
+                    oMethods.percent(100);
+                    iOffset = 0;
+                } else {
+                    oMethods.percent(100);
+                    iOffset = 0;
+                    iCurrentStep++;
+                    oMethods.percent(0);
+                    blNext = true;
+                }
+            } else {
+                oMethods.percent(json.offset / json.info.total * 100);
+                iOffset = json.offset;
+                iTotal = json.info.total;
+                blNext = true;
+            }
+//                                alert(JSON.stringify(json,null,'\t')/*.replace(/\n/g,'<br>').replace(/\t/g,'&nbsp;&nbsp;&nbsp;')*/);
+            if (typeof json.error === "undefined" || json.error === false) {
+                iSuccessCount++;
+            }
+            if (typeof json.info !== "undefined" && typeof json.info.total !== "undefined" && json.info.total > 0) {
+                // Use server-reported processed count (json.offset) instead of counting AJAX roundtrips,
+                // otherwise the completion-marker response (success:true) inflates the success counter
+                // and produces "2 of 1" style output. Fall back to iSuccessCount when offset is missing.
+                var iServerProcessed = (typeof json.offset !== "undefined" && json.offset !== null)
+                    ? parseInt(json.offset, 10)
+                    : iSuccessCount;
+                if (isNaN(iServerProcessed)) {
+                    iServerProcessed = iSuccessCount;
+                }
+                aStatistic = {
+                    total: json.info.total,
+                    success: Math.min(iServerProcessed, json.info.total)
+                };
+                if (typeof json.message !== "undefined") {
+                    sJsonMessage = json.message;
+                }
+
+            }
+            if (typeof json.success === "undefined" || json.success === false) {
+                aRequestData.push({
+                    step: iCurrentStep,
+                    percent: oMethods.percent(),
+                    mainPercent: fMainPercent,
+                    response: json,
+                    request: {url: sUrl, type: sType, data: sData}
+                });
+            }
+            return {iOffset, blNext, iTotal};
+        }, init:function(options){
             return this.each(function() {
                 $.extend(true,oOptions, options);
                 blError=false;
@@ -202,9 +455,10 @@
                 iCurrentStep=0;
                 iSuccessCount = 0;
                 iTimeStart=new Date().getTime();
-                var aRequestData=[];
-                var iOffset = 0;
-                var blNext = true;
+                let aRequestData=[];
+                let iOffset = 0;
+                let iTotal = 0;
+                let blNext = true;
                 eMainElement=$(this);
                 while(eMainElement.prop('tagName')!=='FORM'&& eMainElement.prop('tagName')!=='A'){
                     eMainElement=eMainElement.parent();
@@ -212,7 +466,7 @@
                 oOptions.oI18n.sTitle = eMainElement.attr('title');
                 eDialog=(function(){
                     $('#recursiveAjaxDialog').remove();
-                    var sHtml = "<div id=\"recursiveAjaxDialog\" class=\"dialog2\" title=\""+oOptions.oI18n.sTitle+"\">"+ 
+                    var sHtml = "<div id=\"recursiveAjaxDialog\" class=\"dialog2\" title=\"" + oOptions.oI18n.sTitle + "\">" +
                                 "   <p class=\"successBoxBlue\">"+oOptions.oI18n.sProcess+"</p>"+
                                 "   <p class=\"successBox\" style=\"display:none\">"+oOptions.oI18n.sSuccessLabel+"</p>"+
                                 "   <p class=\"errorBox\" style=\"display:none\"></p>"+
@@ -314,6 +568,33 @@
                 })();
                 oMethods.content(oOptions.oI18n.sContent);
                 oMethods.percent(0,0);
+
+                // Start slow step-by-step initial animation to 10% for visual feedback
+                // This also sets fPercent incrementally so the guard clause works correctly
+                // (prevents progress bar from going backwards if AJAX returns < current%)
+                // IMPORTANT: Only run animation when NOT in debug mode to avoid conflicts
+                if(!oOptions.blDebug){
+                    (function animateInitialProgress() {
+                        var currentStep = 0;
+                        var targetPercent = 10;
+                        var stepDelay = 200; // 200ms per step = 2 seconds total for 10%
+
+                        function nextStep() {
+                            currentStep++;
+                            if (currentStep <= targetPercent) {
+                                oMethods.percent(currentStep);
+                                initialAnimationTimeout = setTimeout(nextStep, stepDelay);
+                            } else {
+                                initialAnimationTimeout = null; // Clear reference after completion
+                            }
+                        }
+
+                        // Start first step after short delay
+                        initialAnimationTimeout = setTimeout(nextStep, stepDelay);
+                    })();
+                }
+
+
                 var fAjax = function() {
                     if(blNext){
                         blNext=false;
@@ -324,7 +605,13 @@
                         if(eMainElement.prop('tagName')==='FORM'){
                             sUrl=eMainElement.attr("action");
                             sType=eMainElement.attr("method");
-                            sData=eMainElement.serialize() + "&"+oOptions.sOffset+"=" + iOffset+ (oOptions.sAddParam===''?'':'&'+oOptions.sAddParam);
+                            if(oOptions.aAddParam.length > 0){
+                                sData = oMethods.serializeFormData(sData, iOffset, iTotal);
+                            }else {
+                                sData = eMainElement.serialize() + "&" + oOptions.sOffset + "=" + iOffset + (oOptions.sAddParam === '' ? '' : '&' + oOptions.sAddParam);
+                            }
+                            //console.log(aData);
+
                         }else{//A
                             sUrl=eMainElement.attr("href");
                             sType=eMainElement.attr("get");
@@ -339,128 +626,13 @@
                             type: sType,
                             data: sData,
                             error: function (jqXHR, textStatus, errorThrown) {
-                                var json = [];
-                                json = {
-                                        offset:0,
-                                        info:{total:0},
-                                        error:true,
-                                    };
-                                blJSError = true;
-                                oMethods.error(true);
-                                eDialog.find(".requestErrorBox").html(eDialog.find(".requestErrorBox").html() +   '<br />Status: ' + jqXHR.status + "<br />Error: " + jqXHR.statusText + "<br>" + oOptions.oI18n.sError).css("display", "block");
-                                aRequestData.push({step: iCurrentStep, percent: oMethods.percent(), mainPercent: fMainPercent, response: json, request: {url: sUrl, type: sType, data: sData}});
+                                oMethods.handleAjaxErrorResponse(jqXHR, aRequestData, sUrl, sType, sData);
                             },
                             success: function(data) {
-                                if(async2sync===null){
-                                    eDialog.find('.debug-ajax>.next').attr('disabled', false);
-                                    eDialog.find('.debug-ajax>.play').attr('disabled', false);
-                                    eDialog.find('.debug-ajax>.loop').attr('disabled', false);
-                                }
-                                try{
-                                    var json = $.parseJSON( data );oOptions.onResponse(data);
-                                }catch(err){
-                                    var base64decode=function(data){
-                                        var b64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-                                        var o1,o2,o3,h1,h2,h3,h4,bits,i=0,ac=0,dec="",tmp_arr=[];
-                                        if(!data){
-                                            return data;
-                                        } 
-                                        data+='';
-                                        do{
-                                            h1=b64.indexOf(data.charAt(i++));
-                                            h2=b64.indexOf(data.charAt(i++));
-                                            h3=b64.indexOf(data.charAt(i++));
-                                            h4=b64.indexOf(data.charAt(i++));
-                                            bits=h1<<18|h2<<12|h3<<6|h4;
-                                            o1=bits>>16&0xff;
-                                            o2=bits>>8&0xff;
-                                            o3=bits&0xff;
-                                            if(h3==64){
-                                                tmp_arr[ac++]=String.fromCharCode(o1);
-                                            }else if(h4==64){
-                                                tmp_arr[ac++]=String.fromCharCode(o1,o2);
-                                            }else{
-                                                tmp_arr[ac++]=String.fromCharCode(o1,o2,o3);
-                                            }
-                                        }while(i<data.length);
-                                        dec=tmp_arr.join('');
-                                        return dec;
-                                    }
-                                    var extractLastMarker=function(c){
-                                        var startpos=c.lastIndexOf('{#'),endpos=c.slice(startpos).lastIndexOf('#}');
-                                        return c.slice(startpos+2,startpos+endpos);
-                                    }
-                                    var json={};
-                                    try {
-                                        var m=extractLastMarker(data);
-                                        b=JSON.parse(base64decode(m));
-                                        if(typeof b.Complete!='undefined' && b.Complete=='true'){
-                                           json.success=true;
-                                        }else if(b.Done==b.Total){
-                                           json.success=true;
-                                        }else{
-                                            json={
-                                                offset:b.Done,
-                                                info:{total:b.Total}
-                                            };
-                                        }
-                                    } catch(e){
-                                        json={
-                                                offset:0,
-                                                info:{total:0},
-                                                error:true,
-                                            };
-                                        blJSError = true;
-                                        eDialog.find(".requestErrorBox").html(eDialog.find(".requestErrorBox").html() +  "<br />Json Encoding Error" + "<br>" + oOptions.oI18n.sError).css("display", "block");
-                                    }
-                                }
-                                var eContent = oMethods.content();
-                                if (eContent.html() === '') {
-                                    eContent.removeClass('ui-widget-content');
-                                } else {
-                                    eContent.addClass('ui-widget-content');
-                                }
-                                if (typeof json.error !== "undefined" && json.error === true) {
-                                    oMethods.error(true);
-                                }
-                                if (
-                                        (typeof json.success !== "undefined" && json.success === true)
-                                        ||
-                                        (typeof json.Complete !== "undefined" && json.Complete === "true")
-                                ) {
-                                    iTimeStart=new Date().getTime();
-                                    if (iCurrentStep + 1 === oOptions.aSteps.length || oOptions.aSteps.length === 0) {
-                                        oMethods.percent(100);
-                                        iOffset = 0;
-                                    } else {
-                                        oMethods.percent(100);
-                                        iOffset = 0;
-                                        iCurrentStep++;
-                                        oMethods.percent(0);
-                                        blNext = true;
-                                    }
-                                } else {
-                                    oMethods.percent(json.offset / json.info.total * 100);
-                                    iOffset = json.offset;
-                                    blNext = true;
-                                }
-//                                alert(JSON.stringify(json,null,'\t')/*.replace(/\n/g,'<br>').replace(/\t/g,'&nbsp;&nbsp;&nbsp;')*/);
-                                if (typeof json.error === "undefined" || json.error === false) {
-                                    iSuccessCount ++;
-                                }
-                                if(typeof json.info !== "undefined" && typeof json.info.total !== "undefined" && json.info.total > 0){
-                                    aStatistic = { 
-                                        total : json.info.total,
-                                        success : iSuccessCount
-                                    };
-                                    if(typeof json.message !== "undefined"){
-                                        sJsonMessage = json.message;
-                                    }
-                                        
-                                }
-                                if (typeof json.success === "undefined" || json.success === false) {
-                                    aRequestData.push({step: iCurrentStep, percent: oMethods.percent(), mainPercent: fMainPercent, response: json, request: {url: sUrl, type: sType, data: sData}});
-                                }
+                                const __ret = oMethods.handleAjaxSuccessResponse(data, iOffset, blNext, iTotal, aRequestData, sUrl, sType, sData);
+                                iOffset = __ret.iOffset;
+                                blNext = __ret.blNext;
+                                iTotal = __ret.iTotal;
                             }
                         });
                     }
@@ -470,46 +642,7 @@
                         fAjax(); 
                     },oOptions.iInterval);
                 }else{
-                    eDialog.find('.debug-ajax>.next').click(function() {
-                        if (eDialog.find(".successBoxBlue").is(':hidden')) {
-                            oOptions.onFinalize(blError);
-                        } else {
-                            eDialog.find('.debug-ajax>.next').attr('disabled',true);
-                            eDialog.find('.debug-ajax>.play').attr('disabled',true);
-                            eDialog.find('.debug-ajax>.loop').attr('disabled', true);
-                            fAjax();
-                        }
-                    });
-                    eDialog.find('.debug-ajax>.loop').click(function() {
-                        var sOrg = oOptions.sAddParam;
-                        oOptions.sAddParam += "&"+oOptions.sDebugLoopParam;
-                        eDialog.find('.debug-ajax>.next').trigger('click');
-                        oOptions.sAddParam = sOrg;
-                    });
-                    eDialog.find('.debug-ajax>.play').click(function() {
-                        eDialog.find('.debug-ajax>.next').attr('disabled',true);
-                        if(eDialog.find(".successBoxBlue").is(':hidden')){
-                            oOptions.onFinalize(blError);
-                        } else {
-                            eDialog.find('.debug-ajax>.next').attr('disabled',true);
-                            eDialog.find('.debug-ajax>.play').attr('disabled',true);
-                            eDialog.find('.debug-ajax>.loop').attr('disabled', true);
-                            eDialog.find('.debug-ajax>.pause').attr('disabled',false);
-                            async2sync=window.setInterval(function(){
-                                fAjax(); 
-                            },oOptions.iInterval);
-                        }
-                    });
-                    eDialog.find('.debug-ajax>.pause').click(function() {
-                        if(async2sync!==null){
-                            window.clearInterval(async2sync);
-                            async2sync=null;
-                        }
-                        eDialog.find('.debug-ajax>.pause').attr('disabled',true);
-                        eDialog.find('.debug-ajax>.next').attr('disabled',true);
-                        eDialog.find('.debug-ajax>.play').attr('disabled',true);
-                        eDialog.find('.debug-ajax>.loop').attr('disabled', true);
-                    });
+                    oMethods.debugModeEventAssignment(fAjax);
                 }
             });
         }

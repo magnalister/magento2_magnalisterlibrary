@@ -36,4 +36,5 @@
  */
 
 MLSetting::gi()->iDisplayLogLifeTime = 60*60*24*3;//3 days
-MLSetting::gi()->add('aLogPatterns', '/OrderImport_*|SyncOrderStatus_*|MagnaConnect*|update|deleted_*|Events_*|synchinventory*/');
+/* @see \ML_Core_Model_Log::add "aLogPatterns" won't be used anymore, it makes everything more complicated, we can watch it more if we find resoable usage for it */
+MLSetting::gi()->add('aLogPatterns', '/OrderImport_*|OrderImport_*|SyncOrderStatus_*|MagnaConnect*|update|deleted_*|Events_*|synchinventory*/');

@@ -1,24 +1,41 @@
-<?php 
-    /* @var $this  ML_Productlist_Controller_Widget_ProductList_Abstract */
-    /* @var $oProduct ML_Shop_Model_Product_Abstract */
-    /* @var $aAdditional array */
-     if (!class_exists('ML', false))
-         throw new Exception();
+<?php
+/*
+ * 888888ba                 dP  .88888.                    dP
+ * 88    `8b                88 d8'   `88                   88
+ * 88aaaa8P' .d8888b. .d888b88 88        .d8888b. .d8888b. 88  .dP  .d8888b.
+ * 88   `8b. 88ooood8 88'  `88 88   YP88 88ooood8 88'  `"" 88888"   88'  `88
+ * 88     88 88.  ... 88.  .88 Y8.   .88 88.  ... 88.  ... 88  `8b. 88.  .88
+ * dP     dP `88888P' `88888P8  `88888'  `88888P' `88888P' dP   `YP `88888P'
+ *
+ *                          m a g n a l i s t e r
+ *                                      boost your Online-Shop
+ *
+ * -----------------------------------------------------------------------------
+ * (c) 2010 - 2025 RedGecko GmbH -- http://www.redgecko.de
+ *     Released under the MIT License (Expat)
+ * -----------------------------------------------------------------------------
+ */
+
+/* @var $this  ML_Productlist_Controller_Widget_ProductList_Abstract */
+/* @var $oProduct ML_Shop_Model_Product_Abstract */
+/* @var $aAdditional array */
+ if (!class_exists('ML', false))
+     throw new Exception();
 ?>
+
 <?php if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {?>
     <?php $oI18n = MLI18n::gi();
 
     $oHelper = MLHelper::gi('Model_Service_Product');
     $oHelper->setProduct($oProduct);
-    $dbPrepareData = MLHelper::gi('Model_Service_Product')->addVariant($oProduct)->getData();
-    $prepareData = current($dbPrepareData);
+    $prepareData = MLHelper::gi('Model_Service_Product')->addVariant($oProduct)->getData();
     ?>
     <?php if (isset($aAdditional['aAmazonResult']) &&  is_array($aAdditional['aAmazonResult'])){ ?>
         <?php foreach($aAdditional['aAmazonResult'] as $iRow => $aResult){?>
             <?php $sInputId='amazonItemSearch_'.$oProduct->get('id').'_'.$iRow ?>
             <tr>
                 <td class="select">
-                    <input id="<?php echo $sInputId ?>"<?php echo($aResult['ASIN'] == $prepareData['ASIN'])?' checked="checked"':''?> type="radio" name="<?php echo MLHttp::gi()->parseFormFieldName('data')?>" value="<?php echo str_replace('"',"'",str_replace("'","\'",json_encode($aResult)))?>" />
+                    <input id="<?php echo $sInputId ?>"<?php echo(isset($prepareData['ASIN']) && $aResult['ASIN'] == $prepareData['ASIN'])?' checked="checked"':''?> type="radio" name="<?php echo MLHttp::gi()->parseFormFieldName('data')?>" value="<?php echo str_replace('"',"'",str_replace("'","\'",json_encode($aResult)))?>" />
                 </td>
                 <td class="title"><label for="<?php echo $sInputId ?>"><?php echo $aResult['Title']?></label></td>
                 <td class="category"><label for="<?php echo $sInputId ?>"><?php echo $aResult['CategoryName']?></label></td>
@@ -123,7 +140,7 @@
             ?>
             <script type="text/javascript">
                 function mlSubmitAmazonManualMatchingForm(eForm) {
-                    if (confirm('Do you want to redirect?') === true) {
+                    if (confirm('Do you want to redirect?[Developer mode]') === true) {
                         eForm.trigger('submit');
                     }
                 }

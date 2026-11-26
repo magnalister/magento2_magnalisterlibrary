@@ -21,6 +21,22 @@
 MLFilesystem::gi()->loadClass('Core_Controller_Abstract');
 
 class ML_Tools_Controller_Main_Tools_Filesystem_Tests extends ML_Core_Controller_Abstract {
+
+    public function __construct() {
+        if (!self::getTabVisibility()) {
+            MLHttp::gi()->redirect(array());
+            return;
+        }
+        parent::__construct();
+    }
+
+    /**
+     * The tests create, copy and move files, so they are only available in dev mode.
+     * @return bool
+     */
+    public static function getTabVisibility() {
+        return (bool)MLSetting::gi()->data('blDev');
+    }
     
     /**
      * tests for ML_Core_Helper_Filesystem
@@ -33,7 +49,11 @@ class ML_Tools_Controller_Main_Tools_Filesystem_Tests extends ML_Core_Controller
         $aReflectionMethods = array();
         foreach ($oReflection->getMethods() as $oReflectionMethod) {
             /* @var $oReflectionMethod ReflectionMethod */
-            $oReflectionMethod->setAccessible(true);
+            // Since PHP 8.1, setAccessible() does nothing: all properties and methods are accessible via Reflection.
+            // So on PHP 8.1 and newer the call is skipped (it is deprecated since PHP 8.5), on older PHP versions it still runs.
+            if (PHP_VERSION_ID < 80100) {
+                $oReflectionMethod->setAccessible(true);
+            }
             $aReflectionMethods[$oReflectionMethod->getName()] = $oReflectionMethod;
         }
         $aOut = array();

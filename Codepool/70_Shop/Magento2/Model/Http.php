@@ -222,9 +222,13 @@ class ML_Magento2_Model_Http extends ML_Shop_Model_Http_Abstract {
      * return url of specific shop images
      * @param string $sFiles
      */
-    public function getShopImageUrl() {
-        $storeManager = MLMagento2Alias::ObjectManagerProvider('\Magento\Store\Model\StoreManagerInterface');
-        return $storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA);
+    public function getShopImageUrl() { 
+        static $sShopImageUrl = null;
+        if ($sShopImageUrl === null) {
+            $storeManager = MLMagento2Alias::ObjectManagerProvider('\Magento\Store\Model\StoreManagerInterface');
+            $sShopImageUrl = $storeManager->getStore()->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA);
+        }
+        return $sShopImageUrl;
     }
 
     public function getOriginalShopImageUrl($sSrc) {

@@ -2,6 +2,9 @@
     throw new Exception(); ?>
 <?php if (array_key_exists('values', $aField) && is_array($aField['values'])): ?>
     <?php
+if(!empty($aField['value']) && !is_array($aField['value'])){
+    $aField['value'] = [$aField['value']];
+}
     $i = 0;
     foreach ($aField['values'] as $sOptionKey => $aImage) {
         ?>
