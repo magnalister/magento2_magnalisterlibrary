@@ -31,6 +31,10 @@ if (!class_exists('ML', false))
         <?php } ?>
     </div>
     <?php //new dBug($this->getNormalizedFormArray(),'',true);?>
+    <?php if ($this instanceof ML_Form_Controller_Widget_Form_PrepareAbstract && count($aOverrideSkus = $this->getProductOverrideSkus()) > 0) { ?>
+        <?php // magnalister.productoverrides.js shows title and description overrides of these SKUs in their field rows ?>
+        <div class="ml-override-form" data-ml-override-form="<?php echo htmlspecialchars(json_encode($aOverrideSkus), ENT_QUOTES) ?>" style="display:none"></div>
+    <?php } ?>
     <table class="attributesTable">
         <?php
             foreach ($this->getNormalizedFormArray() as $aFieldset) {

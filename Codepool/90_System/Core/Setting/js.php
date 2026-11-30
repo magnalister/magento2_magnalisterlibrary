@@ -36,7 +36,8 @@ if (ML::isInstalled()) {
         'close-message.js',
         'magnalister.serializedform.js',
         'magnalister.preparedtimestamp.js',
-        'magnalister.prepareform.recursive.ajax.js'
+        'magnalister.prepareform.recursive.ajax.js',
+        'magnalister.productoverrides.js'
     ), false); // false to make sure all these items appear at the beginning of the list.
                // All other js files will depend on those loaded here.
 } else {

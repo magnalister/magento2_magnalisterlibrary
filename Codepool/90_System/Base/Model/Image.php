@@ -197,7 +197,10 @@ class ML_Base_Model_Image {
                         if (MLShop::gi()->getShopSystemName() !== 'shopware') {// in shopware we use fallback method to get image via shopware services
                             MLMessage::gi()->addDebug('Image doesn\'t exist :'.$sSrc);
                         }
-                        throw new Exception;
+                        // The message matters: an exception without one is dropped by
+                        // MLMessage::add(), and the reason why an image was not resized
+                        // never reaches the log.
+                        throw new Exception('Image cannot be read, it is not resized: '.$sSrc, 1652878575);
                     }
                 } elseif ($oTable->get('skipCheck') == 1) { // setToActual
                     $oTable->destinationIsActual(true);

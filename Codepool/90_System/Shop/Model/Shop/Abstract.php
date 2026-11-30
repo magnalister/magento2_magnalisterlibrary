@@ -351,6 +351,41 @@ abstract class ML_Shop_Model_Shop_Abstract {
     }
 
     /**
+     * Net purchase prices the shop keeps, for the price floor in the API. A shop system that keeps
+     * none returns none.
+     *
+     * @param string[] $aSkus marketplace SKUs
+     * @return array currency (ISO code of the prices, or null) and prices (SKU => net price above 0)
+     */
+    public function getPurchasePrices(array $aSkus) {
+        return array('currency' => null, 'prices' => array());
+    }
+
+    /**
+     * Config key (mpid 0) of the product field the purchase price is read from; empty = the shop's own field.
+     */
+    const PURCHASE_FIELD_KEY = 'productanalysis.purchase.field';
+
+    /**
+     * Product fields the merchant may pick instead of the shop's own purchase price field.
+     *
+     * @return array field name => label; none for a shop system that does not offer a choice
+     */
+    public function getPurchasePriceFields() {
+        return array();
+    }
+
+    /**
+     * Gross selling prices of the shop. A shop system that does not read them returns none.
+     *
+     * @param string[] $aSkus marketplace SKUs
+     * @return array currency (ISO code of the prices, or null) and prices (SKU => gross price above 0)
+     */
+    public function getSalesPrices(array $aSkus) {
+        return array('currency' => null, 'prices' => array());
+    }
+
+    /**
      * It is useful to test special CRONs in Shopify, may be in future another cloud shop
      * @return array
      */

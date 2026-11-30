@@ -77,6 +77,25 @@ ob_start(); ?>
             </tr>
         </tbody>
     </table>
+    <?php if (isset($oModul)) {
+        // read by magnalister.productoverrides.js: where to ask for the overrides of the API, and its texts
+        $aOverridePost = MLHttp::gi()->getNeededFormFields();
+        $aOverridePost[MLHttp::gi()->parseFormFieldName('ajax')] = 'true';
+        $aOverrideTexts = array();
+        foreach (array('Tag', 'Tooltip', 'Details', 'Regular', 'BySource_mcp', 'BySource_merchant', 'ShopPriceChangedShort', 'KeepShort',
+                     'CancelShort', 'Change', 'Edit', 'NewPrice', 'SaveShort', 'Abort', 'Failed', 'FromApi',
+                     'CancelField') as $sKey) {
+            $aOverrideTexts[$sKey] = MLI18n::gi()->get('ProductOverride_'.$sKey);
+        }
+        ?>
+        <div id="ml-override-config" style="display:none"
+             data-url="<?php echo htmlspecialchars(MLHttp::gi()->getCurrentUrl(array('kind' => 'ajax')), ENT_QUOTES) ?>"
+             data-post="<?php echo htmlspecialchars(json_encode($aOverridePost), ENT_QUOTES) ?>"
+             data-field="<?php echo htmlspecialchars(MLHttp::gi()->parseFormFieldName('__'), ENT_QUOTES) ?>"
+             data-currency="<?php echo htmlspecialchars((string)$oModul->getConfig('currency'), ENT_QUOTES) ?>"
+             data-lang="<?php echo htmlspecialchars(strtolower(MLLanguage::gi()->getCurrentIsoCode()), ENT_QUOTES) ?>"
+             data-texts="<?php echo htmlspecialchars(json_encode($aOverrideTexts), ENT_QUOTES) ?>"></div>
+    <?php } ?>
     <?php 
         try {
             foreach (MLSetting::gi()->get('aModals') as $sModal) {

@@ -178,7 +178,7 @@ MLI18n::gi()->{'ebay_prepare_apply_form__field__strikeprice__label'} = 'Prix bar
 MLI18n::gi()->{'ebay_prepare_variations_groups'} = 'Groupes eBay';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippinginternationalcontainer__label'} = 'Expédition internationale';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__shippinglocalcontainer__hint'} = 'Options d\'expédition nationale<br /><br /><br />La mention "=GEWICHT" dans les frais d\'expéditio, calcule automatiquement le coût de l\'expédition par rapport au poids de l\'article.';
-MLI18n::gi()->{'ebay_prepare_variations_choose_mp_value'} = 'Utiliser la valeur d\'attribut eBay';
+MLI18n::gi()->{'ebay_prepare_variations_choose_mp_value'} = '{#i18n:attributes_matching_option_marketplace_value#}';
 MLI18n::gi()->{'ml_ebay_no_conditions_applicable_for_cat'} = 'Cette catégorie n\'autorise pas d\'indication sur l\'état de l\'article.';
 MLI18n::gi()->{'ebay_prepare_apply_form__field__bestofferenabled__hint'} = 'Si l\'option est activée,l\'acheteur peut proposer un prix';
 MLI18n::gi()->{'ebay_prepare_match_variations_saved'} = '{#i18n:attributes_matching_prepare_variations_saved#}';

@@ -8,6 +8,12 @@ if (!class_exists('ML', false))
 <?php
 if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {
     $aPrices = $this->getMarketplacePrice($oProduct);
+    // a price override of the API is shown here by magnalister.productoverrides.js
+    $oPriced = ($oProduct->get('parentid') == 0 && $oProduct->isSingle()) ? current($oProduct->getVariants()) : $oProduct;
+    $sOverrideSku = is_object($oPriced) && ($oProduct->get('parentid') != 0 || $oProduct->isSingle()) ? (string)$oPriced->getMarketPlaceSku() : '';
+    if ($sOverrideSku !== '') {
+        echo '<span data-ml-override-sku="'.htmlspecialchars($sOverrideSku, ENT_QUOTES).'" data-ml-override-field="price">';
+    }
     foreach ($aPrices as $iKey => $aPrice) {
 
         if ($iKey > 0) {
@@ -21,5 +27,8 @@ if ($this instanceof ML_Productlist_Controller_Widget_ProductList_Abstract) {
         ?>
     </span>
         <?php
+    }
+    if ($sOverrideSku !== '') {
+        echo '</span>';
     }
 }

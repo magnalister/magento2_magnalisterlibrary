@@ -26,6 +26,7 @@ if (ML::isInstalled()) {
         'magnalister.modal.css?%s',
         'magnalister.translation.modal.css?%s',
         'jqueryui/jquery-ui-1.13.3.custom.css?%s',
+        'magnalister.productoverrides.css?%s',
     ), true);
 } else {
     MLSetting::gi()->add('aInstallCss',array(

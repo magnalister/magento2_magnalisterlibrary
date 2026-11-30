@@ -17,8 +17,8 @@ MLI18n::gi()->{'attributes_matching_option_all'} = 'All';
 MLI18n::gi()->{'attributes_matching_option_please_select'} = 'Please select...';
 MLI18n::gi()->{'attributes_matching_option_auto_match'} = 'Auto matching';
 MLI18n::gi()->{'attributes_matching_option_reset_matching'} = 'Reset matching';
-MLI18n::gi()->{'attributes_matching_option_free_text'} = 'Specify own value';
-MLI18n::gi()->{'attributes_matching_option_marketplace_value'} = 'Use {#setting:currentMarketplaceName#} attributes-value';
+MLI18n::gi()->{'attributes_matching_option_free_text'} = 'Own value';
+MLI18n::gi()->{'attributes_matching_option_marketplace_value'} = '{#setting:currentMarketplaceName#} attribute value';
 MLI18n::gi()->{'attributes_matching_option_separator'} = '-------------------------------------------------------------';
 MLI18n::gi()->{'attributes_matching_additional_options'} = 'Additional Options';
 

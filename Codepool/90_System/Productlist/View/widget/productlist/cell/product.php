@@ -49,7 +49,7 @@ if (!class_exists('ML', false))
                    target="_self"><span><?php echo 'Debug Product' ?></span></a>
             </div>
         <?php } ?>
-        <div class="name"><?php echo $oProduct->setProductlistMode(true)->getName() ?></div>
+        <div class="name"<?php echo $sSku === '' ? '' : ' data-ml-override-sku="'.htmlspecialchars($sSku, ENT_QUOTES).'" data-ml-override-field="title"' ?>><?php echo $oProduct->setProductlistMode(true)->getName() ?></div>
         <div class="artNr" <?php echo $sSku === '' ? 'style="color:#e31a1c"' : ''; ?>><?php echo $this->__('Productlist_Header_sSku').': '.$sSku ?></div>
         <?php if ($sKey === 'pID') { ?>
             <div class="ml-product-id"><?php echo $this->__('ML_LABEL_PRODUCT_ID').': '.$iProductId ?></div>

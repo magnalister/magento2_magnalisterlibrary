@@ -308,8 +308,8 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
     }
 
     /**
-     * Checks whether there are some items prepared differently than in Variation Matching tab.
-     * If so, adds notice to
+     * Adds a notice when a product of this category is prepared with another matching than the
+     * one in the Attributes Matching tab.
      *
      * @param $sIdentifier
      * @param $sIdentifierName
@@ -317,57 +317,54 @@ class ML_Ebay_Controller_Ebay_Prepare_Variations extends ML_Form_Controller_Widg
     protected function checkAttributesFromDB($sIdentifier, $sIdentifierName)
     {
         $aValue = MLDatabase::getVariantMatchingTableInstance()->getMatchedVariations($sIdentifier);
-
-        $oPrepareTable = MLDatabase::getPrepareTableInstance();
-        $sShopVariationField = $oPrepareTable->getShopVariationFieldName();
-        
-        $oSelect = MLDatabase::factorySelectClass();
-        $aData = $oSelect
-            ->select('DISTINCT '.$sShopVariationField)
-            ->from($oPrepareTable->getTableName())
-            ->where(array($oPrepareTable->getPrimaryCategoryFieldName() => $sIdentifier))
-            ->where(array('mpID' => MLModule::gi()->getMarketPlaceId()))
-            ->limit(2) // 2 is enough for find out if there are prepred data !== default-data
-            ->getResult()
-        ;
-        $aValuesFromPrepare = array_map(function ($jsonShopVariation) {
-            return json_decode($jsonShopVariation['ShopVariation'], true);
-        }, $aData);
-        $aValuesFromPrepareSecondaryCategory = $this->getPreparedSecondaryCategoryVariations($sIdentifier);
-        $aValuesFromPrepare = array_merge($aValuesFromPrepare, $aValuesFromPrepareSecondaryCategory);
-        if (!empty($aValuesFromPrepare)) {
-            foreach ($aValuesFromPrepare as $prepareValue) {
-                // comparing arrays! do not use '!=='
-                if ($prepareValue != $aValue) {
-                    MLMessage::gi()->addNotice(self::getMessage('_prepare_variations_notice', array('category_name' => $sIdentifierName)));
-                    return;
-                }
+        foreach ($this->getPreparedVariations($sIdentifier) as $prepareValue) {
+            // comparing arrays! do not use '!=='
+            if ($prepareValue != $aValue) {
+                MLMessage::gi()->addNotice(self::getMessage('_prepare_variations_notice', array('category_name' => $sIdentifierName)));
+                return;
             }
         }
     }
 
     /**
-     * Gets prepared values for selected identifier
+     * Up to two distinct matchings of the products prepared in this category, as primary or as
+     * secondary category. A matching saved since the longtext table is referenced by ShopVariationId
+     * and its ShopVariation column is empty; older rows still carry the JSON in ShopVariation.
      *
-     * @param string $sIdentifier Matching identifier (usually category name or ID).
-     * @return array|bool
+     * @param string $sIdentifier eBay category id
+     * @return array decoded matchings
      */
-    private function getPreparedSecondaryCategoryVariations($sIdentifier)
+    protected function getPreparedVariations($sIdentifier)
     {
-        $oPrepareTable = MLDatabase::getPrepareTableInstance();
-        $sShopVariationField = $oPrepareTable->getShopVariationFieldName();
-        $oSelect = MLDatabase::factorySelectClass();
-        $aData = $oSelect
-            ->select('DISTINCT '.$sShopVariationField)
-            ->from($oPrepareTable->getTableName())
-            ->where(array('SecondaryCategory' => $sIdentifier))
-            ->where(array('mpID' => MLModule::gi()->getMarketPlaceId()))
-            ->limit(2) // 2 is enough for find out if there are prepred data !== default-data
-            ->getResult()
-        ;
-        return array_map(function ($jsonShopVariation) {
-            return json_decode($jsonShopVariation['ShopVariation'], true);
-        }, $aData);
+        $oDb = MLDatabase::getDbInstance();
+        $aJson = array();
+        foreach (array('PrimaryCategory', 'SecondaryCategory') as $sCategoryField) {
+            // covered by the IDX_mpid_*category keys of the prepare table
+            $sWhere = "mpID = ".(int)MLModule::gi()->getMarketPlaceId()."
+                AND ".$sCategoryField." = '".$oDb->escape($sIdentifier)."'";
+
+            // 2 are enough to find out whether prepared data differ from the default data
+            $aTextIds = $oDb->fetchArray("SELECT DISTINCT ShopVariationId FROM magnalister_ebay_prepare
+                WHERE ".$sWhere." AND ShopVariationId IS NOT NULL AND ShopVariationId <> ''
+                LIMIT 2", true);
+            if (is_array($aTextIds) && !empty($aTextIds)) {
+                $aValues = $oDb->fetchArray("SELECT Value FROM magnalister_ebay_prepare_longtext
+                    WHERE ReferenceFieldName = 'shopvariation'
+                    AND TextId IN ('".implode("', '", array_map(array($oDb, 'escape'), $aTextIds))."')", true);
+                $aJson = array_merge($aJson, is_array($aValues) ? $aValues : array());
+            }
+
+            $aLegacy = $oDb->fetchArray("SELECT DISTINCT ShopVariation FROM magnalister_ebay_prepare
+                WHERE ".$sWhere." AND (ShopVariationId IS NULL OR ShopVariationId = '') AND ShopVariation IS NOT NULL
+                LIMIT 2", true);
+            $aJson = array_merge($aJson, is_array($aLegacy) ? $aLegacy : array());
+        }
+
+        $aMatchings = array();
+        foreach ($aJson as $sJson) {
+            $aMatchings[] = json_decode((string)$sJson, true);
+        }
+        return $aMatchings;
     }
 
     /**

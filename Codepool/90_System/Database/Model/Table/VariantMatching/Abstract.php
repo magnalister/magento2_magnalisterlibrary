@@ -137,7 +137,31 @@ class ML_Database_Model_Table_VariantMatching_Abstract extends ML_Database_Model
             $this->blLoaded = null;
             $this->load();
         }
-        return array_key_exists($sName, $this->aData)? MLHelper::getEncoderInstance()->decode($this->aData[$sName]) : null;
+        $mValue = array_key_exists($sName, $this->aData)? MLHelper::getEncoderInstance()->decode($this->aData[$sName]) : null;
+        if ($sName === 'shopvariation' && is_string($mValue)) {
+            $mValue = $this->unserializeMatching($mValue);
+        }
+        return $mValue;
+    }
+
+    /**
+     * Some matchings were stored with serialize() instead of JSON. Reads such an array without
+     * ever creating an object; the next save stores it as JSON. Anything else comes back unchanged.
+     * Needs PHP 7: without allowed_classes unserialize() is never called.
+     *
+     * @param string $sValue
+     * @return array|string
+     */
+    protected function unserializeMatching($sValue) {
+        if (PHP_VERSION_ID < 70000
+            || strpos($sValue, 'a:') !== 0
+            // an array holding an object stays text rather than an incomplete object
+            || preg_match('/[OC]:[+-]?[0-9]+:"/', $sValue)
+        ) {
+            return $sValue;
+        }
+        $mArray = @unserialize($sValue, array('allowed_classes' => false));
+        return is_array($mArray) ? $mArray : $sValue;
     }
 
     protected function setDefaultValues() {

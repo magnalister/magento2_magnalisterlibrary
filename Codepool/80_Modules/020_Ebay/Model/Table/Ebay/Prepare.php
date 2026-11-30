@@ -201,6 +201,9 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
         'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+        // the Attributes Matching tab and the preparation preview look prepared products up by category
+        'IDX_mpid_primarycategory' => array('Non_unique' => '1', 'Column_name' => 'mpID, PrimaryCategory'),
+        'IDX_mpid_secondarycategory' => array('Non_unique' => '1', 'Column_name' => 'mpID, SecondaryCategory'),
     );
 
     /**

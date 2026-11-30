@@ -129,6 +129,29 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
     }
 
     /**
+     * SKUs whose title and description overrides of the API the prepare form shows: those the product
+     * prepared alone is sent with, i.e. its variants, or itself when it has none. None when several
+     * products are prepared together; title and description are single-product fields then.
+     *
+     * @return string[]
+     */
+    public function getProductOverrideSkus() {
+        $oProduct = $this->resolveProductFromSelection();
+        if ($oProduct === null || !$oProduct->exists()) {
+            return array();
+        }
+        $sSku = (string)$oProduct->getMarketPlaceSku();
+        $aSkus = array();
+        if ((int)$oProduct->get('parentid') === 0) {
+            foreach ($oProduct->getVariants() as $oVariant) {
+                $aSkus[] = (string)$oVariant->getMarketPlaceSku();
+            }
+        }
+        $aSkus = array_values(array_unique(array_diff(array_filter($aSkus, 'strlen'), array($sSku))));
+        return empty($aSkus) && $sSku !== '' ? array($sSku) : $aSkus;
+    }
+
+    /**
      * Distinct ParentId values of the products in the CURRENT selection only.
      *
      * The query is scoped to this form's own selection name (e.g. 'apply') so that rows

@@ -23,6 +23,9 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     /** Products per page in the preview and take-matching-from selectors. */
     const PREVIEW_PAGE_SIZE = 50;
 
+    /** Selected products one search request reads; the selector asks again for the rest. */
+    const PREVIEW_SEARCH_SCAN_LIMIT = 200;
+
     /** Marks a saved matching among the take-matching-from sources: "saved:<id>". */
     const SAVED_MATCHING_SOURCE_PREFIX = 'saved:';
 
@@ -114,21 +117,30 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     }
 
     /**
-     * One page of the products being prepared, optionally filtered by SKU. A preparation
+     * One page of the products being prepared, optionally filtered by SKU or title. A preparation
      * can hold a very large selection, so the selector loads it page by page.
      *
      * @return array
      */
     private function reactActionPreviewProducts() {
-        $aIds = $this->findSelectedProductIds(
-            (string)MLRequest::gi()->data('search'),
-            max(0, (int)MLRequest::gi()->data('offset')),
-            self::PREVIEW_PAGE_SIZE + 1
-        );
+        $sSearch = trim((string)MLRequest::gi()->data('search'));
+        if ($sSearch === '') {
+            $aIds = $this->findSelectedProductIds('', max(0, (int)MLRequest::gi()->data('offset')), self::PREVIEW_PAGE_SIZE + 1);
+            $aPage = array(
+                'ids' => array_slice($aIds, 0, self::PREVIEW_PAGE_SIZE),
+                'hasMore' => count($aIds) > self::PREVIEW_PAGE_SIZE,
+                'nextAfterId' => null,
+                'partial' => false,
+            );
+        } else {
+            $aPage = $this->findPreviewSearchProductIds($sSearch, max(0, (int)MLRequest::gi()->data('afterId')));
+        }
         return array(
             'success' => true,
-            'products' => $this->describePreviewProducts(array_slice($aIds, 0, self::PREVIEW_PAGE_SIZE)),
-            'hasMore' => count($aIds) > self::PREVIEW_PAGE_SIZE,
+            'products' => $this->describePreviewProducts($aPage['ids']),
+            'hasMore' => $aPage['hasMore'],
+            'nextAfterId' => $aPage['nextAfterId'],
+            'partial' => $aPage['partial'],
         );
     }
 
@@ -175,7 +187,11 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
 
         $aIssues = array();
         // ponytail: the first 50 selected products only; batch it if larger selections need the full picture
-        foreach ($this->findSelectedProductIds('', 0, 50) as $sProductId) {
+        $iChecked = 50;
+        // One more than checked tells whether the selection is larger than what the counts cover
+        $aProductIds = $this->findSelectedProductIds('', 0, $iChecked + 1);
+        $blLimited = count($aProductIds) > $iChecked;
+        foreach (array_slice($aProductIds, 0, $iChecked) as $sProductId) {
             $oProduct = MLProduct::factory()->set('id', $sProductId);
             if (!$oProduct->exists()) {
                 continue;
@@ -183,7 +199,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $oMaster = $this->getLoadedPreviewMaster($oProduct);
             foreach ($oService->previewSingleProductMatching($aMatching, $oProduct, $oMaster) as $sKey => $aValue) {
                 if (!isset($aIssues[$sKey])) {
-                    $aIssues[$sKey] = array('total' => 0, 'empty' => 0, 'unmatched' => array());
+                    $aIssues[$sKey] = array('total' => 0, 'empty' => 0, 'unmatched' => array(), 'limited' => $blLimited);
                 }
                 $aIssues[$sKey]['total']++;
                 if ($aValue['state'] === 'productEmpty') {
@@ -270,8 +286,8 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     }
 
     /**
-     * Saves the given attributes under a name for every tab of this marketplace. An existing
-     * name gets them added; an attribute it already holds is replaced.
+     * Merges the selected attributes into an existing matching by id or saves them by name.
+     * Attributes for other categories and this matching's defaults are retained.
      *
      * @return array
      * @throws Exception
@@ -279,9 +295,13 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     private function reactActionSaveMatching() {
         $sCategory = $this->getReactCategory();
         $sName = trim((string)MLRequest::gi()->data('name'));
+        $sSavedId = (string)MLRequest::gi()->data('savedMatchingId');
+        if ($sSavedId !== '' && (!ctype_digit($sSavedId) || (int)$sSavedId < 1)) {
+            throw new \Exception('Invalid saved matching id');
+        }
         $aMatching = json_decode((string)MLRequest::gi()->data('matching'), true);
-        if ($sName === '' || !is_array($aMatching) || empty($aMatching)) {
-            throw new \Exception('Invalid parameters: name and matching are required');
+        if (($sSavedId === '' && $sName === '') || !is_array($aMatching) || empty($aMatching)) {
+            throw new \Exception('Invalid parameters: matching and a name or id are required');
         }
         $iLength = function_exists('mb_strlen') ? mb_strlen($sName, 'UTF-8') : strlen($sName);
         if ($iLength > self::SAVED_MATCHING_NAME_MAX_LENGTH) {
@@ -296,22 +316,39 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
 
         $oDb = MLDatabase::getDbInstance();
         $sTable = $this->getSavedMatchingTableName();
-        $aExisting = $oDb->fetchRow("SELECT Id, Matching FROM ".$sTable."
-            WHERE ".$this->savedMatchingScopeCondition()." AND Name = '".$oDb->escape($sName)."'");
+        $sScope = $this->savedMatchingScopeCondition();
+        $sTarget = $sSavedId !== '' ? 'Id = '.(int)$sSavedId : "Name = '".$oDb->escape($sName)."'";
+        $aExisting = $oDb->fetchRow("SELECT Id, Matching FROM ".$sTable." WHERE ".$sScope." AND ".$sTarget);
         $blMerged = is_array($aExisting) && isset($aExisting['Id']);
-        $aStored = $blMerged ? json_decode((string)$aExisting['Matching'], true) : array();
-        // "+" keeps numeric attribute keys, array_merge() would renumber them
+        if ($sSavedId !== '' && !$blMerged) {
+            throw new \Exception('The saved matching does not exist any more');
+        }
+        $sStored = $blMerged ? (string)$aExisting['Matching'] : '';
+        $aStored = json_decode($sStored, true);
+        // "+" keeps numeric attribute keys, array_merge() would renumber them.
+        $sMatching = json_encode($aMatching + (is_array($aStored) ? $aStored : array()));
+        if ($sMatching === false) {
+            throw new \Exception('The matching could not be encoded');
+        }
         $aRow = array(
             'mpID' => (int)MLModule::gi()->getMarketPlaceId(),
             'SourceIdentifier' => $sCategory,
-            'Matching' => json_encode($aMatching + (is_array($aStored) ? $aStored : array())),
+            'Matching' => $sMatching,
             'ModificationDate' => date('Y-m-d H:i:s'),
         );
         if ($blMerged) {
             $iId = (int)$aExisting['Id'];
-            $oDb->update($sTable, $aRow, array('Id' => $iId));
+            // Guard against another tab changing or deleting the matching after the read.
+            $sUnchanged = "AND ".$sScope." AND BINARY Matching = '".$oDb->escape($sStored)."'";
+            if (!$oDb->update($sTable, $aRow, array('Id' => $iId), $sUnchanged)
+                || ($oDb->affectedRows() === 0 && $oDb->fetchOne("SELECT Matching FROM ".$sTable.
+                    " WHERE ".$sScope." AND Id = ".$iId) !== $sMatching)) {
+                throw new \Exception('The saved matching could not be updated');
+            }
         } else {
-            $oDb->insert($sTable, $this->getSavedMatchingScope() + array('Name' => $sName, 'DefaultFor' => '[]') + $aRow);
+            if (!$oDb->insert($sTable, $this->getSavedMatchingScope() + array('Name' => $sName, 'DefaultFor' => '[]') + $aRow)) {
+                throw new \Exception('The matching could not be saved');
+            }
             $iId = (int)$oDb->getLastInsertID();
         }
         if (MLRequest::gi()->data('setDefault') === '1') {
@@ -583,19 +620,16 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             AND s.session_id = '".$oDb->escape(MLShop::gi()->getSessionId())."'";
     }
 
-    /**
-     * @param string $sSearch Part of the product's, or its master's, SKU
-     * @return string SQL condition on the products table aliases p (product) and m (master), '' without a search
-     */
     private function skuSearchCondition($sSearch) {
         $sSearch = trim($sSearch);
-        if ($sSearch === '') {
-            return '';
-        }
+        return $sSearch === '' ? '' : " AND ".$this->skuMatchExpression($sSearch);
+    }
+
+    /** SQL expression for a literal substring of the product's or master's SKU. */
+    private function skuMatchExpression($sSearch) {
         $oDb = MLDatabase::getDbInstance();
-        $sLike = "'%".$oDb->escape(addcslashes($sSearch, '%_'))."%'";
-        // ponytail: LIKE '%…%' scans the selection; add a prefix search if huge selections feel slow
-        return " AND (p.ProductsSku LIKE {$sLike} OR p.MarketplaceIdentSku LIKE {$sLike} OR m.ProductsSku LIKE {$sLike})";
+        $sLike = "'%".$oDb->escape(strtr($sSearch, array('!' => '!!', '%' => '!%', '_' => '!_')))."%' ESCAPE '!'";
+        return "(p.ProductsSku LIKE {$sLike} OR p.MarketplaceIdentSku LIKE {$sLike} OR m.ProductsSku LIKE {$sLike})";
     }
 
     /**
@@ -623,6 +657,77 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $aIds[] = (string)$aRow['ProductId'];
         }
         return $aIds;
+    }
+
+    /**
+     * One page of the selection matching by SKU or by the shop's product title, including
+     * inherited titles. Shops store titles differently, so they are read through the product
+     * model, for at most PREVIEW_SEARCH_SCAN_LIMIT products per request: "partial" tells the
+     * selector to ask again from "nextAfterId".
+     *
+     * @param string $sSearch
+     * @param int $iAfterId Product id the previous page stopped at, 0 for the first page
+     * @return array ids, hasMore, nextAfterId, partial
+     */
+    private function findPreviewSearchProductIds($sSearch, $iAfterId) {
+        $sProducts = MLProduct::factory()->getTableName();
+        // ponytail: one model read per product without a SKU hit; a stored title column if big selections search slowly
+        $aRows = MLDatabase::getDbInstance()->fetchArray("SELECT s.pID AS ProductId, p.ParentId, p.ProductsSku,
+                p.MarketplaceIdentSku, m.ProductsSku AS MasterSku
+            FROM ".MLDatabase::factory('selection')->getTableName()." s
+            INNER JOIN {$sProducts} p ON p.ID = s.pID
+            LEFT JOIN {$sProducts} m ON m.ID = p.ParentId
+            WHERE ".$this->selectedProductsCondition()." AND s.pID > ".(int)$iAfterId."
+            ORDER BY s.pID LIMIT ".self::PREVIEW_SEARCH_SCAN_LIMIT);
+        $aRows = is_array($aRows) ? $aRows : array();
+        $blSelectionEnd = count($aRows) < self::PREVIEW_SEARCH_SCAN_LIMIT;
+        $aIds = array();
+        $aMasterMatches = array();
+        foreach ($aRows as $iIndex => $aRow) {
+            $iAfterId = (int)$aRow['ProductId'];
+            $iParentId = (int)$aRow['ParentId'];
+            $blMatches = $this->previewTextMatches(
+                $aRow['ProductsSku']."\n".$aRow['MarketplaceIdentSku']."\n".$aRow['MasterSku'],
+                $sSearch
+            );
+            if (!$blMatches && $iParentId > 0) {
+                if (!isset($aMasterMatches[$iParentId])) {
+                    $aMasterMatches[$iParentId] = $this->previewTitleMatches($iParentId, $sSearch);
+                }
+                $blMatches = $aMasterMatches[$iParentId];
+            }
+            if (!$blMatches && !$this->previewTitleMatches($iAfterId, $sSearch)) {
+                continue;
+            }
+            $aIds[] = (string)$iAfterId;
+            if (count($aIds) === self::PREVIEW_PAGE_SIZE) {
+                $blMore = !$blSelectionEnd || $iIndex < count($aRows) - 1;
+                return array('ids' => $aIds, 'hasMore' => $blMore, 'nextAfterId' => $blMore ? (string)$iAfterId : null, 'partial' => false);
+            }
+        }
+        return array(
+            'ids' => $aIds,
+            'hasMore' => !$blSelectionEnd,
+            'nextAfterId' => $blSelectionEnd ? null : (string)$iAfterId,
+            'partial' => !$blSelectionEnd,
+        );
+    }
+
+    private function previewTitleMatches($iProductId, $sSearch) {
+        try {
+            $oProduct = MLProduct::factory()->set('id', $iProductId);
+            return $oProduct->exists() && $this->previewTextMatches((string)$oProduct->getName(), $sSearch);
+        } catch (Exception $oEx) {
+            MLMessage::gi()->addDebug($oEx);
+            return false;
+        }
+    }
+
+    /** Literal substring test ignoring case, the same for SKUs and titles. */
+    private function previewTextMatches($sText, $sSearch) {
+        return function_exists('mb_stripos')
+            ? mb_stripos($sText, $sSearch, 0, 'UTF-8') !== false
+            : stripos($sText, $sSearch) !== false;
     }
 
     /**
@@ -793,6 +898,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $aProduct = array(
                 'id' => (string)$sProductId,
                 'sku' => (string)$oProduct->getSku(),
+                'marketplaceSku' => (string)$oProduct->get('MarketplaceIdentSku'),
                 'name' => (string)$oProduct->getName(),
                 'variation' => $this->describeVariation($oProduct),
                 'masterId' => '',

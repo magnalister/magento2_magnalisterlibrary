@@ -57,6 +57,76 @@ class ML_Core_Controller_Abstract{
     }
     
     /**
+     * Overrides of price, title and description the API holds for SKUs of the current marketplace;
+     * loaded by magnalister.productoverrides.js on every page that shows them. in: skus[]
+     */
+    protected function callAjaxProductOverrides() {
+        $aSkus = $this->productOverrideSkus(MLRequest::gi()->data('skus'));
+        $aOverrides = array();
+        if (!empty($aSkus)) {
+            $aAnswer = MagnaConnector::gi()->submitRequest(array(
+                'SUBSYSTEM' => 'Core', 'ACTION' => 'GetProductOverrides',
+                'DATA' => array('MARKETPLACEID' => MLModule::gi()->getMarketPlaceId(), 'SKUS' => $aSkus),
+            ));
+            $aOverrides = isset($aAnswer['DATA']['overrides']) && is_array($aAnswer['DATA']['overrides']) ? $aAnswer['DATA']['overrides'] : array();
+        }
+        MLSetting::gi()->add('aAjax', array('success' => true, 'overrides' => (object)$aOverrides));
+    }
+
+    /**
+     * The merchant sets, keeps or cancels a price override in the inventory, or cancels a title or
+     * description override in the prepare form. Title and description are only set by magnaMCP.
+     * in: sku or skus[], act (save, keep or cancel; not "do", which names a do-controller), price for save,
+     * fields[] for cancel (price, title, description)
+     */
+    protected function callAjaxSaveProductOverride() {
+        $mSkus = MLRequest::gi()->data('skus');
+        $aSkus = $this->productOverrideSkus(is_array($mSkus) ? $mSkus : array(MLRequest::gi()->data('sku')));
+        if (empty($aSkus)) {
+            throw new Exception('sku is required');
+        }
+        $iMpId = MLModule::gi()->getMarketPlaceId();
+        $sDo = (string)MLRequest::gi()->data('act');
+        if ($sDo === 'cancel') {
+            $mFields = MLRequest::gi()->data('fields');
+            $aFields = array_values(array_intersect(array('price', 'title', 'description'), is_array($mFields) ? $mFields : array()));
+            if (empty($aFields)) {
+                throw new Exception('fields is required');
+            }
+            $aRequest = array('ACTION' => 'DeleteProductOverrides', 'DATA' => array('MARKETPLACEID' => $iMpId, 'SKUS' => $aSkus, 'FIELDS' => $aFields));
+        } else {
+            $aRow = array('SKU' => $aSkus[0]);
+            if ($sDo === 'keep') {
+                $aRow['KEEP'] = true;
+            } else {
+                $mPrice = MLRequest::gi()->data('price');
+                if ($mPrice === null || !is_scalar($mPrice) || trim((string)$mPrice) === '') {
+                    throw new Exception('price is required');
+                }
+                $aRow['PRICE'] = str_replace(',', '.', trim((string)$mPrice));
+            }
+            $aRequest = array('ACTION' => 'SaveProductOverrides', 'DATA' => array('MARKETPLACEID' => $iMpId, 'ROWS' => array($aRow)));
+        }
+        $aAnswer = MagnaConnector::gi()->submitRequest(array('SUBSYSTEM' => 'Core') + $aRequest);
+        $aResult = isset($aAnswer['DATA']['result'][$aSkus[0]]) ? $aAnswer['DATA']['result'][$aSkus[0]] : array();
+        MLSetting::gi()->add('aAjax', array('success' => true, 'result' => (object)$aResult));
+    }
+
+    /**
+     * @param mixed $mSkus
+     * @return string[] trimmed SKUs, at most 500
+     */
+    protected function productOverrideSkus($mSkus) {
+        $aSkus = array();
+        foreach (is_array($mSkus) ? $mSkus : array() as $mSku) {
+            if (is_scalar($mSku) && trim((string)$mSku) !== '') {
+                $aSkus[] = trim((string)$mSku);
+            }
+        }
+        return array_slice(array_values(array_unique($aSkus)), 0, 500);
+    }
+
+    /**
      * Call method self::{'callAjax'.MLRequest::gi()->get('method')};
      */
     public function renderAjax() {

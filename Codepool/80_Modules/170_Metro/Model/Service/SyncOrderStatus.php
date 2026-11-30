@@ -69,7 +69,7 @@ class ML_Metro_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Sync
                                 'ShippingDate' => $oOrder->getShippingDateTime(),
                                 'Carrier' => $sCarrier,
                                 'TrackingCode' => $oOrder->getShippingTrackingCode(),
-                                'Country' => 'DE',
+                                'Country' => $this->getShippingCountry(),
                             );
                             $aShippedModels[$sOrderId] = $oOrder;
                         } elseif (    ($sAcceptedState != 'auto')
@@ -121,5 +121,16 @@ class ML_Metro_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_Sync
     public function getOrderstatusCarrier() {
         $sConfigCarrier = MLModule::gi()->getConfig('orderstatus.carrier');
         return $sConfigCarrier;
+    }
+
+    /**
+     * Country the seller ships from (configured shipping origin, e.g. "FR_MAIN" -> "FR").
+     * METRO's carrier list depends on it.
+     *
+     * @return string
+     */
+    protected function getShippingCountry() {
+        $sCountry = strtoupper((string)MLModule::gi()->getCountry());
+        return preg_match('/^[A-Z]{2}$/', $sCountry) ? $sCountry : 'DE';
     }
 }

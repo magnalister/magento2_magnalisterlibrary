@@ -30,8 +30,8 @@ $this->includeView('widget_listings_misc_listingbox');
             <td class="nowrap" style="width: 5px;">
                 <input type="checkbox" id="selectAll"/><label for="selectAll"><?php echo $this->__('ML_LABEL_CHOICE') ?></label>
             </td>
-            <?php foreach ($this->getFields() as $aFiled) { ?>
-                <td>
+            <?php foreach ($this->getFields() as $sFiledKey => $aFiled) { ?>
+                <td<?php echo in_array($sFiledKey, array('Price', 'Title'), true) ? ' data-ml-override-field="'.strtolower($sFiledKey).'"' : '' ?>>
                     <div class="ml-inventory-th">
                         <div> <?php
                         echo $aFiled['Label'];
@@ -82,7 +82,7 @@ $this->includeView('widget_listings_misc_listingbox');
                     /* // METRO
                     $addStyle = (empty($item['ShopTitle']) || $item['ShopTitle'] === '&mdash;') ? 'style="color:#e31e1c;"' : '';*/
                     ?>
-                    <tr <?php echo $addStyle ?><?php echo ($blShopDataByAjax && $aShopDataItem === null) ? ' class="ml-js-inventory-shopdata-row" data-ml-row="'.$iRowNumber.'"' : '' ?>>
+                    <tr <?php echo $addStyle ?><?php echo ($blShopDataByAjax && $aShopDataItem === null) ? ' class="ml-js-inventory-shopdata-row" data-ml-row="'.$iRowNumber.'"' : '' ?> data-ml-override-sku="<?php echo htmlspecialchars($item['SKU'], ENT_QUOTES) ?>">
                         <td>
                             <input type="checkbox" name="<?php echo MLHttp::gi()->parseFormFieldName('SKUs[]') ?>" value="<?php echo $item['SKU'] ?>">
                             <input type="hidden" name="<?php echo MLHttp::gi()->parseFormFieldName("details[{$item['SKU']}]") ?>" value="<?php echo $sDetails ?>">
