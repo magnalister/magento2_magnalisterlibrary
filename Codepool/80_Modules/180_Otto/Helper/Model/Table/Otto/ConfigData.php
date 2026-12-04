@@ -20,15 +20,39 @@ MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_ConfigData_Abstract');
 
 class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Table_ConfigData_Abstract {
 
+    /**
+     * Value of orderstatus.returnwarehouse when the return warehouse is read per order from a free text field
+     * magnalister adds to the shop order (see ML_Otto_Model_Service_SyncOrderStatus::getReturnAddressCarrierId()).
+     */
+    const RETURN_WAREHOUSE_FREE_TEXT = 'orderFreeTextField';
+
     public function shippingprofileField(&$aField) {
         $aField['values'] = MLModule::gi()->getShippingProfiles();
     }
 
     /**
-     * OTTO return warehouse sent on ship-confirm (value = returnAddressCarrierId). Deliberately not a
-     * required config key: that would make isConfigured() false and stop the order import. OTTO needs the
-     * id once the seller has more than one return warehouse or carrier, so that case only warns here.
+     * Shop field whose value is sent to OTTO as the item description: one property, custom field,
+     * metafield or standard field of the shop, or the shop description (default, empty value).
+     * Resolved per item in ML_Otto_Helper_Model_Table_Otto_PrepareData::getShopDescription().
+     *
+     * @param array $aField
+     */
+    public function prepare_descriptionsourceField(&$aField) {
+        $aField['values'] = array('' => MLI18n::gi()->get('otto_config_descriptionsource_shopdescription'))
+            + MLFormHelper::getPrepareAMCommonInstance()->getSortedShopAttributes();
+    }
+
+    /**
+     * OTTO return warehouse sent on ship-confirm. Deliberately not a required config key: that would make
+     * isConfigured() false and stop the order import. OTTO needs the id once the seller has more than one
+     * return warehouse or carrier, so that case only warns here.
      * Rows of orderstatus.shippedaddress can override it per ship-from location.
+     *
+     * Built like orderstatus.returntrackingkey: besides a fixed warehouse (value = returnAddressCarrierId) the
+     * merchant can pick a field of the shop order ("a_..." = shop custom field / metafield) or the field
+     * magnalister adds to each order (orderFreeTextField). Both are read per order by
+     * ML_Otto_Model_Service_SyncOrderStatus::getReturnAddressCarrierId(). Pickware is not offered: it only
+     * knows return carrier and tracking number, not a return warehouse.
      *
      * @param array $aField
      */
@@ -36,21 +60,32 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
         $sI18nPrefix = 'formfields_otto__orderstatus.returnwarehouse__';
         $sValue = (isset($aField['value']) && is_string($aField['value'])) ? $aField['value'] : '';
         $aOptions = $this->getReturnWarehouseOptions();
+        $aShopFields = $this->getReturnWarehouseShopFieldOptions();
+        $blFreeText = $this->getReturnWarehouseFreeTextFieldName() !== null;
+        // value read from each order: nothing to check against the OTTO list here
+        $blOrderFieldSelected = ($blFreeText && $sValue === self::RETURN_WAREHOUSE_FREE_TEXT) || isset($aShopFields[$sValue]);
 
         if (empty($aOptions)) {
             // list could not be loaded (OTTO unreachable or scope missing): claim nothing and keep a stored value
             $aField['values'] = array('' => MLI18n::gi()->get($sI18nPrefix.'notloaded'));
-            if ($sValue !== '') {
+            if ($sValue !== '' && !$blOrderFieldSelected) {
                 $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'savedvalue');
             }
+            $this->addReturnWarehouseOrderFieldOptions($aField, $aShopFields);
             return;
         }
 
         $sFirstOption = count($aOptions) > 1 ? 'pleaseselect' : 'firstoption';
         $aField['values'] = array('' => MLI18n::gi()->get($sI18nPrefix.$sFirstOption)) + $aOptions;
+        $this->addReturnWarehouseOrderFieldOptions($aField, $aShopFields);
 
         $sWarning = null;
-        if ($sValue !== '' && !isset($aOptions[$sValue])) {
+        if ($blOrderFieldSelected) {
+            // the warehouse comes from each order, nothing to check here
+        } elseif (strpos($sValue, 'a_') === 0) {
+            // stored shop field no longer exists in the shop: keep it, OTTO ids never start with "a_"
+            $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'savedvalue');
+        } elseif ($sValue !== '' && !isset($aOptions[$sValue])) {
             // stored warehouse was deleted in the OTTO partner portal
             $aField['values'][$sValue] = MLI18n::gi()->get($sI18nPrefix.'unknown');
             $aField['disableditems'] = array($sValue);
@@ -61,6 +96,92 @@ class ML_Otto_Helper_Model_Table_Otto_ConfigData extends ML_Form_Helper_Model_Ta
         if ($sWarning !== null) {
             $aField['cssclasses'][] = 'ml-error';
             MLMessage::gi()->addWarn(MLI18n::gi()->get($sI18nPrefix.$sWarning));
+        }
+    }
+
+    /**
+     * Fields of the shop order the return warehouse can be read from, as "a_<field>" => label - the same
+     * fields orderstatus.returntrackingkey offers in its group "additional fields". Empty = the shop offers
+     * none there. Shops with such fields override this.
+     *
+     * @return array
+     */
+    protected function getReturnWarehouseShopFieldOptions() {
+        return array();
+    }
+
+    /**
+     * Name of the free text field magnalister adds to each imported OTTO order for the return warehouse, as the
+     * merchant sees it in the shop. null = this shop has no such field, so the option is not offered.
+     * Shops that add the field another way override this; the field itself is read by
+     * ML_Shop_Model_Order_Abstract::getAdditionalOrderField('returnWarehouse').
+     *
+     * @return string|null
+     */
+    protected function getReturnWarehouseFreeTextFieldName() {
+        // Shopify and WooCommerce: the fields magnalister adds to each imported order are listed in this setting
+        try {
+            $aSetting = MLSetting::gi()->get('magnalister_shop_order_additional_field');
+        } catch (Exception $oEx) {
+            return null;
+        }
+
+        return (is_array($aSetting) && !empty($aSetting['returnWarehouse'])) ? (string)$aSetting['returnWarehouse'] : null;
+    }
+
+    /**
+     * Whether the free text field is added to each order during the order import (Shopify, WooCommerce: listed
+     * in the setting magnalister_shop_order_additional_field), so orders imported before do not have it.
+     * Shops that show the field for every order (Shopware 6 tab, Magento and PrestaShop box) do not.
+     *
+     * @return bool
+     */
+    protected function isReturnWarehouseFreeTextFieldAddedOnImport() {
+        try {
+            $aSetting = MLSetting::gi()->get('magnalister_shop_order_additional_field');
+        } catch (Exception $oEx) {
+            return false;
+        }
+
+        return is_array($aSetting) && !empty($aSetting['returnWarehouse']);
+    }
+
+    /**
+     * Adds the groups "additional fields" (fields of the shop order) and "additional option" (field magnalister
+     * adds to each order) to orderstatus.returnwarehouse, laid out like orderstatus.returntrackingkey, and
+     * their help texts.
+     *
+     * @param array $aField
+     * @param array $aShopFields see getReturnWarehouseShopFieldOptions()
+     */
+    protected function addReturnWarehouseOrderFieldOptions(&$aField, $aShopFields) {
+        $sHelp = '';
+        if (!empty($aShopFields)) {
+            $aField['values'][MLI18n::gi()->get('otto_config_free_text_attributes_opt_group').':'] =
+                $aShopFields + array('optGroupClass' => 'freetext');
+            $sHelp .= MLI18n::gi()->get('formfields_otto__orderstatus.returnwarehouse__shopfieldhelp');
+        }
+
+        $sFieldName = $this->getReturnWarehouseFreeTextFieldName();
+        if ($sFieldName !== null) {
+            $aField['values'][MLI18n::gi()->get('otto_config_carrier_option_group_additional_option')] = array(
+                self::RETURN_WAREHOUSE_FREE_TEXT => MLI18n::gi()->get('otto_config_free_text_attributes_opt_group_value'),
+                'optGroupClass' => 'matching',
+            );
+            $sHelp .= MLI18n::gi()->get(
+                'formfields_otto__orderstatus.returnwarehouse__freetexthelp',
+                array('FieldName' => $sFieldName)
+            );
+            if ($this->isReturnWarehouseFreeTextFieldAddedOnImport()) {
+                $sHelp .= MLI18n::gi()->get('formfields_otto__orderstatus.returnwarehouse__freetexthelp_neworders');
+            }
+        }
+
+        if ($sHelp !== '') {
+            $sHelp .= MLI18n::gi()->get('formfields_otto__orderstatus.returnwarehouse__orderfieldhelp');
+            if (isset($aField['i18n']) && is_array($aField['i18n'])) {
+                $aField['i18n']['help'] = (isset($aField['i18n']['help']) ? $aField['i18n']['help'] : '').$sHelp;
+            }
         }
     }
 

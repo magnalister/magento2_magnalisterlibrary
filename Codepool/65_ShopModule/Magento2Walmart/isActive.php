@@ -16,8 +16,4 @@
  * -----------------------------------------------------------------------------
  */
 
-global $magnaConfig;
-return
-    class_exists('\Magento\Framework\App\ObjectManager')
-    && isset($magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')])
-    && $magnaConfig['maranon']['Marketplaces'][MLRequest::gi()->data('mp')] == 'walmart';
+return MLFilesystem::isShopModuleActive('magento2', 'walmart');

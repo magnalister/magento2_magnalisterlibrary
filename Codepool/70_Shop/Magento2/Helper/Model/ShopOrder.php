@@ -782,7 +782,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                         ->setProductType($oShopProduct->getTypeId());
                 }
             } elseif ($this->keepsReverseChargeRate($aProduct, $mMarketplaceTax)) {
-                // already netted by the reverse-charge deduction; the fallback would deduct again
+                // reverse-charge line: keeps its 0 %; the fallback rate would deduct tax from it
                 $fProductTaxRate = $mMarketplaceTax;
                 $oOrderItem->setProductType('simple');
                 $oOrderItem->setName($aProduct['ItemTitle']);
@@ -925,8 +925,9 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
     }
 
     /**
-     * Whether a line the shop has no article for keeps its forced rate, 0 included: only a line
-     * the Amazon reverse-charge deduction already netted. Keyed on the 'ReverseCharge' marker,
+     * Whether a line the shop has no article for keeps its forced rate, 0 included: only a line of
+     * an Amazon reverse-charge order (netted when the deduction is active, gross at 0 % otherwise).
+     * Keyed on the 'ReverseCharge' marker,
      * never on ForceMPTax alone, which other marketplaces send too; may be generalised once proven.
      *
      * @param array $aProduct

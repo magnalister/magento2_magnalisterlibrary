@@ -73,6 +73,8 @@ MLI18n::gi()->otto_config_account_sync = 'Price and Stock';
 MLI18n::gi()->otto_config_account_orderimport = 'Orders';
 MLI18n::gi()->otto_config_account_orderimport_returntrackingkey_title = 'Return Tracking Key';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group'} = 'Free text fields';
+MLI18n::gi()->{'otto_config_descriptionsource_shopdescription'} = 'Shop description (default)';
+MLI18n::gi()->{'otto_prepare_descriptionsource_hint'} = '<b>Description from field:</b> %s<br />Applies while "always use current value from web shop" is ticked. <a href="%s">Change in the configuration</a>';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group_value'} = 'Match it to magnalister free text field on specific order';
 MLI18n::gi()->otto_config_account_orderimport_returntrackingkey_info = 'For Standard Shipping Service "Return Tracking Key" is required filed on OTTO Market marketplace. Since shop system does not provide such fields as standard option we need to match it to custom filed.';
 

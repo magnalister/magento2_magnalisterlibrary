@@ -58,6 +58,38 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         $aField['values'] = $days;
     }
 
+    /**
+     * Adds to the hint of the description which shop field the configuration takes it from
+     * ("prepare.descriptionsource"), with a link to that setting.
+     *
+     * @param array $aField
+     */
+    public function descriptionField(&$aField) {
+        $aSourceField = array();
+        MLHelper::gi('Model_Table_Otto_ConfigData')->prepare_descriptionsourceField($aSourceField);
+        $sSource = (string)MLModule::gi()->getConfig('prepare.descriptionsource');
+        $sLabel = $sSource;
+        foreach ($aSourceField['values'] as $mKey => $mValue) {
+            if (is_array($mValue) && isset($mValue[$sSource])) {
+                $sLabel = $mKey.': '.(is_array($mValue[$sSource]) ? $mValue[$sSource]['name'] : $mValue[$sSource]);
+                break;
+            }
+            if (!is_array($mValue) && (string)$mKey === $sSource) {
+                $sLabel = $mValue;
+                break;
+            }
+        }
+        $sUrl = MLHttp::gi()->getUrl(array(
+            'controller' => MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().'_config_prepare'
+        ));
+        $sHint = isset($aField['i18n']['hint']) ? $aField['i18n']['hint'].'<br /><br />' : '';
+        $aField['i18n']['hint'] = $sHint.sprintf(
+            MLI18n::gi()->get('otto_prepare_descriptionsource_hint'),
+            htmlspecialchars($sLabel, ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars($sUrl, ENT_QUOTES, 'UTF-8')
+        );
+    }
+
     public function callAjaxGetCategories() {
         $tableName = 'magnalister_'.MLModule::gi()->getMarketPlaceName().'_categories_marketplace';
         $sql = "SELECT * FROM $tableName";
@@ -1007,10 +1039,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
                     'error' => array($ex->getMessage(), $ex->getFile().':'.$ex->getLine(), $ex->getTraceAsString())
                 );
             }
-            $response['debug'] = array(
-                'request' => MLRequest::gi()->data(),
-                'sql' => MLDatabase::getDbInstance()->getTimePerQuery()
-            );
+            $response = $this->addAjaxDebugBar($response);
             echo json_encode($response);
             MagnalisterFunctions::stop();
         } else {

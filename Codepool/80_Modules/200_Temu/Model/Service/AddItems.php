@@ -59,6 +59,69 @@ class ML_Temu_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         }
     }
 
+    /**
+     * With the "Upload compliance only" button the same product data is sent with the
+     * UploadCompliance action, which only transmits the compliance data of products that
+     * are already on Temu. Its per-product results are shown like the upload's errors.
+     *
+     * @return $this
+     */
+    protected function addItems() {
+        // The switch is only set by the "Upload compliance only" button; reading an unset
+        // registry key throws, so check for it first. A validation run (VerifyAddItems)
+        // is never turned into a compliance upload.
+        $blComplianceOnly = $this->sAction !== 'VerifyAddItems'
+            && MLSetting::gi()->has('blTemuComplianceOnly')
+            && (bool)MLSetting::gi()->get('blTemuComplianceOnly');
+        if ($blComplianceOnly) {
+            $this->sAction = 'UploadCompliance';
+        }
+        parent::addItems();
+        if ($blComplianceOnly) {
+            $this->handleComplianceResults();
+        }
+        return $this;
+    }
+
+    /**
+     * Shows the per-product Results of the UploadCompliance reply: skipped and failed
+     * products as errors in the popup error box, queued products as a note in the
+     * popup's info box. Sent
+     * products need no message.
+     *
+     * @return void
+     */
+    protected function handleComplianceResults() {
+        if (empty($this->aResponse['DATA']['Results']) || !is_array($this->aResponse['DATA']['Results'])) {
+            return;
+        }
+        $sQueued = '';
+        foreach ($this->aResponse['DATA']['Results'] as $sSku => $aResult) {
+            $sStatus = isset($aResult['Status']) ? $aResult['Status'] : '';
+            $sMessage = isset($aResult['Message']) ? (string)$aResult['Message'] : '';
+            // $sSku comes from an array key, so a numeric SKU is auto-cast to int
+            $sSku = (string)$sSku;
+            if ($sMessage === '' || strpos($sMessage, $sSku) === false) {
+                $sMessage = trim("[$sSku] " . $sMessage);
+            }
+            if ($sStatus === 'skipped' || $sStatus === 'failed') {
+                MLMessage::gi()->addError($sMessage, '', false);
+                $this->aError[] = $sMessage;
+            } elseif ($sStatus === 'queued' && $sMessage !== '') {
+                $sQueued .= '<div>' . htmlspecialchars($sMessage, ENT_QUOTES, 'UTF-8') . '</div>';
+            }
+        }
+        if ($sQueued !== '') {
+            // A queued product is not a failure, so it must not go to the popup's error box
+            // (that would turn the run into an error). The info box of the progress popup is
+            // shown after success and after error alike; the global ajax handler appends the
+            // content to it when the response arrives.
+            MLSetting::gi()->add('aAjaxPlugin', array('dom' => array(
+                '#recursiveAjaxDialog .infoBox' => array('action' => 'append', 'content' => $sQueued)
+            )));
+        }
+    }
+
     protected function getProductArray() {
         $aOut = array();
         /* @var $oPrepareHelper ML_Temu_Helper_Model_Table_Temu_PrepareData */

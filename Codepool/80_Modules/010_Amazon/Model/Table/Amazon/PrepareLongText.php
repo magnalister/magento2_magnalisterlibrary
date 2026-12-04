@@ -66,6 +66,6 @@ class ML_Amazon_Model_Table_Amazon_PrepareLongText extends ML_Database_Model_Tab
                 $aCache[$sTextId][$sNameLower] = $value;
             }
         }
-        return $aCache[$sTextId][$sNameLower];
+        return isset($aCache[$sTextId][$sNameLower]) ? $aCache[$sTextId][$sNameLower] : null;
     }
 }

@@ -116,6 +116,8 @@ MLI18n::gi()->{'otto_config_matching_options'} = 'Opciones de vinculación';
 MLI18n::gi()->{'otto_config_account__field__token__label'} = 'Token de la API de OTTO';
 MLI18n::gi()->{'otto_configform_orderimport_shipping_values__textfield__textoption'} = '1';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group'} = 'Campos adicionales';
+MLI18n::gi()->{'otto_config_descriptionsource_shopdescription'} = 'Descripción de la tienda (estándar)';
+MLI18n::gi()->{'otto_prepare_descriptionsource_hint'} = '<b>Descripción desde un campo:</b> %s<br />Se aplica mientras esté marcado «Utilice siempre la última versión de la tienda web». <a href="%s">Cambiar en la configuración</a>';
 MLI18n::gi()->{'otto_config_prepare__legend__shipping'} = 'Envío';
 MLI18n::gi()->{'otto_config_account__field__tabident__help'} = '{#i18n:ML_TEXT_TAB_IDENT#}';
 MLI18n::gi()->{'otto_config_producttemplate_content'} = '<p>#TITLE#</p><p>#ARTNR#</p><p>#SHORTDESCRIPTION#</p><p>#PICTURE1#</p><p>#PICTURE2#</p><p>#PICTURE3#</p><p>#DESCRIPTION#</p>';

@@ -40,6 +40,8 @@ MLSetting::gi()->aServiceVars=array(
     'blTemplateDebug'           => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => false /*because template dont update completely*/, ),
     'blShowWarnings'            => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
     'blShowFatal'               => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
+    'blShowBackTrace'           => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
+    'iSqlLogLimit'              => array('validation' => FILTER_VALIDATE_INT,       'ajax' => true, ),
     'blUseCache'                => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
     'blCronDryRun'              => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
     'blJsonBase64'              => array('validation' => FILTER_VALIDATE_BOOLEAN,   'ajax' => true, ),
@@ -60,6 +62,8 @@ MLSetting::gi()->blJsonBase64 = false;
 MLSetting::gi()->blShowInfos = false;
 MLSetting::gi()->blShowWarnings = false;
 MLSetting::gi()->blShowFatal = false;
+MLSetting::gi()->blShowBackTrace = false;
+MLSetting::gi()->iSqlLogLimit = 0;
 MLSetting::gi()->blTemplateDebug = false;
 MLSetting::gi()->blCleanRunOncePerSession = false;
 MLSetting::gi()->sTranslationLanguage = MLLanguage::gi()->getCurrentIsoCode();

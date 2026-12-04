@@ -59,6 +59,7 @@ MLSetting::gi()->add('formgroups_otto__upload', array(
     'fields' => array(
         'checkin.status' => '{#setting:formfields__checkin.status#}',
         'lang' => '{#setting:formfields_otto__lang#}',
+        'prepare.descriptionsource' => '{#setting:formfields_otto__prepare.descriptionsource#}',
         'imagesize' => '{#setting:formfields_otto__imagesize#}',
     ),
 ));

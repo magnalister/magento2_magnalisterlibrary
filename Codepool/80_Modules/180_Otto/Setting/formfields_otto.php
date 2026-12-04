@@ -41,6 +41,11 @@ MLSetting::gi()->add('formfields_otto', array(
         'type' => 'select',
         'default' => '',
     ),
+    'prepare.descriptionsource' => array(
+        'i18n' => '{#i18n:formfields_otto__prepare.descriptionsource#}',
+        'name' => 'prepare.descriptionsource',
+        'type' => 'am_attributesselect',
+    ),
     'imagesize' => array(
         'i18n' => '{#i18n:formfields_otto__imagesize#}',
         'name' => 'imagesize',

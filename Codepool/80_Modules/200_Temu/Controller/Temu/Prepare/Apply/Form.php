@@ -592,6 +592,10 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
         } else {
             $this->verificationErrors = array();
         }
+        if (!empty($verifyResponse['DATA']['ComplianceFieldsAdded'])) {
+            $sCategory = $this->getField('variationgroups.value', 'value');
+            MLFormHelper::getPrepareAMCommonInstance()->flagCategoryDetailsRefresh($sCategory);
+        }
         return $oService;
     }
 
@@ -752,10 +756,11 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
         }
 
         try {
+            $blPurge = MLFormHelper::getPrepareAMCommonInstance()->consumeCategoryDetailsRefresh($sMainCategory);
             $aResponse = MagnaConnector::gi()->submitRequestCached(array(
                 'ACTION' => 'GetCategoryDetails',
                 'DATA' => array('CategoryID' => $sMainCategory),
-            ), 60);
+            ), 60, $blPurge);
         } catch (MagnaException $e) {
             return $aShopVariation;
         }

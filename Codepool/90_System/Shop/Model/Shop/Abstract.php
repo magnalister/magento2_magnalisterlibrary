@@ -255,9 +255,22 @@ abstract class ML_Shop_Model_Shop_Abstract {
      * version of plugin in specific shop system
      */
     public function getPluginVersion(){
-        return MLSetting::gi()->get('sClientVersion');
+        $sVersion = $this->getInstalledPluginVersion();
+        return $sVersion === '' ? MLSetting::gi()->get('sClientVersion') : $sVersion;
     }
 
+    /** Local package version for outgoing requests. An unknown version is sent as an empty string. */
+    public function getInstalledPluginVersion() {
+        return '';
+    }
+
+    protected function readComposerPackageVersion($sManifest) {
+        if (!is_readable($sManifest)) {
+            return '';
+        }
+        $aPackage = json_decode(file_get_contents($sManifest), true);
+        return isset($aPackage['version']) && is_string($aPackage['version']) ? $aPackage['version'] : '';
+    }
 
     /**
      * Get latest version of plugin in specific shop system

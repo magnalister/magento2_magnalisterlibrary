@@ -24,11 +24,56 @@ class ML_Temu_Helper_Controller_Widget_Form_PrepareAMCommon extends ML_Form_Help
 
     public function getCategoryDetails($sCategoryId) {
         if ($sCategoryId !== $this->categoryIndependentAttributes) {
+            if ($this->consumeCategoryDetailsRefresh($sCategoryId)) {
+                // Same request (same cache key) as the parent, but drops the cached copy first.
+                MagnaConnector::gi()->submitRequestCached(array(
+                    'ACTION' => 'GetCategoryDetails',
+                    'DATA' => array('CategoryID' => $sCategoryId),
+                ), 3600, true);
+            }
             $result = parent::getCategoryDetails($sCategoryId);
         } else {
             $result = array();
         }
         return $result;
+    }
+
+    /**
+     * Session key of the "category details are stale" flag, per marketplace and category.
+     *
+     * @param string $sCategoryId
+     * @return string
+     */
+    protected function getCategoryDetailsRefreshKey($sCategoryId) {
+        return 'TEMU_CATEGORY_DETAILS_REFRESH_' . MLModule::gi()->getMarketPlaceId() . '_' . $sCategoryId;
+    }
+
+    /**
+     * Marks the cached category details of a category as outdated (e.g. a check learned a new
+     * governance field), so the next read fetches them again.
+     *
+     * @param string $sCategoryId
+     * @return void
+     */
+    public function flagCategoryDetailsRefresh($sCategoryId) {
+        if ($sCategoryId !== null && $sCategoryId !== '' && $sCategoryId !== $this->categoryIndependentAttributes) {
+            MLSession::gi()->set($this->getCategoryDetailsRefreshKey($sCategoryId), true);
+        }
+    }
+
+    /**
+     * Returns whether the category details must be fetched again and clears the flag.
+     *
+     * @param string $sCategoryId
+     * @return bool
+     */
+    public function consumeCategoryDetailsRefresh($sCategoryId) {
+        $sKey = $this->getCategoryDetailsRefreshKey($sCategoryId);
+        if (MLSession::gi()->get($sKey)) {
+            MLSession::gi()->delete($sKey);
+            return true;
+        }
+        return false;
     }
 
 }

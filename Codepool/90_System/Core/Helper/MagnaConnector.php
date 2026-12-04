@@ -54,6 +54,8 @@ class ML_Core_Helper_MagnaConnector {
 	private $cURLStatus = array ('use' => true, 'ssl' => true);
 	private $iTimeoutPauses = 0;
 	private $iHttpsFailures = 0;
+	/** Package version of the shop system, read once per PHP process (Shopware 6 reads composer.json). */
+	private $sPluginVersion = null;
 
 	protected $aSubmittedRequest = array();
 
@@ -502,7 +504,21 @@ class ML_Core_Helper_MagnaConnector {
         $requestFields['CLIENTVERSION'] = MLSetting::gi()->get('sClientVersion');
         $requestFields['CLIENTBUILDVERSION'] = MLSetting::gi()->get('sClientBuild');
         $requestFields['SHOPSYSTEM'] = MLShop::gi()->getShopSystemName();
+        $requestFields['PLUGINVERSION'] = $this->getPluginVersion();
         return $requestFields;
+    }
+
+    private function getPluginVersion() {
+        if ($this->sPluginVersion === null) {
+            try {
+                $this->sPluginVersion = (string)MLShop::gi()->getInstalledPluginVersion();
+            } catch (Exception $oEx) { // PHP 5.6 exceptions do not implement Throwable.
+                $this->sPluginVersion = '';
+            } catch (Throwable $oEx) {
+                $this->sPluginVersion = '';
+            }
+        }
+        return $this->sPluginVersion;
     }
 
     /**
@@ -511,6 +527,10 @@ class ML_Core_Helper_MagnaConnector {
      * Optionally, the cache can be purged beforehand.
      *
      * Note: it doesn't cache responses with status 'ERROR'.
+     *
+     * A purge returns a fresh response and refreshes the copy kept for this request: the
+     * in-request copies of the same request are dropped, the API is asked again and a later
+     * non-purge call of the same request in the same PHP request gets the fresh response.
      *
      * @param array $aRequestFields The fields to include in the request.
      * @param int $iLifeTime The cache lifetime in seconds. Defaults to 3600 seconds (1 hour).
@@ -524,11 +544,17 @@ class ML_Core_Helper_MagnaConnector {
         $oCache = MLCache::gi();
         if ($blPurge) {
             $oCache->delete($sCacheName);
+            $aMemoFields = $aRequestFields;
+            $this->arrayEntitiesToUTF8($aMemoFields);
+            unset($this->aSubmittedRequest[md5(base64_encode(json_encode($aMemoFields)))]);
         }
         if (!$oCache->exists($sCacheName)) {
-            $aResult= $this->submitRequest($aRequestFields);
+            $aResult= $this->submitRequest($aRequestFields, $blPurge);
             if ($aResult['STATUS'] == 'SUCCESS') { //only cache successful requests
                 $oCache->set($sCacheName, $aResult, $iLifeTime);
+                if ($blPurge) {
+                    $this->aSubmittedRequest[md5(base64_encode(json_encode($aMemoFields)))] = $aResult;
+                }
             }
         } else{
             $this->arrayEntitiesToUTF8($aRequestFields);

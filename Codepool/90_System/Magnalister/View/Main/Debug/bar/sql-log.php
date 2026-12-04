@@ -22,6 +22,11 @@ ob_start();
 $totaltime = 0;
 $tpR = MLDatabase::getDbInstance()->getTimePerQuery();
 $tpR = is_array($tpR) ? $tpR : array();
+// 0 = no limit; a request with thousands of queries makes the debug bar tens of MB large
+$iLimit = (int)MLSetting::gi()->get('iSqlLogLimit');
+$iShown = 0;
+$iHidden = 0;
+$blShowBackTrace = (bool)MLSetting::gi()->get('blShowBackTrace');
 
 if (!empty($tpR)) {
     ?>
@@ -29,24 +34,40 @@ if (!empty($tpR)) {
         <tr>
             <th>Time</th>
             <th>Query</th>
-            <th>Backtrace</th>
+            <?php if ($blShowBackTrace) { ?>
+                <th>Backtrace</th>
+            <?php } ?>
         </tr>
         <?php foreach ($tpR as $item) { ?>
+            <?php $totaltime += $item['time']; ?>
+            <?php
+            // failed queries are always listed
+            if ($iLimit > 0 && $iShown >= $iLimit && !$item['error']) {
+                $iHidden++;
+                continue;
+            }
+            $iShown++;
+            ?>
             <tr<?php echo $item['error'] ? ' class="ml-devbar-error"' : '' ?> data-ml-devbar-time="<?php echo (float)$item['time']; ?>">
                 <td style="width: 10%"<?php echo $item['error'] ? ' class="error"' : '' ?>><?php echo microtime2human($item['time']) ?></td>
                 <td style="width:50%;">
                     <pre style="width:100%;" data-ml-devbar-copy><?php echo trim(htmlentities(MLHelper::getSecretInstance()->maskText($item['query']), ENT_COMPAT, 'UTF-8')); ?></pre>
                     <?php echo $item['error'] ?: ''; ?>
                 </td>
+                <?php if ($blShowBackTrace) { ?>
                 <td style="width:40%;">
                     <textarea style="width:100%;" readonly data-ml-devbar-copy><?php echo trim(htmlentities(MLHelper::getSecretInstance()->maskText($item['back-trace']), ENT_COMPAT, 'UTF-8')); ?></textarea>
                 </td>
+                <?php } ?>
             </tr>
-            <?php $totaltime += $item['time']; ?>
         <?php } ?>
     </table>
     <?php
 }
 $sContent = ob_get_contents();
 ob_end_clean();
-echo "Total query execution time :<b> ".microtime2human($totaltime).'</b><br /><br />'.$sContent;
+echo "Total query execution time :<b> ".microtime2human($totaltime).'</b><br />';
+if ($iHidden > 0) {
+    echo '<b>Limited: showing the first '.$iLimit.' of '.count($tpR).' queries and every failed one, '.$iHidden.' hidden.</b><br />';
+}
+echo '<br />'.$sContent;

@@ -66,6 +66,6 @@ class ML_Ebay_Model_Table_Ebay_PrepareLongText extends ML_Database_Model_Table_P
                 $aCache[$sTextId][$sNameLower] = $value;
             }
         }
-        return $aCache[$sTextId][$sNameLower];
+        return isset($aCache[$sTextId][$sNameLower]) ? $aCache[$sTextId][$sNameLower] : null;
     }
 }

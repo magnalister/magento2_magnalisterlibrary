@@ -17,6 +17,7 @@ MLI18n::gi()->{'ML_OTTO_CAUSES_COSTS'} = 'kostenpflichtig';
 MLI18n::gi()->{'ML_OTTO_STATUS_PRODUCT_IS_CREATED'} = 'Produkt ist erstellt und wartet auf Validierung';
 MLI18n::gi()->{'ML_OTTO_LABEL_OTTOERROR'} = 'OTTO Market Fehler %s';
 MLI18n::gi()->{'sOtto_order_detail_return_tracking_key'} = 'Return Tracking Key';
+MLI18n::gi()->{'sOtto_order_detail_return_warehouse'} = 'Return Warehouse';
 MLI18n::gi()->{'ML_OTTO_DELIVERYTYPE_FORWARDER_PREFERREDLOCATION'} = 'Spediteur - bevorzugter Standort';
 MLI18n::gi()->{'ML_OTTO_ERROR_MISSING_DESCRIPTION'} = 'Die Produktbeschreibung für OTTO Market ist ein Pflichtfeld und darf nicht leer sein.';
 MLI18n::gi()->{'ML_OTTO_PRICE_FOR_OTTO_SHORT'} = 'Preis f&uuml;r OTTO Market';

@@ -9,7 +9,7 @@ if (MLHttp::gi()->isAjax()) {
 
 // Group settings by category — most-used groups first
 $aGroups = array(
-    'Debug & Logging' => array('blDebug', 'blShowInfos', 'blShowWarnings', 'blShowFatal'),
+    'Debug & Logging' => array('blDebug', 'blShowInfos', 'blShowWarnings', 'blShowFatal', 'blShowBackTrace', 'iSqlLogLimit'),
     'Prepare / Upload Test' => array('blDryAddItems', 'blPreventRedirect'),
     'UI Test' => array('sTranslationLanguage', 'blShowTranslationKeys', 'blTemplateDebug'),
     'API & Update' => array('sUpdateUrl', 'sApiUrl'),
@@ -28,6 +28,8 @@ $aDescriptions = array(
     'blShowInfos'              => 'Show info-level messages in the debug bar (Dev)',
     'blShowWarnings'           => 'Show PHP warnings and notices in the debug bar (Dev)',
     'blShowFatal'              => 'Show fatal errors in the debug bar (Dev)',
+    'blShowBackTrace'          => 'Show the back-trace of every SQL query and API request in the debug bar — makes the debug bar much larger',
+    'iSqlLogLimit'             => 'Maximum number of SQL queries listed in the debug bar, failed queries are always listed (default: 0 = no limit)',
     'blDryAddItems'            => 'Simulate product upload without sending data to the marketplace',
     'blPreventRedirect'        => 'Prevent page redirects after form submission — useful for inspecting responses',
     'sTranslationLanguage'     => 'Switch the plugin UI language for testing translations',

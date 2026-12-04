@@ -290,17 +290,30 @@ class ML_Amazon_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper
         return false;
     }
 
-    protected function normalizeTotalTypeAmazonDiscount(&$aTotal) {
-        if ($this->isTaxDeductionActive()) {
-            $this->applyReverseChargeToTotal($aTotal, true);
+    /**
+     * A discount, shipping discount or gift wrap belongs to the articles of its order. On a
+     * reverse-charge order those articles are booked at 0 % whatever the deduction switch says
+     * (normalizeProduct()), so the total is booked at 0 % as well; its value is netted only while
+     * the opt-in deduction is active. Without the 0 % the shop writers resolve a rate of their own
+     * for it, and Shopware 6, WooCommerce, Shopify and Magento end up at the fallback rate.
+     *
+     * @param array $aTotal
+     * @param bool $blDeduct whether the value is netted while the deduction is active
+     */
+    protected function applyTaxFreeOrderToTotal(&$aTotal, $blDeduct) {
+        if (!$this->setTaxToZero) {
+            return;
         }
+        $this->applyReverseChargeToTotal($aTotal, $blDeduct && $this->isTaxDeductionActive());
+    }
+
+    protected function normalizeTotalTypeAmazonDiscount(&$aTotal) {
+        $this->applyTaxFreeOrderToTotal($aTotal, true);
         return $this;
     }
 
     protected function normalizeTotalTypeGiftWrap(&$aTotal) {
-        if ($this->isTaxDeductionActive()) {
-            $this->applyReverseChargeToTotal($aTotal, true);
-        }
+        $this->applyTaxFreeOrderToTotal($aTotal, true);
         return $this;
     }
 
@@ -308,9 +321,7 @@ class ML_Amazon_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper
      * A shipping discount offsets the shipping costs, so it is netted only together with them.
      */
     protected function normalizeTotalTypeAmazonShippingDiscount(&$aTotal) {
-        if ($this->isTaxDeductionActive()) {
-            $this->applyReverseChargeToTotal($aTotal, (bool)$this->getModul()->getConfig('mwstbusiness.deducttax.shipping'));
-        }
+        $this->applyTaxFreeOrderToTotal($aTotal, (bool)$this->getModul()->getConfig('mwstbusiness.deducttax.shipping'));
         return $this;
     }
 

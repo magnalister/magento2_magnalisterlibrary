@@ -197,6 +197,11 @@ MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_CREATION = 'Wartet auf &Uuml;ber
 MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_UPDATE = 'Produkt wird auf Temu Market aktualisiert';
 
 MLI18n::gi()->temu_upload_explanation = 'Bitte beachten Sie, dass es bis zu einer Stunde dauern kann bis Ihre Artikel im Inventar von magnalister sichtbar sind.<br>Sollte es ein Problem mit einem Produkt geben, finden Sie weitere Informationen dann im Fehlerlog.<br><br>In der Regel dauert die Verarbeitung f&uuml;r neue Produkte auf Temu Market ca. 2 - 3 Werktage.';
+MLI18n::gi()->temu_button_upload_compliance_only = 'Nur Compliance hochladen';
+MLI18n::gi()->temu_upload_compliance_only_info = 'Sendet nur die Compliance-Daten (GPSR, Governance-Attribute, Zertifikate, Echtfotos, Bedienungsanleitung) der ausgew&auml;hlten Produkte, die bereits auf Temu sind. Inhalte, Preis, Bestand und Verkaufsstatus bleiben unver&auml;ndert. Nutzen Sie diese Funktion, wenn Temu Compliance-Angaben anfordert oder abgelehnt hat.';
+MLI18n::gi()->temu_checkin_note_add = 'L&auml;dt die ausgew&auml;hlten, vorbereiteten Produkte mit allen Daten zu Temu hoch: Inhalte, Bilder, Attribute, Preis, Bestand und Compliance-Daten. Produkte, die noch nicht auf Temu sind, werden angelegt, Produkte, die bereits auf Temu sind, werden aktualisiert.';
+MLI18n::gi()->temu_compliance_upload_process = 'Compliance-Daten werden gesendet &hellip;';
+MLI18n::gi()->temu_compliance_upload_success = 'Compliance-Daten gesendet';
 
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Wichtige Information';
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>Wir k&ouml;nnen die Produktmenge nur durch den Bestellimport in den Online-Shop abziehen.<br><br>Wenn die bestellte Produkt-SKU nicht mit Shop-Produkten erkannt (zugeordnet) werden kann, oder wenn der H&auml;ndler die Produktmenge auf Temu.de &auml;ndert (ohne magnalister zu verwenden), kann die Menge nicht mehr korrekt zugeordnet werden.</p>';

@@ -17,6 +17,7 @@ MLI18n::gi()->{'ML_OTTO_CAUSES_COSTS'} = 'de pago';
 MLI18n::gi()->{'ML_OTTO_STATUS_PRODUCT_IS_CREATED'} = 'El producto ha sido creado y está a la espera de validación';
 MLI18n::gi()->{'ML_OTTO_LABEL_OTTOERROR'} = 'Error de OTTO %s';
 MLI18n::gi()->{'sOtto_order_detail_return_tracking_key'} = 'Clave de seguimiento de devoluciones';
+MLI18n::gi()->{'sOtto_order_detail_return_warehouse'} = 'Almacén de devolución';
 MLI18n::gi()->{'ML_OTTO_DELIVERYTYPE_FORWARDER_PREFERREDLOCATION'} = 'Transporte (lugar deseado)';
 MLI18n::gi()->{'ML_OTTO_ERROR_MISSING_DESCRIPTION'} = 'La descripción del producto para OTTO es un campo obligatorio y no puede estar vacio.';
 MLI18n::gi()->{'ML_OTTO_PRICE_FOR_OTTO_SHORT'} = 'Precio para OTTO';

@@ -178,6 +178,11 @@ MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_CREATION = 'En attente de soumis
 MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_UPDATE = 'Le produit sera mis &agrave; jour sur Temu Market';
 
 MLI18n::gi()->temu_upload_explanation = 'Veuillez noter qu\'il peut s\'&eacute;couler jusqu\'&agrave; une heure avant que vos articles soient visibles dans l\'inventaire magnalister.<br>En cas de probl&egrave;me avec un produit, vous trouverez plus d\'informations dans le journal des erreurs.<br><br>En g&eacute;n&eacute;ral, le traitement des nouveaux produits sur Temu Market prend environ 2&nbsp;-&nbsp;3 jours ouvrables.';
+MLI18n::gi()->temu_button_upload_compliance_only = 'Envoyer uniquement la conformit&eacute;';
+MLI18n::gi()->temu_upload_compliance_only_info = 'Envoie uniquement les donn&eacute;es de conformit&eacute; (GPSR, attributs de gouvernance, certificats, photos r&eacute;elles, mode d\'emploi) des produits s&eacute;lectionn&eacute;s d&eacute;j&agrave; pr&eacute;sents sur Temu. Le contenu, le prix, le stock et le statut de vente restent inchang&eacute;s. Utilisez cette fonction lorsque Temu demande des informations de conformit&eacute; ou les a refus&eacute;es.';
+MLI18n::gi()->temu_checkin_note_add = 'Transf&egrave;re les produits s&eacute;lectionn&eacute;s et pr&eacute;par&eacute;s vers Temu avec toutes leurs donn&eacute;es : contenu, images, attributs, prix, stock et donn&eacute;es de conformit&eacute;. Les produits qui ne sont pas encore sur Temu sont cr&eacute;&eacute;s, ceux d&eacute;j&agrave; pr&eacute;sents sur Temu sont mis &agrave; jour.';
+MLI18n::gi()->temu_compliance_upload_process = 'Envoi des donn&eacute;es de conformit&eacute; &hellip;';
+MLI18n::gi()->temu_compliance_upload_success = 'Donn&eacute;es de conformit&eacute; envoy&eacute;es';
 
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Information importante';
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>Nous pouvons uniquement d&eacute;duire la quantit&eacute; du produit en important la commande dans la boutique en ligne.<br><br>Si le SKU du produit command&eacute; ne peut pas &ecirc;tre reconnu (associ&eacute;) avec les produits de la boutique, ou si le vendeur modifie la quantit&eacute; du produit sur Temu.de (sans utiliser magnalister), la quantit&eacute; ne peut plus &ecirc;tre correctement allou&eacute;e.</p>';

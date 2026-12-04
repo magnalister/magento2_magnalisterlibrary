@@ -81,6 +81,17 @@ class ML_Temu_Controller_Temu_Checkin extends ML_Productlist_Controller_Widget_P
     }
 
     /**
+     * AJAX handler for the "Upload compliance only" button: the selected products go through
+     * the same loop as the upload, but only their compliance data is sent to Temu.
+     *
+     * @return $this
+     */
+    protected function callAjaxCheckinComplianceAdd() {
+        MLSetting::gi()->set('blTemuComplianceOnly', true);
+        return $this->addItems();
+    }
+
+    /**
      * AJAX handler for dismissing the checkin warning
      *
      * @return bool

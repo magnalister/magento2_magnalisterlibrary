@@ -148,6 +148,7 @@ MLI18n::gi()->ML_OTTO_PREPARE_TITLE_INFO = 'Transferring the product title is no
 MLI18n::gi()->sOtto_order_detail_header = 'Return Carrier and Return Tracking Key';
 MLI18n::gi()->sOtto_order_detail_return_carrier = 'Return Carrier';
 MLI18n::gi()->sOtto_order_detail_return_tracking_key = 'Return Tracking Key';
+MLI18n::gi()->sOtto_order_detail_return_warehouse = 'Return Warehouse';
 MLI18n::gi()->sOtto_order_detail_save_button = 'Save';
 MLI18n::gi()->sOtto_order_detail_form_save_success = 'Saved successfully';
 MLI18n::gi()->sOtto_order_detail_form_save_failed = 'An error occurred';

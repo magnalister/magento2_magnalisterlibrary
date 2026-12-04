@@ -178,6 +178,11 @@ MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_CREATION = 'En espera de ser env
 MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_UPDATE = 'El producto se actualizar&aacute; en Temu Market';
 
 MLI18n::gi()->temu_upload_explanation = 'Tenga en cuenta que puede tardar hasta una hora hasta que sus art&iacute;culos sean visibles en el inventario de magnalister.<br>Si hay un problema con un producto, encontrar&aacute; m&aacute;s informaci&oacute;n en el registro de errores.<br><br>Normalmente, el procesamiento de nuevos productos en Temu Market tarda aprox. 2 - 3 d&iacute;as h&aacute;biles.';
+MLI18n::gi()->temu_button_upload_compliance_only = 'Subir solo la conformidad';
+MLI18n::gi()->temu_upload_compliance_only_info = 'Env&iacute;a solo los datos de conformidad (GPSR, atributos de gobernanza, certificados, fotos reales, manual de instrucciones) de los productos seleccionados que ya est&aacute;n en Temu. El contenido, el precio, el stock y el estado de venta no cambian. &Uacute;selo cuando Temu solicite informaci&oacute;n de conformidad o la haya rechazado.';
+MLI18n::gi()->temu_checkin_note_add = 'Sube a Temu los productos seleccionados y preparados con todos sus datos: contenido, im&aacute;genes, atributos, precio, stock y datos de conformidad. Los productos que a&uacute;n no est&aacute;n en Temu se crean, los que ya est&aacute;n en Temu se actualizan.';
+MLI18n::gi()->temu_compliance_upload_process = 'Enviando datos de conformidad &hellip;';
+MLI18n::gi()->temu_compliance_upload_success = 'Datos de conformidad enviados';
 
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Informaci&oacute;n importante';
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>Solo podemos deducir la cantidad del producto mediante la importaci&oacute;n de pedidos a la tienda en l&iacute;nea.<br><br>Si el SKU del producto pedido no puede reconocerse (asignarse) con los productos de la tienda, o si el comerciante cambia la cantidad del producto en Temu.de (sin usar magnalister), la cantidad no podr&aacute; asignarse correctamente.</p>';

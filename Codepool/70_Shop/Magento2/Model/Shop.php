@@ -18,6 +18,7 @@
  */
 
 
+use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Config\ConfigOptionsListConstants;
 
 class ML_Magento2_Model_Shop extends ML_Shop_Model_Shop_Abstract {
@@ -25,6 +26,11 @@ class ML_Magento2_Model_Shop extends ML_Shop_Model_Shop_Abstract {
     protected static $sSession;
     public function getShopSystemName() {
         return 'magento2';
+    }
+
+    public function getInstalledPluginVersion() {
+        $sPath = (new ComponentRegistrar())->getPath(ComponentRegistrar::MODULE, 'Redgecko_Magnalister');
+        return $sPath ? $this->readComposerPackageVersion($sPath . '/composer.json') : '';
     }
 
     public function getDBRestrictedTypes() {

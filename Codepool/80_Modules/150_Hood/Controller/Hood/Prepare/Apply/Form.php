@@ -478,10 +478,7 @@ class ML_Hood_Controller_Hood_Prepare_Apply_Form extends ML_Form_Controller_Widg
                     'error' => array($ex->getMessage(), $ex->getFile().':'.$ex->getLine(), $ex->getTraceAsString())
                 );
             }
-            $response['debug'] = array(
-                'request' => MLRequest::gi()->data(),
-                'sql' => MLDatabase::getDbInstance()->getTimePerQuery()
-            );
+            $response = $this->addAjaxDebugBar($response);
             echo json_encode($response);
             MagnalisterFunctions::stop();
         } else {

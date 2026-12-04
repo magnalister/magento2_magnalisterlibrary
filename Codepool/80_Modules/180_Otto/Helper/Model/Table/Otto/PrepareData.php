@@ -202,7 +202,7 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
     }
 
     protected function descriptionField(&$aField) {
-        $sDescription = $this->getFirstValue($aField, $this->oProduct->getDescription());
+        $sDescription = $this->getFirstValue($aField, $this->getShopDescription());
         $aField['value'] = sanitizeProductDescription(
             $sDescription,
             '<p><ul><ol><li><span><br><b><div><h1><h2><h3><h4><h5><h6><blockquote><i><font><s><u><o><sup><sub><ins><del><strong><strike><tt><code><big><small><br><span><em>)',
@@ -212,6 +212,89 @@ class ML_Otto_Helper_Model_Table_Otto_PrepareData extends ML_Form_Helper_Model_T
         if (!isset($aField['value']) || $aField['value'] === '') {
             $this->aErrors[] = 'ML_OTTO_ERROR_MISSING_DESCRIPTION';
         }
+    }
+
+    /**
+     * Description as it comes from the shop: the field chosen in the configuration
+     * ("prepare.descriptionsource", a property, custom field, metafield or standard field), read from
+     * the variant first and then from its master product, like attribute matching does. Falls back to
+     * the shop description when nothing is configured or the field is empty for both.
+     *
+     * @return string|null
+     */
+    public function getShopDescription() {
+        $sSource = MLModule::gi()->getConfig('prepare.descriptionsource');
+        if (!empty($sSource)) {
+            $aProducts = array($this->oProduct);
+            // null: product row unknown or not loadable, then there is no parent to ask either
+            $mParentId = $this->oProduct->get('parentid');
+            if ($mParentId !== null && (string)$mParentId !== '0') {
+                $aProducts[] = $this->oProduct->getParent();
+            }
+            foreach ($aProducts as $oProduct) {
+                $sValue = $this->joinFieldValues($this->getDescriptionSourceValue($oProduct, $sSource));
+                if ($sValue !== '') {
+                    return $this->plainTextToHtml($sValue);
+                }
+            }
+        }
+        return $this->oProduct->getDescription();
+    }
+
+    /**
+     * Raw value of the configured field for one product. getAttributeValue() understands the keys of
+     * the attribute matching list in every shop system; getModulField() does not (PrestaShop "f_...",
+     * Magento "p_..."). Shop modules override this when a field type needs own handling.
+     *
+     * @param ML_Shop_Model_Product_Abstract $oProduct
+     * @param string $sSource key from the attribute matching list
+     * @return mixed
+     */
+    protected function getDescriptionSourceValue($oProduct, $sSource) {
+        return $oProduct->getAttributeValue($sSource);
+    }
+
+    /**
+     * One text out of what the shop answers for a field: a string, several values joined with ',,'
+     * (Shopware 6) or an array of values. Empty values are dropped, so a property without options
+     * gives '' and the fallback runs.
+     *
+     * @param mixed $mValue
+     * @return string '' when there is no usable text
+     */
+    protected function joinFieldValues($mValue) {
+        // a checkbox field would give "1" as description, that is never what the merchant wants
+        if (is_bool($mValue) || !(is_array($mValue) || is_scalar($mValue))) {
+            return '';
+        }
+        $aValues = is_array($mValue) ? $mValue : explode(',,', (string)$mValue);
+        $aParts = array();
+        foreach ($aValues as $mPart) {
+            if (is_scalar($mPart) && !is_bool($mPart)) {
+                $sPart = trim((string)$mPart);
+                if ($sPart !== '') {
+                    $aParts[] = $sPart;
+                }
+            }
+        }
+        return implode(', ', $aParts);
+    }
+
+    /**
+     * The OTTO description is HTML (wysiwyg field). A plain text value from a property, custom field
+     * or metafield is escaped and keeps its line breaks; a value that already carries HTML tags
+     * (description like fields, HTML custom fields) is passed through unchanged, descriptionField()
+     * strips what OTTO does not allow.
+     *
+     * @param string $sValue
+     * @return string
+     */
+    protected function plainTextToHtml($sValue) {
+        $sTags = 'p|br|div|span|ul|ol|li|b|i|u|strong|em|h[1-6]|table|thead|tbody|tr|td|th|a|img|hr|pre|blockquote|sup|sub|small|section|article|figure';
+        if (preg_match('/<\/?('.$sTags.')\b[^<>]*>/i', $sValue)) {
+            return $sValue;
+        }
+        return nl2br(htmlspecialchars($sValue, ENT_QUOTES, 'UTF-8'));
     }
 
     protected function msrpPriceField(&$aField) {

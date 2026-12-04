@@ -84,7 +84,11 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
                                         'ShippingDate' => $this->getShippingDate($oOrder),
                                         'ReturnCarrier' => $this->getCarrierValue('orderstatus.returncarrier', $oOrder, 'return'),
                                         'ReturnTrackingKey' => $this->getReturnTrackingKey($returnTrackingKeyConfig, $oOrder),
-                                        'ReturnAddressCarrierId' => !empty($aShippedAddressReturnWarehouses[$key]) ? $aShippedAddressReturnWarehouses[$key] : $sReturnWarehouseCarrier,
+                                        'ReturnAddressCarrierId' => $this->getReturnAddressCarrierId(
+                                            !empty($aShippedAddressReturnWarehouses[$key]) ? $aShippedAddressReturnWarehouses[$key] : $sReturnWarehouseCarrier,
+                                            $oOrder,
+                                            $sOrderId
+                                        ),
                                     );
                                     $aShippedModels[$sOrderId] = $oOrder;
 
@@ -122,6 +126,99 @@ class ML_Otto_Model_Service_SyncOrderStatus extends ML_Modul_Model_Service_SyncO
             $this->submitRequestAndProcessResult('ConfirmShipment', $aShippedRequest, $aShippedModels);
             $this->submitRequestAndProcessResult('CancelOrder', $aCanceledRequest, $aCanceledModels);
         }
+    }
+
+    /**
+     * Returns the returnAddressCarrierId sent with ConfirmShipment.
+     *
+     * A configured warehouse id is sent as it is. With "value from free text field" the value comes from the
+     * field magnalister adds to every imported order (getAdditionalOrderField('returnWarehouse')), with a shop
+     * field ("a_...") from that field of the order (getAttributeValue()). In both cases the merchant
+     * may enter the OTTO id or the name of the return carrier (e.g. "DHL"), which is resolved to the id when
+     * exactly one return warehouse of OTTO uses that carrier. An empty field means OTTO's default return
+     * warehouse. A value that cannot be resolved is reported in the error log and the shipment is confirmed
+     * without a return warehouse, so that a typo never holds back the shipping confirmation. The same goes for
+     * a carrier name while the list of return warehouses cannot be loaded; only an id is then sent as entered.
+     *
+     * @param string|null $sConfigValue
+     * @param ML_Shop_Model_Order_Abstract $oOrder
+     * @param string $sOrderId OTTO order id, for the error log
+     * @return string
+     */
+    protected function getReturnAddressCarrierId($sConfigValue, $oOrder, $sOrderId) {
+        $sConfigValue = is_string($sConfigValue) ? $sConfigValue : '';
+        if ($sConfigValue === 'orderFreeTextField') {// ML_Otto_Helper_Model_Table_Otto_ConfigData::RETURN_WAREHOUSE_FREE_TEXT
+            $mValue = $oOrder->getAdditionalOrderField('returnWarehouse');
+        } elseif (strpos($sConfigValue, 'a_') === 0) {
+            // field of the shop order (custom field / metafield), like orderstatus.returntrackingkey
+            $mValue = $oOrder->getAttributeValue($sConfigValue);
+        } else {
+            return $sConfigValue;
+        }
+
+        $sValue = is_scalar($mValue) ? trim((string)$mValue) : '';
+        if ($sValue === '') {
+            return '';
+        }
+
+        $aWarehouses = MLModule::gi()->getReturnWarehouses();
+        if (empty($aWarehouses)) {
+            // list could not be loaded: the value cannot be checked. An OTTO id (a UUID) is sent as entered.
+            // Anything else is a carrier name we cannot resolve now; OTTO would get it as an id and reject
+            // the shipping confirmation, which is not sent again.
+            if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $sValue)) {
+                return $sValue;
+            }
+            $this->reportReturnWarehouseProblem('notloaded', $sValue, $sOrderId);
+
+            return '';
+        }
+
+        $aCarrierMatches = array();
+        foreach ($aWarehouses as $aWarehouse) {
+            $aCarriers = (isset($aWarehouse['carriers']) && is_array($aWarehouse['carriers'])) ? $aWarehouse['carriers'] : array();
+            foreach ($aCarriers as $aCarrier) {
+                if (empty($aCarrier['returnAddressCarrierId'])) {
+                    continue;
+                }
+                $sId = (string)$aCarrier['returnAddressCarrierId'];
+                if (strcasecmp($sId, $sValue) === 0) {
+                    return $sId;
+                }
+                if (isset($aCarrier['returnCarrier']) && strcasecmp(trim((string)$aCarrier['returnCarrier']), $sValue) === 0) {
+                    $aCarrierMatches[$sId] = $sId;
+                }
+            }
+        }
+
+        if (count($aCarrierMatches) === 1) {
+            return current($aCarrierMatches);
+        }
+
+        $this->reportReturnWarehouseProblem(empty($aCarrierMatches) ? 'unknown' : 'ambiguous', $sValue, $sOrderId);
+
+        return '';
+    }
+
+    /**
+     * Reports a free text field value that could not be resolved to a return warehouse: log file and error log.
+     *
+     * @param string $sProblem unknown|ambiguous|notloaded, suffix of otto_syncorderstatus_errorlog_returnwarehouse_
+     * @param string $sValue value of the free text field
+     * @param string $sOrderId OTTO order id
+     */
+    protected function reportReturnWarehouseProblem($sProblem, $sValue, $sOrderId) {
+        MLLog::gi()->add('SyncOrderStatus_'.MLModule::gi()->getMarketPlaceId().'_ReturnWarehouse', array(
+            'MOrderID' => $sOrderId,
+            'Value' => $sValue,
+            'Problem' => $sProblem,
+        ));
+        // tags are removed first: the error log prints a message unescaped as soon as it contains "<div",
+        // so escaping alone would not keep markup from the order field out of the page
+        MLErrorLog::gi()->addError(0, '', MLI18n::gi()->get(
+            'otto_syncorderstatus_errorlog_returnwarehouse_'.$sProblem,
+            array('Value' => htmlspecialchars(strip_tags($sValue), ENT_QUOTES, 'UTF-8'))
+        ), array('MOrderID' => $sOrderId));
     }
 
     /**

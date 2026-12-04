@@ -63,6 +63,8 @@ MLI18n::gi()->otto_config_account_sync = 'Preis und Lager';
 MLI18n::gi()->otto_config_account_orderimport = 'Bestellungen';
 MLI18n::gi()->otto_config_account_orderimport_returntrackingkey_title = 'Retouren-Sendungsnummer';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group'} = 'Zusatzfelder';
+MLI18n::gi()->{'otto_config_descriptionsource_shopdescription'} = 'Shop-Beschreibung (Standard)';
+MLI18n::gi()->{'otto_prepare_descriptionsource_hint'} = '<b>Beschreibung aus Feld:</b> %s<br />Gilt, solange „immer aktuell aus Web-Shop verwenden“ angehakt ist. <a href="%s">In der Konfiguration ändern</a>';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group_value'} = 'magnalister fügt ein Feld unter “Bestell-Details” in den Bestellungen hinzu';
 MLI18n::gi()->otto_config_account_orderimport_returntrackingkey_info = 'Für den Standard-Versandservice ist auf dem OTTO-Marktplatz das Feld "Retouren-Sendungsnummer" erforderlich. Da das Shopsystem solche Felder nicht als Standardoption anbietet, müssen wir es an das benutzerdefinierte Felder anpassen.';
 

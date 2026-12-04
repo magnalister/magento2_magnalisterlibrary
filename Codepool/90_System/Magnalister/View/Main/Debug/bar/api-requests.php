@@ -32,7 +32,7 @@ if (!empty($tpR)) {
                         <div class="ml-devbar-url" data-ml-devbar-copy><?php echo htmlspecialchars($item['url']); ?></div>
                     <?php } ?>
                     <textarea class="ml-devbar-json" readonly data-ml-devbar-title="<?php echo htmlspecialchars($sAction.' - Request'); ?>"><?php echo htmlspecialchars(json_indent($item['request'])); ?></textarea>
-                    <?php if ($sTrace !== '') { ?>
+                    <?php if ($sTrace !== '' && MLSetting::gi()->get('blShowBackTrace')) { ?>
                         <details class="ml-devbar-trace"><summary>Plugin-Trace</summary><pre data-ml-devbar-copy><?php echo htmlspecialchars(is_scalar($sTrace) ? $sTrace : print_r($sTrace, true)); ?></pre></details>
                     <?php } ?>
                 </td>

@@ -110,6 +110,8 @@ MLI18n::gi()->{'otto_config_prepare__field__processingtime__help'} = 'Tragen Sie
 MLI18n::gi()->{'otto_config_account__field__token__label'} = 'OTTO API-Token';
 MLI18n::gi()->{'otto_configform_orderimport_shipping_values__textfield__textoption'} = '1';
 MLI18n::gi()->{'otto_config_free_text_attributes_opt_group'} = 'Champs supplémentaires';
+MLI18n::gi()->{'otto_config_descriptionsource_shopdescription'} = 'Description de la boutique (par défaut)';
+MLI18n::gi()->{'otto_prepare_descriptionsource_hint'} = '<b>Description à partir d\'un champ :</b> %s<br />S\'applique tant que « toujours utiliser la valeur actuelle de la boutique » est coché. <a href="%s">Modifier dans la configuration</a>';
 MLI18n::gi()->{'otto_config_prepare__legend__shipping'} = 'Versand';
 MLI18n::gi()->{'otto_config_account__field__tabident__help'} = '{#i18n:ML_TEXT_TAB_IDENT#}';
 MLI18n::gi()->{'otto_config_producttemplate_content'} = '<p>#TITLE#</p><p>#ARTNR#</p><p>#SHORTDESCRIPTION#</p><p>#PICTURE1#</p><p>#PICTURE2#</p><p>#PICTURE3#</p><p>#DESCRIPTION#</p>';

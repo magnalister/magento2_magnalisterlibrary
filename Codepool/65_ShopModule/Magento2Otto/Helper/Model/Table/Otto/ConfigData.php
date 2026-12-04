@@ -20,4 +20,16 @@ MLFilesystem::gi()->loadClass('Otto_Helper_Model_Table_Otto_ConfigData');
 
 class ML_Magento2Otto_Helper_Model_Table_Otto_ConfigData extends ML_Otto_Helper_Model_Table_Otto_ConfigData {
 
+    /**
+     * The return warehouse is entered per order in the magnalister box of the order details (field
+     * "returnWarehouse" next to return carrier and return tracking number, stored in
+     * magnalister_orders.shopAdditionalOrderField), the same box the option "orderFreeTextField" of
+     * orderstatus.returntrackingkey uses.
+     *
+     * @return string
+     */
+    protected function getReturnWarehouseFreeTextFieldName() {
+        return MLI18n::gi()->get('sOtto_order_detail_return_warehouse');
+    }
+
 }

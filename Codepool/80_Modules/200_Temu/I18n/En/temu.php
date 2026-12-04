@@ -178,6 +178,11 @@ MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_CREATION = 'Wait to be submitted
 MLI18n::gi()->ML_TEMU_STATUS_PRODUCT_IS_PENDING_UPDATE = 'Product will be updated on Temu Market';
 
 MLI18n::gi()->temu_upload_explanation = 'Please note that it can take up to one hour until your items are visible in the magnalister inventory.<br>If there is a problem with a product, you will find more information in the error log.<br><br>Normally, processing for new products on Temu Market takes approx. 2 - 3 business days.';
+MLI18n::gi()->temu_button_upload_compliance_only = 'Upload compliance only';
+MLI18n::gi()->temu_upload_compliance_only_info = 'Sends only the compliance data (GPSR, governance attributes, certificates, actual photos, user manual) of the selected products that are already on Temu. Content, price, stock and sale status stay unchanged. Use it when Temu asks for compliance information or has rejected it.';
+MLI18n::gi()->temu_checkin_note_add = 'Uploads the selected, prepared products to Temu with all their data: content, images, attributes, price, stock and compliance data. Products that are not on Temu yet are created, products already on Temu are updated.';
+MLI18n::gi()->temu_compliance_upload_process = 'Sending compliance data &hellip;';
+MLI18n::gi()->temu_compliance_upload_success = 'Compliance data sent';
 
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TITLE = 'Important Information';
 MLI18n::gi()->ML_TEMU_IMPORTANT_INFORMATION_QUANTITYSYNC_TEXT = '<p>We can only deduct the product quantity by import order into the online store.<br><br>If the ordered product SKU can’t be recognized (matched) with shop products, or if the merchant changes the product quantity on Temu.de (without using magnalister) quantity can’t be allocated properly anymore.</p>';
