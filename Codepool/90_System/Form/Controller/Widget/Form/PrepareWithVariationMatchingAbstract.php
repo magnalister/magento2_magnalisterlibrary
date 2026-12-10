@@ -1147,7 +1147,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $oPrepare->set('ShopVariation', $aShopVariation);
 
             // Set MainCategory
-            $oPrepare->set($oPrepare->getPrimaryCategoryFieldName(), $sMainCategory);
+            $this->setCategoryOfMatchingSave($oPrepare, $sMainCategory);
 
             // Set variation_theme if provided
             if ($sVariationTheme !== null && $sVariationTheme !== '') {
@@ -1254,6 +1254,26 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     }
 
     /**
+     * Whether a matching save also stores the variation group as primary category.
+     * False where the attributes do not depend on a category and the group is a placeholder.
+     *
+     * @return bool
+     */
+    protected function storesCategoryWithMatching() {
+        return true;
+    }
+
+    /**
+     * @param ML_Database_Model_Table_Prepare_Abstract $oPrepare
+     * @param string                                   $sMainCategory
+     */
+    private function setCategoryOfMatchingSave($oPrepare, $sMainCategory) {
+        if ($this->storesCategoryWithMatching()) {
+            $oPrepare->set($oPrepare->getPrimaryCategoryFieldName(), $sMainCategory);
+        }
+    }
+
+    /**
      * Whether this marketplace stores the matching directly in ShopVariation.
      *
      * @return bool
@@ -1331,7 +1351,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
 
                 $aShopVariation = $this->pruneStaleChildAttributes($aShopVariation, $sMainCategory);
                 $oPrepare->set('ShopVariation', $aShopVariation);
-                $oPrepare->set($oPrepare->getPrimaryCategoryFieldName(), $sMainCategory);
+                $this->setCategoryOfMatchingSave($oPrepare, $sMainCategory);
                 $this->setDirectStorageVariationTheme($oPrepare, $sVariationTheme);
                 $oPrepare->set('Verified', 'ERROR');
                 $oPrepare->save();
@@ -1411,7 +1431,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
 
                 $aShopVariation = $this->pruneStaleChildAttributes($aShopVariation, $sMainCategory);
                 $oPrepare->set('ShopVariation', $aShopVariation);
-                $oPrepare->set($oPrepare->getPrimaryCategoryFieldName(), $sMainCategory);
+                $this->setCategoryOfMatchingSave($oPrepare, $sMainCategory);
                 $this->setDirectStorageVariationTheme($oPrepare, $sVariationTheme);
                 $oPrepare->set('Verified', 'ERROR');
                 $oPrepare->save();
@@ -1789,7 +1809,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $oPrepare->set('ShopVariation', $aShopVariation);
 
             // Save MainCategory (MainCategory)
-            $oPrepare->set($oPrepare->getPrimaryCategoryFieldName(), $sMainCategory);
+            $this->setCategoryOfMatchingSave($oPrepare, $sMainCategory);
 
             // Save variation_theme if provided (as JSON: {"SIZE/COLOR":[]})
             if ($sVariationTheme !== null && $sVariationTheme !== '') {
@@ -1859,10 +1879,12 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
                 $sProductIdField => $sProductId,
                 'ShopVariationId' => $sNewTextId,
                 'ShopVariation' => null,
-                $oPrepare->getPrimaryCategoryFieldName() => $sMainCategory,
                 'Verified'      => 'ERROR',
                 'PreparedTS'    => date('Y-m-d H:i:s'),
             ), MLHelper::gi('PreparedTimestamp')->getData());
+            if ($this->storesCategoryWithMatching()) {
+                $aProductData[$oPrepare->getPrimaryCategoryFieldName()] = $sMainCategory;
+            }
             if ($this->prepareTableHasPrepareTypeColumn($oPrepare->getTableName())) {
                 $aProductData['PrepareType'] = $this->getAttributeMatchingSavePrepareType();
             }
@@ -2039,10 +2061,14 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             throw new Exception('Cannot determine persisted attribute matching field');
         }
 
+        // a row saved before the reference column existed still holds its matching inline
+        $blHasLegacyValue = $blUsesReference && $oDb->columnExistsInTable($sStorageField, $sPrepareTable);
+        $sLegacyField = $blHasLegacyValue ? ', ' . $sStorageField : '';
+
         $sProductIds = "'" . implode("','", array_map(array($oDb, 'escape'), $aProductIds)) . "'";
         $blHasPrepareType = $this->prepareTableHasPrepareTypeColumn($sPrepareTable);
         $sModeField = $blHasPrepareType ? ', PrepareType AS PrepareType' : '';
-        $sSql = "SELECT {$sProductIdField}, {$sPersistedField}{$sModeField}
+        $sSql = "SELECT {$sProductIdField}, {$sPersistedField}{$sLegacyField}{$sModeField}
                  FROM {$sPrepareTable}
                  WHERE mpID = '" . $oDb->escape($iMpId) . "'
                  AND {$sProductIdField} IN ({$sProductIds})";
@@ -2066,6 +2092,9 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $blHasMatching = $blUsesReference
                 ? $mPersistedValue !== null && $mPersistedValue !== ''
                 : $this->hasStoredAttributeMatchingValue($mPersistedValue);
+            if (!$blHasMatching && $blHasLegacyValue && isset($aRow[$sStorageField])) {
+                $blHasMatching = $this->hasStoredAttributeMatchingValue($aRow[$sStorageField]);
+            }
             if ($blHasMatching) {
                 $aProductsWithMatching[(string) $aRow[$sProductIdField]] = true;
             }
@@ -2493,7 +2522,7 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
     protected function saveShopVariationAndPrimaryCategory($shopVariation, $category)
     {
         $oPrepareTable = MLDatabase::getPrepareTableInstance();
-        if (empty($shopVariation) && !empty($category) && $this->usesDirectShopVariationStorage()) {
+        if (empty($shopVariation) && !empty($category)) {
             $this->keepSavedShopVariationPerProduct($category, 'ShopVariation', true);
             // No single request value represents distinct product snapshots.
             unset($this->aRequestFields['shopvariation']);
@@ -2555,12 +2584,15 @@ abstract class ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstra
             $oDb = MLDatabase::getDbInstance();
             $sPrepareTable = $this->getPrepareTableName();
             // e.g. Check24 has no category column, so no saved row can belong to $category there.
-            $sCategoryColumn = $oDb->columnExistsInTable($sCategoryField, $sPrepareTable) ? ", {$sCategoryField}" : '';
+            $sCategoryColumn = $oDb->columnExistsInTable($sCategoryField, $sPrepareTable) ? ", {$sPrepareTable}.{$sCategoryField}" : '';
             $sProductIds = "'".implode("','", array_map(array($oDb, 'escape'), $aProductIds))."'";
-            $aRows = $oDb->fetchArray("SELECT {$sProductIdField}{$sCategoryColumn}, {$sStorageField}
-                FROM {$sPrepareTable}
-                WHERE mpID = '".$oDb->escape(MLModule::gi()->getMarketPlaceId())."'
-                AND {$sProductIdField} IN ({$sProductIds})");
+            $aStorageSql = strtolower($sStorageField) === strtolower($oPrepare->getShopVariationFieldName())
+                ? $oPrepare->getShopVariationSql($sPrepareTable)
+                : array($sPrepareTable.'.'.$sStorageField, '');
+            $aRows = $oDb->fetchArray("SELECT {$sPrepareTable}.{$sProductIdField}{$sCategoryColumn}, {$aStorageSql[0]} AS {$sStorageField}
+                FROM {$sPrepareTable} {$aStorageSql[1]}
+                WHERE {$sPrepareTable}.mpID = '".$oDb->escape(MLModule::gi()->getMarketPlaceId())."'
+                AND {$sPrepareTable}.{$sProductIdField} IN ({$sProductIds})");
             foreach (is_array($aRows) ? $aRows : array() as $aRow) {
                 if (isset($aRow[$sProductIdField])) {
                     $aSavedRows[(string)$aRow[$sProductIdField]] = $aRow;

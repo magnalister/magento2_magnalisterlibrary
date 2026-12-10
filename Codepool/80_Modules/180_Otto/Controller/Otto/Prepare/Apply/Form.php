@@ -1019,10 +1019,16 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         return false;
     }
 
+    /**
+     * The category matching is stored like Amazon and eBay by the parent. The category-independent
+     * matching has no long text storage, it is still written per product to its own column.
+     */
     public function renderAjax() {
         $action = MLRequest::gi()->data('action');
 
-        if (in_array($action, array('saveAttributeMatching', 'saveAttributeMatchingBatch'))) {
+        if (in_array($action, array('saveAttributeMatching', 'saveAttributeMatchingBatch'))
+            && MLRequest::gi()->data('variationGroup') === $this->categoryIndependentAttributes
+        ) {
             try {
                 header('Access-Control-Allow-Origin: *');
                 header('Content-type: application/json');
@@ -1158,7 +1164,7 @@ class ML_Otto_Controller_Otto_Prepare_Apply_Form extends ML_Form_Controller_Widg
         $selectedProducts = $this->filterProductsForAttributeMatchingInitialization(
             $selectedProducts,
             $iMpId,
-            'ShopVariationId',
+            $sStorageField . 'Id',
             $sStorageField
         );
 

@@ -92,7 +92,10 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'bigint(11)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'legacy, moved to ShopVariationId'
+        ),
+        'ShopVariationId' => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_hood_prepare_longtext'
         ),
         'VariationThemeBlacklist' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => ''
@@ -155,6 +158,15 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
 
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+    );
+
+    /**
+     * Fields stored in the PrepareLongText table, field => reference field
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid',
     );
 
     public function __construct() {
@@ -193,7 +205,7 @@ class ML_Hood_Model_Table_Hood_Prepare extends ML_Database_Model_Table_Prepare_A
                 $this->set($sCatType.'name', MLDatabase::factory('hood_categoriesmarketplace')->set('categoryid', $this->get($sCatType))->getCategoryPath(false));
             }
         }
-        parent::save();
+        return parent::save();
     }
 
     public function set($sName, $mValue) {

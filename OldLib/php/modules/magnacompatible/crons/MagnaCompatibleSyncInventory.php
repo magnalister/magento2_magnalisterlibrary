@@ -303,7 +303,7 @@ abstract class MagnaCompatibleSyncInventory extends MagnaCompatibleCronBase {
         if ((int) $this->cItem['pID'] <= 0) {
             $title = isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '';
             $this->log("\n" .
-                    'SKU: ' . $this->cItem['SKU'] . ' (' . $title . ') not found'
+                    'SKU: ' . $this->cItem['SKU'] . ' (' . $title . ') not found' . $this->getMarketplaceLogIdent()
             );
             return;
         } else {
@@ -311,7 +311,7 @@ abstract class MagnaCompatibleSyncInventory extends MagnaCompatibleCronBase {
             $this->log("\n" .
                 'SKU: ' . $this->cItem['SKU'] . ' (' . $title . ') found (' .
                 'pID: ' . $this->cItem['pID'] . '; aID: ' . $this->cItem['aID'] .
-            ')');
+            ')' . $this->getMarketplaceLogIdent());
         }
 
         $data = array();
@@ -425,7 +425,7 @@ if (($this->marketplace == 'amazon') && ($this->cItem['SKU'] == 'blabla123')) {
                             $this->oProduct = MLProduct::factory()->getByMarketplaceSKU($this->cItem['SKU']);
                         } catch (Throwable $exception) {
                             $this->log("\n" .
-                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') not found, PHP ERROR occurred'
+                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') not found, PHP ERROR occurred' . $this->getMarketplaceLogIdent()
                             );
                             continue;
                         }
@@ -434,7 +434,7 @@ if (($this->marketplace == 'amazon') && ($this->cItem['SKU'] == 'blabla123')) {
                             $this->updateItem();
                         } catch (Throwable $exception2) {
                             $this->log("\n" .
-                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') updateItem failed with PHP ERROR.'
+                                'SKU: ' . $this->cItem['SKU'] . ' (' . (isset($this->cItem['ItemTitle']) ? $this->cItem['ItemTitle'] : '') . ') updateItem failed with PHP ERROR.' . $this->getMarketplaceLogIdent()
                             );
                             continue;
                         }

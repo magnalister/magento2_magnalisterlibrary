@@ -151,24 +151,6 @@ class ML_Walmart_Model_Table_Walmart_Prepare extends ML_Database_Model_Table_Pre
     );
 
     /**
-     * Override load() to fetch long text fields from PrepareLongText table
-     * @return $this
-     */
-    public function load() {
-        $return = parent::load();
-        $this->loadLongTextFields();
-        return $return;
-    }
-
-    /**
-     * Override save() to save long text data to PrepareLongText table
-     * @return $this
-     */
-    public function save() {
-        return $this->saveLongTextFields();
-    }
-
-    /**
      * Most-used leaf productTypes among already prepared products, as
      * "path &gt; to &gt; leaf" labels keyed by category id. Feeds the Product
      * Type dropdown of the prepare form (ConfigData::primaryCategoryField()).

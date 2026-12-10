@@ -259,20 +259,22 @@ abstract class ML_Productlist_Model_ProductList_Abstract{
         $mpId = MLModule::gi()->getMarketPlaceId();
         $productId = (int)$oProduct->get('id');
 
+        $aShopVariationSql = $oPrepareTable->getShopVariationSql($sTableName);
         if ($oProduct->get('parentid') == 0) {
             $aPreparedData = MLDatabase::getDbInstance()->fetchRow("
-                SELECT $sTableName.$sShopVariationField, $sTableName.$sCategoryField
+                SELECT {$aShopVariationSql[0]} AS $sShopVariationField, $sTableName.$sCategoryField
                   FROM magnalister_products
                       INNER JOIN $sTableName ON magnalister_products.id = $sTableName.{$oPrepareTable->getProductIdFieldName()}
-                  WHERE {$oPrepareTable->getMarketplaceIdFieldName()} = '$mpId'
+                      {$aShopVariationSql[1]}
+                  WHERE $sTableName.{$oPrepareTable->getMarketplaceIdFieldName()} = '$mpId'
                       AND magnalister_products.parentid='".$productId."'
             ");
         } else {
             $aPreparedData = MLDatabase::getDbInstance()->fetchRow("
-                SELECT $sShopVariationField, $sCategoryField
-                  FROM $sTableName
-                 WHERE {$oPrepareTable->getMarketplaceIdFieldName()} = '$mpId'
-                   AND {$oPrepareTable->getProductIdFieldName()} = '".$productId."'
+                SELECT {$aShopVariationSql[0]} AS $sShopVariationField, $sTableName.$sCategoryField
+                  FROM $sTableName {$aShopVariationSql[1]}
+                 WHERE $sTableName.{$oPrepareTable->getMarketplaceIdFieldName()} = '$mpId'
+                   AND $sTableName.{$oPrepareTable->getProductIdFieldName()} = '".$productId."'
             ");
         }
 

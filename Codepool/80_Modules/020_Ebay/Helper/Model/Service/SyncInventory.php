@@ -390,10 +390,10 @@ class ML_Ebay_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
 
         $articleIdent = 'SKU: ' . $this->cItem['SKU'] . ' (' . $this->cItem['ItemTitle'] . '); eBay-ItemID: ' . $this->cItem['ItemID'] . '; ListingType: ' . $this->cItem['ListingType'] . ' ';
         if ((int) $this->cItem['pID'] <= 0) {
-            $this->log("\n" . $articleIdent . ' not found');
+            $this->log("\n" . $articleIdent . ' not found' . $this->getMarketplaceLogIdent());
             return;
         } else {
-            $this->log("\n" . $articleIdent . ' found (pID: ' . $this->cItem['pID'] . ')');
+            $this->log("\n" . $articleIdent . ' found (pID: ' . $this->cItem['pID'] . ')' . $this->getMarketplaceLogIdent());
         }
         
         try {

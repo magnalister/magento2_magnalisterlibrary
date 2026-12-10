@@ -485,6 +485,52 @@
             }, VariationsBootstrapController.RETRY_DELAY_MS);
         };
 
+        /**
+         * Takes over a container that was not in the DOM when bootstrap ran, together
+         * with the validation record the dispatcher created for this generation.
+         */
+        VariationsBootstrapController.prototype.adoptLateContainer = function (container) {
+            this.container = container;
+
+            var dispatcher = window.__magnalisterVariationsSubmitDispatcher;
+            var host = dispatcher && dispatcher.hosts && dispatcher.hosts[this.registryKey];
+            if (
+                host
+                && host.active
+                && !host.container
+                && host.generationToken === this.generationToken
+                && host.componentId === this.componentId
+            ) {
+                host.container = container;
+            }
+        };
+
+        /**
+         * Waits for DOM ready, then retries, while the container is missing.
+         * Returns false once the retries are used up.
+         */
+        VariationsBootstrapController.prototype.waitForContainer = function () {
+            var controller = this;
+
+            if (document.readyState === 'loading') {
+                if (this.domReadyListener === null) {
+                    this.domReadyListener = function onVariationsContainerDomReady() {
+                        controller.handleDomReady();
+                    };
+                    document.addEventListener('DOMContentLoaded', this.domReadyListener);
+                }
+                return true;
+            }
+
+            this.attemptCount++;
+            if (this.attemptCount < VariationsBootstrapController.MAX_ATTEMPTS) {
+                this.scheduleRetry();
+                return true;
+            }
+
+            return false;
+        };
+
         VariationsBootstrapController.prototype.tryInitialize = function () {
             if (this.terminal) {
                 return;
@@ -496,7 +542,18 @@
             }
 
             var currentContainer = document.getElementById(this.componentId);
+
+            // HTML minifiers (e.g. FroshPlatformHtmlMinify on SW6) hoist the inline
+            // bootstrap above its container, so the container may appear only later.
+            if (!this.container && currentContainer) {
+                this.adoptLateContainer(currentContainer);
+            }
+
             var container = this.container;
+
+            if (!container && this.waitForContainer()) {
+                return;
+            }
 
             if (!container) {
                 this.fail(

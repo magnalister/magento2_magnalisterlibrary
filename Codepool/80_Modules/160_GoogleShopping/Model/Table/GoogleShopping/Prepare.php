@@ -71,7 +71,10 @@ class ML_GoogleShopping_Model_Table_GoogleShopping_Prepare extends ML_Database_M
             'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null,'Extra' => '', 'Comment'=>''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'legacy, moved to ShopVariationId'
+        ),
+        'ShopVariationId' => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_googleshopping_prepare_longtext'
         ),
         'CustomAttributes' => array(
             'Type' => 'text', 'Null' => self::IS_NULLABLE_NO, 'Default' => null, 'Extra' => '', 'Comment' => ''
@@ -81,6 +84,15 @@ class ML_GoogleShopping_Model_Table_GoogleShopping_Prepare extends ML_Database_M
     protected $sTableName = 'magnalister_googleshopping_prepare';
     protected $aTableKeys=array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+    );
+
+    /**
+     * Fields stored in the PrepareLongText table, field => reference field
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid',
     );
 
     public function set($sName, $mValue) {

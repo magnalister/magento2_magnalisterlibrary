@@ -11,7 +11,7 @@ MLI18n::gi()->{'sEbayProductIdentifierSyncButton'} = 'Synchronisation des codes 
 MLI18n::gi()->{'ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE'} = 'eBay ne prend pas en charge les prix de base pour les variantes.<br>Puisque le prix de base est différent sur vos variantes, nous avons supprimé les prix de base pour l\'article (SKU : {#SKU#}).';
 MLI18n::gi()->{'sEbayCacheAPICalls'} = 'Refresh API magnalister Calls Cache';
 MLI18n::gi()->{'ML_EBAY_PLUS_ORDER_WRONG_SHIPPING'} = 'Le mode de livraison choisit n\'est pas compatible avec eBay plus.';
-MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Cliquez sur ce <a href="%s">lien</a> pour effectuer le remboursement (partiel) de la commande via l’espace vendeur eBay.';
+MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = 'Cliquez sur ce <a href="%s" target="_blank">lien</a> pour ouvrir la commande dans l’espace vendeur eBay, par exemple pour effectuer un remboursement (partiel).';
 MLI18n::gi()->{'sEbaySyncButtonDisableIfno'} = 'Cette fonction n\'est pas disponible.';
 MLI18n::gi()->{'sModuleNameEbay'} = 'eBay';
 MLI18n::gi()->{'eBaySalesRecordNumber'} = 'Numéro de protocole de vente';

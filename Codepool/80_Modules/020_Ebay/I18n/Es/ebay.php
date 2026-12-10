@@ -10,7 +10,7 @@ MLI18n::gi()->{'ML_EBAY_N_PENDING_UPDATES_TITLE_ITEMS'} = 'Estado del pago en la
 MLI18n::gi()->{'sEbayProductIdentifierSyncButton'} = 'Estado del pago en la tienda';
 MLI18n::gi()->{'ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE'} = 'eBay no admite precios base para variantes.<br>Dado que el precio base difiere en sus variantes, hemos eliminado los precios base para el artículo (SKU: {#SKU#}).';
 MLI18n::gi()->{'ML_EBAY_PLUS_ORDER_WRONG_SHIPPING'} = 'Estado del pago en la tienda';
-MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Haga clic en este <a href="%s">enlace</a> para procesar manualmente el reembolso (parcial) de un pedido a través del eBay Seller Hub.';
+MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = 'Haga clic en este <a href="%s" target="_blank">enlace</a> para abrir el pedido en el eBay Seller Hub, por ejemplo para procesar manualmente un reembolso (parcial).';
 MLI18n::gi()->{'sEbaySyncButtonDisableIfno'} = 'Esta función no está disponible actualmente.';
 MLI18n::gi()->{'sModuleNameEbay'} = 'eBay';
 MLI18n::gi()->{'eBaySalesRecordNumber'} = 'Estado del pago en la tienda';

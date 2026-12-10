@@ -59,7 +59,10 @@ class ML_Cdiscount_Model_Table_Cdiscount_Prepare extends ML_Database_Model_Table
             'Type' => 'varchar(60)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '', 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'legacy, moved to ShopVariationId'
+        ),
+        'ShopVariationId' => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_cdiscount_prepare_longtext'
         ),
         'PreparationTime' => array(
             'Type' => 'smallint(3) unsigned', 'Null' => self::IS_NULLABLE_NO, 'Default' => 0, 'Extra' => '', 'Comment' => ''
@@ -110,6 +113,15 @@ class ML_Cdiscount_Model_Table_Cdiscount_Prepare extends ML_Database_Model_Table
 
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+    );
+
+    /**
+     * Fields stored in the PrepareLongText table, field => reference field
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid',
     );
 
     public function set($sName, $mValue) {

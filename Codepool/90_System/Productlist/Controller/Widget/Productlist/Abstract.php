@@ -206,6 +206,12 @@ abstract class ML_Productlist_Controller_Widget_ProductList_Abstract extends ML_
                             }
                         }
 
+                        if (array_key_exists('ShopVariation', $aData)
+                            && MLDatabase::getDbInstance()->columnExistsInTable('ShopVariationId', $oModel->getTableName())
+                        ) {
+                            $aData['ShopVariationId'] = null;
+                        }
+
                         $sProductIdColumnName = $marketplaceName == 'amazon' ? 'ProductsID' : 'products_id';
                         foreach ($aProductIdsChunk as $aChunk) {
                             $sQuery = " AND ".$sProductIdColumnName." IN (";

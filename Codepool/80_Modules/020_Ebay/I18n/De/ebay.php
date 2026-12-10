@@ -28,7 +28,7 @@ MLI18n::gi()->ML_EBAY_PLUS_ORDER = 'Dies ist eine <span style="color:#e31a1c;">e
 MLI18n::gi()->ML_TEXT_WARNING = 'Warnung';
 MLI18n::gi()->ML_EBAY_PLUS_ORDER_WRONG_SHIPPING = 'Die gew&auml;lte Versandart ist f&uuml;r eBay Plus nicht zul&auml;ssig.';
 MLI18n::gi()->eBaySalesRecordNumber = 'Verkaufsprotokollnummer';
-MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Klicken Sie auf diesen <a href="%s">Link</a>, um die (Teil-)Rückerstattung einer Bestellung über den eBay Seller Hub manuell abzuwickeln.';
+MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = 'Klicken Sie auf diesen <a href="%s" target="_blank">Link</a>, um die Bestellung im eBay Seller Hub zu öffnen, z. B. um eine (Teil-)Rückerstattung manuell abzuwickeln.';
 MLI18n::gi()->ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE = 'eBay unterstützt keine Grundpreise für Varianten.<br>Da sich der Grundpreis an Ihren Varianten unterscheidet, haben wir die Grundpreise für den Artikel (SKU: {#SKU#}) entfernt.';
 MLI18n::gi()->ML_EBAY_IMPORT_CATEGORIES = 'eBay Kategorie Import';
 MLI18n::gi()->ML_EBAY_TAX_BY_EBAY = 'Umsatzsteuer von eBay abgewickelt';

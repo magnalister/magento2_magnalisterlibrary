@@ -315,17 +315,19 @@ class ML_Otto_Controller_Otto_Prepare_Variations extends ML_Form_Controller_Widg
             $sShopVariationField = '';
         } else {
             $sShopVariationField = $oPrepareTable->getShopVariationFieldName();
-            $query = "SELECT DISTINCT $sShopVariationField
-            FROM {$oPrepareTable->getTableName()}
-            WHERE mpID = $marketplaceID
-                AND {$oPrepareTable->getPrimaryCategoryFieldName()} = '".$this->oDB->escape($sIdentifier)."'";
+            $sTable = $oPrepareTable->getTableName();
+            $aShopVariationSql = $oPrepareTable->getShopVariationSql($sTable);
+            $query = "SELECT DISTINCT {$aShopVariationSql[0]} AS $sShopVariationField
+            FROM $sTable {$aShopVariationSql[1]}
+            WHERE $sTable.mpID = $marketplaceID
+                AND $sTable.{$oPrepareTable->getPrimaryCategoryFieldName()} = '".$this->oDB->escape($sIdentifier)."'";
 
             // SELECT DISTINCT because we don't need to load similar matching's
             $aPreparedDataQuery = $this->oDB->query($query);
 
             $bFoundDifferent = false;
             while (($aPreparedData = MLDatabase::getDbInstance()->fetchNext($aPreparedDataQuery)) && !$bFoundDifferent) {
-                if (!empty($aPreparedData)) {
+                if (!empty($aPreparedData) && !empty($aPreparedData[$sShopVariationField])) {
                     $aPreparedDataValue = json_decode($aPreparedData[$sShopVariationField], true);
                     if ($aPreparedDataValue != $aValue) {
                         MLMessage::gi()->addNotice(self::getMessage('_prepare_variations_notice', array('category_name' => $sIdentifierName)));

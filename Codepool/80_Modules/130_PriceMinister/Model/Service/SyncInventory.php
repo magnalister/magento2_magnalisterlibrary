@@ -28,7 +28,7 @@ class ML_PriceMinister_Model_Service_SyncInventory extends ML_Modul_Model_Servic
                                     'MP-ID: ' . $oProduct->get('MarketplaceIdentId') . '; ' .
                                     'Shop-SKU: ' . $oProduct->get('ProductsSku') . '; ' .
                                     'Shop-ID: ' . $oProduct->get('ProductsId') .
-                                    ')',
+                                    ')' . $this->getMarketplaceLogIdent(),
                                     $iItem % 10 === 0 ? self::LOG_LEVEL_NONE : self::LOG_LEVEL_MEDIUM //log every 10th item to have continues output
                                 );
                                 @set_time_limit(180);
@@ -44,10 +44,10 @@ class ML_PriceMinister_Model_Service_SyncInventory extends ML_Modul_Model_Servic
                                     $aUpdateRequest[$iItem]['SKU'] = $aItem['SKU'];
                                 }
                             } else {
-                                $this->log('SKU: ' . $aItem['SKU'] . ' (' . $aItem['ItemTitle'] . ') not found');
+                                $this->log('SKU: ' . $aItem['SKU'] . ' (' . $aItem['ItemTitle'] . ') not found' . $this->getMarketplaceLogIdent());
                             }
                         } catch (Exception $oEx) {
-                            $this->log('SKU: ' . $aItem['SKU'] . ' (' . $aItem['ItemTitle'] . ') throws Exception (' . $oEx->getMessage() . ')', self::LOG_LEVEL_LOW);
+                            $this->log('SKU: ' . $aItem['SKU'] . ' (' . $aItem['ItemTitle'] . ') throws Exception (' . $oEx->getMessage() . ')' . $this->getMarketplaceLogIdent(), self::LOG_LEVEL_LOW);
                         }
                     }
                     if (empty($aUpdateRequest)) {

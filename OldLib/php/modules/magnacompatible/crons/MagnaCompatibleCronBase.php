@@ -36,6 +36,15 @@ abstract class MagnaCompatibleCronBase {
     protected $_debugLevel = 0;
     protected $_debugDryRun = false;
 
+    /**
+     * Marketplace name and id, appended to an item's first log line so support can assign it to its marketplace.
+     *
+     * @return string
+     */
+    protected function getMarketplaceLogIdent() {
+        return ' [' . $this->marketplace . ':' . $this->mpID . ']';
+    }
+
     public function __construct($mpID, $marketplace) {
         global $_magnaLanguage, $_modules;
 

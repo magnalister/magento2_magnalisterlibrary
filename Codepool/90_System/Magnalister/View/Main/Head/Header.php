@@ -171,15 +171,6 @@ if (!class_exists('ML', false))
         });
     });
 /*]]>*/</script>
-<!--[if lt IE 9]><script type="text/javascript">/*<![CDATA[*/
-    (function($) {
-        jqml(document).ready(function() {
-            jqml('div.magnamain').each(function() {
-                jqml(this).css({height: this.scrollHeight < 181 ? "180px" : "auto"});
-            });
-        });
-    })(jqml);
-/*]]>*/</script><![endif]-->
 <!--<devBar />-->
 <h1 id="magnalogo" data-mlNeededFormFields='<?php echo count(MLHttp::gi()->getNeededFormFields()) == 0 ? '{}' : json_encode(MLHttp::gi()->getNeededFormFields());?>'>
     <a href="<?php echo $this->getUrl() ?>" title="<?php echo $this->__('ML_HEADLINE_MAIN'); ?>">

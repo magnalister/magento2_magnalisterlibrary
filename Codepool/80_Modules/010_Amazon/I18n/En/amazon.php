@@ -25,3 +25,4 @@ MLI18n::gi()->sAmazon_order_detail_ship_method = 'Shipping Method';
 MLI18n::gi()->sAmazon_order_detail_carrier = 'Shipping Carrier';
 MLI18n::gi()->sAmazon_order_detail_form_save_success = 'Saved successfully';
 MLI18n::gi()->sAmazon_order_detail_form_save_failed = 'An error occurred';
+MLI18n::gi()->{'amazon_order_detail_information_to_seller_central'} = 'Click on this <a href="%s" target="_blank">link</a> to open the order in Amazon Seller Central.';

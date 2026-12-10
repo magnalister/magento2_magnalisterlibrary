@@ -1106,7 +1106,7 @@
                 this.remove(this.entries[index].id, true);
             }
             const rendered = !!this.list;
-            const jump = !!(entry.debugBar && /\bdata-ml-devbar-open\b/.test(entry.debugBar.html || ''));
+            const jump = entry.jump = !!(entry.debugBar && /\bdata-ml-devbar-open\b/.test(entry.debugBar.html || ''));
             if (jump) {
                 Bar.open('ajax'); // renders the list on first use, with this entry in it
             }
@@ -1116,8 +1116,10 @@
             const item = this.renderItem(entry);
             this.list.prepend(item);
             this.applyFilterTo(item, entry);
-            // a request hidden by the filter (e.g. do_keepalive) never takes the view
-            if (jump || (this.follow && !item.hidden) || this.selectedId === null) {
+            // a request hidden by the filter (e.g. do_keepalive) never takes the view, and neither
+            // does one that follows a debug upload: the product list reloads 300 ms after it
+            const held = (this.find(this.selectedId) || {}).jump;
+            if (jump || (this.follow && !item.hidden && !held) || this.selectedId === null) {
                 this.select(entry.id);
             }
             this.update();

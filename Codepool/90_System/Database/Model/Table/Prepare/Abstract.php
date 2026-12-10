@@ -41,6 +41,44 @@ abstract class ML_Database_Model_Table_Prepare_Abstract extends ML_Database_Mode
     protected $skipLoadingLongText = false;
 
     /**
+     * Resolves the long text fields after the row is loaded. A value the caller set before the load
+     * is kept, as the table base class does for every other column.
+     * Without $aLongTextFields this is the plain load.
+     * @return $this
+     */
+    public function load() {
+        $aPreserved = $this->getCallerSetLongTextValues();
+        $return = parent::load();
+        $this->loadLongTextFields();
+        $this->restoreLongTextValues($aPreserved);
+        return $return;
+    }
+
+    /**
+     * Long text values set by the caller. A value that is still what the row delivered is left out,
+     * so a legacy column value never wins over the long text table.
+     * @return array
+     */
+    protected function getCallerSetLongTextValues() {
+        $aCallerSet = array();
+        foreach ($this->preserveLongTextValues() as $sFieldName => $mValue) {
+            if (!array_key_exists($sFieldName, $this->aOrginData) || $this->aOrginData[$sFieldName] !== $mValue) {
+                $aCallerSet[$sFieldName] = $mValue;
+            }
+        }
+        return $aCallerSet;
+    }
+
+    /**
+     * Writes the long text fields to the PrepareLongText table, the row keeps only the reference.
+     * Without $aLongTextFields this is the plain save.
+     * @return $this
+     */
+    public function save() {
+        return $this->saveLongTextFields();
+    }
+
+    /**
      * field name for join magnalister_product.id
      * @return string
      */
@@ -163,7 +201,44 @@ abstract class ML_Database_Model_Table_Prepare_Abstract extends ML_Database_Mode
      * @return string
      */
     protected function getPrepareLongTextFactoryName() {
-        return strtolower(MLModule::gi()->getMarketPlaceName(false)) . '_preparelongtext';
+        return strtolower(MLModule::gi()->getMarketPlaceName(true)) . '_preparelongtext';
+    }
+
+    /**
+     * SQL that reads the matching of a prepare row: from the long text table when the row has a
+     * ShopVariationId, otherwise from the legacy ShopVariation column.
+     *
+     * @param string $sAlias name or alias of the prepare table in the query
+     * @return array select expression, join clause ('' without long text storage)
+     */
+    public function getShopVariationSql($sAlias) {
+        $sField = $sAlias . '.' . $this->getShopVariationFieldName();
+        if (!isset($this->aLongTextFields[strtolower($this->getShopVariationFieldName())])) {
+            return array($sField, '');
+        }
+        $sLongTextTable = MLDatabase::factory($this->getPrepareLongTextFactoryName())->getTableName();
+        return array(
+            'COALESCE(mlsvlt.Value, ' . $sField . ')',
+            'LEFT JOIN `' . $sLongTextTable . '` mlsvlt ON mlsvlt.TextId = ' . $sAlias . '.ShopVariationId'
+            . " AND mlsvlt.ReferenceFieldName = 'shopvariation'",
+        );
+    }
+
+    /**
+     * Stores one long text value and returns its TextId, for code that writes prepare rows without the model.
+     *
+     * @param string $sFieldName e.g. ShopVariation
+     * @param string $sJsonValue
+     * @return string
+     */
+    public function saveLongTextValue($sFieldName, $sJsonValue) {
+        $sTextId = hash('sha256', $sJsonValue);
+        $oLongText = MLDatabase::factory($this->getPrepareLongTextFactoryName());
+        $oLongText->set('textid', $sTextId)->set('referencefieldname', strtolower($sFieldName));
+        if (!$oLongText->exists()) {
+            $oLongText->set('value', $sJsonValue)->save();
+        }
+        return $sTextId;
     }
 
     /**
@@ -248,7 +323,8 @@ abstract class ML_Database_Model_Table_Prepare_Abstract extends ML_Database_Mode
 
                     try {
                         $sExistingTextId = MLDatabase::getDbInstance()->fetchOne($sSql);
-                        if ($sExistingTextId !== null && $sExistingTextId !== '') {
+                        // fetchOne() answers false for a NULL column
+                        if (is_string($sExistingTextId) && $sExistingTextId !== '') {
                             $this->aLoadedTextIds[$sIdFieldName] = $sExistingTextId;
                         }
                     } catch (Exception $oEx) {
@@ -271,11 +347,13 @@ abstract class ML_Database_Model_Table_Prepare_Abstract extends ML_Database_Mode
                     // Preserve existing TextId
                     $this->aData[$sIdFieldName] = $sExistingTextId;
                     $this->aData[$sFieldName] = null;
-                } else {
+                } elseif (array_key_exists($sFieldName, $this->aData)) {
                     // Clear both fields
                     $this->aData[$sIdFieldName] = null;
                     $this->aData[$sFieldName] = null;
                 }
+                // else: the caller did not set the field, so a matching saved before the
+                // reference column existed stays in its column until the field is saved
                 continue;
             }
 

@@ -1187,6 +1187,26 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
     }
 
     /**
+     * Whether a variation value already names the base price quantity. Spaces and the decimal
+     * separator are ignored ("500g Klar" names "500 g", "0,5 kg" names "0.5 kg"), and a number
+     * must not continue a longer one ("2500g" does not name "500 g").
+     *
+     * @param string $sValue variation value
+     * @param string $sQuantity quantity part of the base price string, e.g. "500 g"
+     * @return bool
+     */
+    public function valueContainsBasePriceQuantity($sValue, $sQuantity) {
+        $aSearch = array(' ', "\xC2\xA0", ',');
+        $aReplace = array('', '', '.');
+        $sValue = strtolower(str_replace($aSearch, $aReplace, (string)$sValue));
+        $sQuantity = strtolower(str_replace($aSearch, $aReplace, (string)$sQuantity));
+        if ($sQuantity === '') {
+            return false;
+        }
+        return preg_match('/(?<![0-9.])'.preg_quote($sQuantity, '/').'/', $sValue) === 1;
+    }
+
+    /**
      * cuts title, but rescue #BASPRICE#
      * @param string $mValue
      * @param array $aData
@@ -1203,12 +1223,13 @@ class ML_Ebay_Helper_Model_Table_Ebay_PrepareData extends ML_Form_Helper_Model_T
         if(!is_array($mValue)) {//ebay multiple value attribute don't need to be checked
             $iBasePriceLength = strlen($sBasePriceString);
             $iBasePricePos = strpos($mValue, '#BASEPRICE#');
-            // omit double strings (like '5 kg 5 kg (1 EUR / kg)' )
+            // omit double strings (like '5 kg 5 kg (1 EUR / kg)' or '500g Klar 500 g (...)')
             if (!empty($sBasePriceString)) {
-                $sBasePriceQuantity = trim(substr($sBasePriceString, 0, strpos($sBasePriceString, '(')));
+                $iBracketPos = strpos($sBasePriceString, '(');
+                $sBasePriceQuantity = $iBracketPos === false ? '' : trim(substr($sBasePriceString, 0, $iBracketPos));
                 if (!empty($sBasePriceQuantity)
-                    && strpos($mValue, $sBasePriceQuantity) !== false) {
-                    $sBasePriceString = trim(str_replace($sBasePriceQuantity, '', $sBasePriceString));
+                    && $this->valueContainsBasePriceQuantity($mValue, $sBasePriceQuantity)) {
+                    $sBasePriceString = trim(substr($sBasePriceString, $iBracketPos));
                 }
             }
             if (

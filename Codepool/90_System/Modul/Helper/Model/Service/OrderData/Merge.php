@@ -129,6 +129,8 @@ class ML_Modul_Helper_Model_Service_OrderData_Merge {
     protected function mergeMpSpecific() {
         $aOld = isset($this->aExistingOrder['MPSpecific']) ? $this->aExistingOrder['MPSpecific'] : array();
         $aNew = isset($this->aCurrentOrder['MPSpecific']) ? $this->aCurrentOrder['MPSpecific'] : array();
+        // Orders imported before the Seller Hub / Seller Central row got its title hold that link under the empty key. The new data brings it again under the titled key, so the old row would show twice.
+        unset($aOld['']);
         foreach ($aOld as $sOld => $mOld) {
             if (!isset($aNew[$sOld])) {
                 $aNew[$sOld] = $mOld;

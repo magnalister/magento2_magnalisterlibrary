@@ -147,7 +147,10 @@ class ML_PriceMinister_Controller_PriceMinister_Prepare_Match_Auto extends ML_Fo
                 'Images' => '[]', // Column in database table cannot be null
                 'PrimaryCategory' => $searchResults[$iMatchedArrayKey]['alias'],
                 'TopPrimaryCategory' => $searchResults[$iMatchedArrayKey]['alias'],
-                'ShopVariation' => $ShopVariation,
+                'ShopVariation' => null,
+                'ShopVariationId' => empty($ShopVariation)
+                    ? null
+                    : MLDatabase::factory('priceminister_prepare')->saveLongTextValue('ShopVariation', $ShopVariation),
                 'PrepareType' => 'auto',
                 'MPProductId' => $searchResults[$iMatchedArrayKey]['productid'],
                 'Verified' => 'OK'

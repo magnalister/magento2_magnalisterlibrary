@@ -109,14 +109,14 @@ class RicardoSyncInventory extends MagnaCompatibleSyncInventory {
         $this->identifySKU();
         if ((int) $this->cItem['pID'] <= 0) {
             $this->log("\n" .
-                    'SKU: ' . $this->cItem['SKU'] . ' (' . $this->cItem['Title'] . ') not found'
+                    'SKU: ' . $this->cItem['SKU'] . ' (' . $this->cItem['Title'] . ') not found' . $this->getMarketplaceLogIdent()
             );
             return;
         } else {
             $this->log("\n" .
                 'SKU: ' . $this->cItem['SKU'] . ' (' . $this->cItem['Title'] . ') found (' .
                 'pID: ' . $this->cItem['pID'] . '; aID: ' . $this->cItem['aID'] .
-            ')');
+            ')' . $this->getMarketplaceLogIdent());
         }
 
         $data = array();

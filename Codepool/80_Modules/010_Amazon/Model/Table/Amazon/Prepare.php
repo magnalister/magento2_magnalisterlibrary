@@ -289,24 +289,4 @@ class ML_Amazon_Model_Table_Amazon_Prepare extends ML_Database_Model_Table_Prepa
     protected $aLongTextFields = array(
         'shopvariation' => 'shopvariationid'
     );
-
-    /**
-     * Override load() to fetch long text fields from PrepareLongText table
-     * Uses common logic from parent class
-     * @return $this
-     */
-    public function load() {
-        $return = parent::load();
-        $this->loadLongTextFields();
-        return $return;
-    }
-
-    /**
-     * Override save() to save long text data to PrepareLongText table
-     * Uses common logic from parent class
-     * @return $this
-     */
-    public function save() {
-        return $this->saveLongTextFields();
-    }
 }

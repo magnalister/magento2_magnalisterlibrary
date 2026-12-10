@@ -132,7 +132,8 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
         }
 
         if(isset($this->aOrder['MPSpecific']['EbayRefundUrl'])){
-            $this->aOrder['MPSpecific'][''] = sprintf(MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'}, $this->aOrder['MPSpecific']['EbayRefundUrl']);
+            // The key is the row title in the magnalister order details, a product name the same in every language
+            $this->aOrder['MPSpecific']['eBay Seller Hub'] = sprintf(MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'}, $this->aOrder['MPSpecific']['EbayRefundUrl']);
             unset($this->aOrder['MPSpecific']['EbayRefundUrl']);
         }
 

@@ -95,7 +95,10 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
             'Type' => 'tinyint(1)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'legacy, moved to ShopVariationId'
+        ),
+        'ShopVariationId' => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_otto_prepare_longtext'
         ),
         'CategoryIndependentShopVariation' => array(
             'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => '', 'Extra' => '', 'Comment' => ''
@@ -113,6 +116,15 @@ class ML_Otto_Model_Table_Otto_Prepare extends ML_Database_Model_Table_Prepare_A
 
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+    );
+
+    /**
+     * Fields stored in the PrepareLongText table, field => reference field
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid',
     );
 
     protected function setDefaultValues() {

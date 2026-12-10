@@ -419,6 +419,11 @@ class ML_Amazon_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper
                 MLI18n::gi()->get('ML_LABEL_MARKETPLACE_ORDER_ID').': '.$this->aOrder['MPSpecific']['MOrderID']."\n\n"
                 .$this->aOrder['Order']['Comments'];
         }
+        // Same row type as eBay's Seller Hub link: the key is the row title in the magnalister order details
+        if (!empty($this->aOrder['MPSpecific']['SellerCentralUrl'])) {
+            $this->aOrder['MPSpecific']['Amazon Seller Central'] = sprintf(MLI18n::gi()->{'amazon_order_detail_information_to_seller_central'}, $this->aOrder['MPSpecific']['SellerCentralUrl']);
+            unset($this->aOrder['MPSpecific']['SellerCentralUrl']);
+        }
         return $this;
     }
 

@@ -834,12 +834,14 @@ abstract class ML_Form_Controller_Widget_Form_VariationsAbstract extends ML_Form
         $sShopVariationField = $oPrepareTable->getShopVariationFieldName();
         $marketplaceID = MLModule::gi()->getMarketPlaceId();
 
+        $sTable = $oPrepareTable->getTableName();
+        $aShopVariationSql = $oPrepareTable->getShopVariationSql($sTable);
         // SELECT DISTINCT because we don't need to load similar matching's
         $aPreparedDataQuery = $this->oDB->query("
-            SELECT DISTINCT $sShopVariationField
-            FROM {$oPrepareTable->getTableName()}
-            WHERE mpID = $marketplaceID
-                AND {$oPrepareTable->getPrimaryCategoryFieldName()} = '".$this->oDB->escape($sIdentifier)."'
+            SELECT DISTINCT {$aShopVariationSql[0]} AS $sShopVariationField
+            FROM $sTable {$aShopVariationSql[1]}
+            WHERE $sTable.mpID = $marketplaceID
+                AND $sTable.{$oPrepareTable->getPrimaryCategoryFieldName()} = '".$this->oDB->escape($sIdentifier)."'
         ");
 
         $bFoundDifferent = false;

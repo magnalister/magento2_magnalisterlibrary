@@ -7,3 +7,4 @@ MLI18n::gi()->{'sAmazon_order_detail_form_save_success'} = 'Successfully saved';
 MLI18n::gi()->{'sAmazon_order_detail_carrier'} = 'Transporteur';
 MLI18n::gi()->{'sAmazon_product_bolletpoints_fieldName'} = 'Meta description';
 MLI18n::gi()->{'sAmazon_order_detail_header'} = 'Transporteur et mode d\'expédition';
+MLI18n::gi()->{'amazon_order_detail_information_to_seller_central'} = 'Cliquez sur ce <a href="%s" target="_blank">lien</a> pour ouvrir la commande dans Amazon Seller Central.';

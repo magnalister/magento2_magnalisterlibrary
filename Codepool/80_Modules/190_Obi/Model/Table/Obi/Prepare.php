@@ -89,7 +89,10 @@ class ML_Obi_Model_Table_Obi_Prepare extends ML_Database_Model_Table_Prepare_Abs
             'Type' => 'tinyint(1)', 'Null' => self::IS_NULLABLE_NO, 'Default' => '0', 'Extra' => '', 'Comment' => ''
         ),
         'ShopVariation' => array(
-            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
+            'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'legacy, moved to ShopVariationId'
+        ),
+        'ShopVariationId' => array(
+            'Type' => 'varchar(64)', 'Null' => self::IS_NULLABLE_YES, 'Default' => NULL, 'Extra' => '', 'Comment' => 'TextId reference to magnalister_obi_prepare_longtext'
         ),
         'CategoryIndependentShopVariation' => array(
             'Type' => 'longtext', 'Null' => self::IS_NULLABLE_YES, 'Default' => null, 'Extra' => '', 'Comment' => ''
@@ -107,6 +110,15 @@ class ML_Obi_Model_Table_Obi_Prepare extends ML_Database_Model_Table_Prepare_Abs
 
     protected $aTableKeys = array(
         'UniqueEntry' => array('Non_unique' => '0', 'Column_name' => 'mpID, products_id'),
+        'UC_shopvariation_id' => array('Non_unique' => '1', 'Column_name' => 'ShopVariationId'),
+    );
+
+    /**
+     * Fields stored in the PrepareLongText table, field => reference field
+     * @var array
+     */
+    protected $aLongTextFields = array(
+        'shopvariation' => 'shopvariationid',
     );
 
     protected function setDefaultValues() {

@@ -242,17 +242,6 @@ class ML_Ebay_Model_Table_Ebay_Prepare extends ML_Database_Model_Table_Prepare_A
     }
 
     /**
-     * Override load() to fetch long text fields from PrepareLongText table
-     * Uses common logic from parent class
-     * @return $this
-     */
-    public function load() {
-        $return = parent::load();
-        $this->loadLongTextFields();
-        return $return;
-    }
-
-    /**
      * Override save() to save long text data to PrepareLongText table
      *
      * eBay-specific: Handles category names before calling common LongText save logic.

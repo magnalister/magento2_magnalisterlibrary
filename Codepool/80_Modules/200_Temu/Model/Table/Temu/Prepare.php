@@ -166,24 +166,6 @@ class ML_Temu_Model_Table_Temu_Prepare extends ML_Database_Model_Table_Prepare_A
         'categoryindependentshopvariation' => 'categoryindependentshopvariationid',
     );
 
-    /**
-     * Override load() to fetch long text fields from PrepareLongText table
-     * @return $this
-     */
-    public function load() {
-        $return = parent::load();
-        $this->loadLongTextFields();
-        return $return;
-    }
-
-    /**
-     * Override save() to save long text data to PrepareLongText table
-     * @return $this
-     */
-    public function save() {
-        return $this->saveLongTextFields();
-    }
-
     protected function setDefaultValues() {
         try {
             $sId = MLRequest::gi()->get('mp');

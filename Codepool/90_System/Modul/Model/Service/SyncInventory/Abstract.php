@@ -200,9 +200,8 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                                     'MP-SKU: '.$this->oProduct->get('MarketplaceIdentSku').'; '.
                                     'MP-ID: '.$this->oProduct->get('MarketplaceIdentId').'; '.
                                     'Shop-SKU: '.$this->oProduct->get('ProductsSku').'; '.
-                                    'Shop-ID: '.$this->oProduct->get('ProductsId').'; '.
-                                    'Marketplace: '.MLModule::gi()->getMarketPlaceName().' [ID:'.MLModule::gi()->getMarketPlaceId().']'.
-                                    ')',
+                                    'Shop-ID: '.$this->oProduct->get('ProductsId').
+                                    ')'.$this->getMarketplaceLogIdent(),
                                     $iItem % 10 === 0 ? self::LOG_LEVEL_NONE : self::LOG_LEVEL_MEDIUM //log every 10th item to have continues output
                                 );
                                 @set_time_limit(180);
@@ -215,10 +214,10 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                                     $aUpdateRequest[$iItem]['SKU'] = $aItem['SKU'];
                                 }
                             } else {
-                                $this->log('SKU: '.$aItem['SKU'].' ('.$this->getProductTitle($aItem).') not found');
+                                $this->log('SKU: '.$aItem['SKU'].' ('.$this->getProductTitle($aItem).') not found'.$this->getMarketplaceLogIdent());
                             }
                         } catch (Exception $oEx) {
-                            $this->log('SKU: '.$aItem['SKU'].' ('.$this->getProductTitle($aItem).') throws Exception ('.$oEx->getMessage().')', self::LOG_LEVEL_LOW);
+                            $this->log('SKU: '.$aItem['SKU'].' ('.$this->getProductTitle($aItem).') throws Exception ('.$oEx->getMessage().')'.$this->getMarketplaceLogIdent(), self::LOG_LEVEL_LOW);
                         }
                         $this->log(''); // sets empty line...
                     }
@@ -303,6 +302,15 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
             }
         }
         return $this;
+    }
+
+    /**
+     * Marketplace name and id, appended to an item's first log line so support can assign it to its marketplace.
+     *
+     * @return string
+     */
+    protected function getMarketplaceLogIdent() {
+        return ' ['.MLModule::gi()->getMarketPlaceName().':'.MLModule::gi()->getMarketPlaceId().']';
     }
 
     protected function out($mValue) {

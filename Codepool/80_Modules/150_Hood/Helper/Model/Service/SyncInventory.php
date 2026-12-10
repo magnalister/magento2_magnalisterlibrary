@@ -431,11 +431,11 @@ class ML_Hood_Helper_Model_Service_SyncInventory extends MagnaCompatibleSyncInve
             'ListingType: '.$this->cItem['ListingType'];
 
         if ((int)$this->cItem['pID'] <= 0) {
-            $this->log("\n".$articleIdent.' not found');
+            $this->log("\n".$articleIdent.' not found'.$this->getMarketplaceLogIdent());
             return;
         }
 
-        $this->log("\n".$articleIdent.' found (pID: '.$this->cItem['pID'].')');
+        $this->log("\n".$articleIdent.' found (pID: '.$this->cItem['pID'].')'.$this->getMarketplaceLogIdent());
 
         $this->productData = $this->getMasterData();
 

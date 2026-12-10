@@ -30,7 +30,7 @@ MLI18n::gi()->{'ML_EBAY_PLUS_ORDER'} = 'This is an <span style="color:#e31a1c;">
 MLI18n::gi()->{'ML_TEXT_WARNING'} = 'Warning';
 MLI18n::gi()->{'ML_EBAY_PLUS_ORDER_WRONG_SHIPPING'} = 'The selected shipping method is not allowed for eBay Plus.';
 MLI18n::gi()->{'eBaySalesRecordNumber'} = 'Sales Record Number';
-MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = '<br>Click on this <a href="%s">link</a> to process the (partial) order refund via the eBay Seller Hub.';
+MLI18n::gi()->{'ebay_order_detail_information_to_ebay_seller_hub'} = 'Click on this <a href="%s" target="_blank">link</a> to open the order in eBay Seller Hub, e.g. to process a (partial) refund manually.';
 MLI18n::gi()->ML_EBAY_NO_BASEPRICE_FOR_VARIATIONS_WITH_DIFFERENT_BASEPRICE = 'eBay does not support base prices for variants.<br>Since the base price is different on your variants, we have removed the base prices for the item (SKU: {#SKU#}).';
 MLI18n::gi()->ML_EBAY_IMPORT_CATEGORIES = 'eBay Category Import';
 MLI18n::gi()->ML_EBAY_TAX_BY_EBAY = 'Tax/VAT handled by eBay';
