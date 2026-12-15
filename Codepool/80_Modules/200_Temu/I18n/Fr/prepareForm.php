@@ -90,9 +90,13 @@ MLI18n::gi()->{'temu_prepare_variations_reset_success'} = 'L\'association a &eac
 MLI18n::gi()->{'temu_prepare_category_independent_title'} = 'Attributs ind&eacute;pendants de la cat&eacute;gorie';
 MLI18n::gi()->{'temu_prepare_category_independent_info'} = 'Ces attributs ne sont pas li&eacute;s &agrave; la cat&eacute;gorie s&eacute;lectionn&eacute;e.';
 MLI18n::gi()->{'temu_prepare_category_dependent_title'} = 'Attributs de la cat&eacute;gorie';
-MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variation';
-MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Tous les attributs de variation de cette cat&eacute;gorie sont facultatifs. Cependant, vous devez s&eacute;lectionner au moins un attribut de variation.';
+MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variantes';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Les attributs de variation sont les caract&eacute;ristiques qui distinguent les variantes (p. ex. couleur, mati&egrave;re, quantit&eacute;, mod&egrave;le). S&eacute;lectionnez-en au moins un ou cochez &laquo;&nbsp;L&#039;article n&#039;a pas de variante&nbsp;&raquo;.';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note_without_none'} = 'Les attributs de variation sont les caract&eacute;ristiques qui distinguent les variantes (p. ex. couleur, mati&egrave;re, quantit&eacute;, mod&egrave;le). S&eacute;lectionnez-en au moins un.';
 MLI18n::gi()->{'temu_prepare_variation_specdetails_required'} = 'Veuillez s&eacute;lectionner au moins un attribut de variation.';
+MLI18n::gi()->{'temu_prepare_variation_none_label'} = 'L&#039;article n&#039;a pas de variante';
+MLI18n::gi()->{'temu_prepare_variation_none_tooltip'} = 'Pour les articles sans variantes. Temu exige tout de m&ecirc;me un attribut de variation par article. magnalister transmet donc automatiquement le premier attribut de variation librement renseignable de cette cat&eacute;gorie avec la valeur &laquo; Standard &raquo;. Pas pour les articles avec variantes.';
+MLI18n::gi()->{'temu_prepare_variation_max_tooltip'} = 'Temu autorise au maximum {#max#} attributs de variation par article (p. ex. couleur et taille).';
 MLI18n::gi()->{'temu_prepare_category_dependent_info'} = 'Ces attributs sont li&eacute;s &agrave; la cat&eacute;gorie s&eacute;lectionn&eacute;e.';
 MLI18n::gi()->{'temu_prepare_images_not_exist'} = 'Aucune image pour ce produit';
 

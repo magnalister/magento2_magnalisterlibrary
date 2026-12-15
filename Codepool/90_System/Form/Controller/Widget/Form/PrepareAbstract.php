@@ -130,8 +130,8 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
 
     /**
      * SKUs whose title and description overrides of the API the prepare form shows: those the product
-     * prepared alone is sent with, i.e. its variants, or itself when it has none. None when several
-     * products are prepared together; title and description are single-product fields then.
+     * prepared alone is sent with, i.e. its selected variants, or itself when it has none. None when
+     * several products are prepared together; title and description are single-product fields then.
      *
      * @return string[]
      */
@@ -140,15 +140,24 @@ abstract class ML_Form_Controller_Widget_Form_PrepareAbstract extends ML_Form_Co
         if ($oProduct === null || !$oProduct->exists()) {
             return array();
         }
-        $sSku = (string)$oProduct->getMarketPlaceSku();
+        // a product that is not selected is not prepared here, so its overrides are not this form's to remove
+        $aSelected = array_map('strval', (array)$this->oSelectList->get('pid'));
+        $blProductSelected = in_array((string)$oProduct->get('id'), $aSelected, true);
         $aSkus = array();
         if ((int)$oProduct->get('parentid') === 0) {
             foreach ($oProduct->getVariants() as $oVariant) {
-                $aSkus[] = (string)$oVariant->getMarketPlaceSku();
+                if ($blProductSelected || in_array((string)$oVariant->get('id'), $aSelected, true)) {
+                    $aSkus[] = (string)$oVariant->getMarketPlaceSku();
+                }
             }
         }
-        $aSkus = array_values(array_unique(array_diff(array_filter($aSkus, 'strlen'), array($sSku))));
-        return empty($aSkus) && $sSku !== '' ? array($sSku) : $aSkus;
+        $aSkus = array_values(array_unique(array_filter($aSkus, 'strlen')));
+        if (empty($aSkus) && $blProductSelected) {
+            // no variants: the product is sent itself. Selected variants that are gone from the shop
+            // must not end here, the parent's overrides would be removed instead of theirs
+            $aSkus = array_values(array_filter(array((string)$oProduct->getMarketPlaceSku()), 'strlen'));
+        }
+        return $aSkus;
     }
 
     /**

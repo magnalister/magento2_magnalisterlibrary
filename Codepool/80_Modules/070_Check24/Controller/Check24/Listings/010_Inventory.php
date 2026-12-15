@@ -2,7 +2,10 @@
 MLFilesystem::gi()->loadClass('Listings_Controller_Widget_Listings_InventoryAbstract');
 class ML_Check24_Controller_Check24_Listings_Inventory extends ML_Listings_Controller_Widget_Listings_InventoryAbstract {
     protected $aParameters=array('controller');
-    
+    protected $blLoadShopDataByAjax = true;
+    // shows title, stock and price only for the variant itself, as before the ajax loading
+    protected $blShopDataOfMaster = false;
+
     public static function getTabTitle () {
         return MLI18n::gi()->get('ML_GENERIC_INVENTORY');
     }

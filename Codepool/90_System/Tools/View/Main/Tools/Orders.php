@@ -179,7 +179,7 @@ $fnRenderLogResults = function($oController) {
                     <?php foreach ($aEntries as $iLine => $aEntry) { ?>
                         <tr>
                             <td><?php echo $iLine; ?></td>
-                            <td><?php echo htmlspecialchars($aEntry['date']); ?></td>
+                            <td><?php if (!empty($aEntry['isodate'])) { ?><time datetime="<?php echo htmlspecialchars($aEntry['isodate']); ?>" data-ml-local-time title="<?php echo htmlspecialchars('In the log file: ' . $aEntry['date'] . ' (' . MLHelper::gi('LogTimestamp')->getLogTimeZoneName() . ')'); ?>"><?php echo htmlspecialchars($aEntry['date']); ?></time><?php } else { echo htmlspecialchars($aEntry['date']); } ?></td>
                             <td><?php echo htmlspecialchars($aEntry['build']); ?></td>
                             <td>
                                 <?php

@@ -85,6 +85,38 @@ foreach ($aSavedValues as $sKey => $aAttr) {
     }
 }
 
+// "Product has no variation" is stored as a reserved key in ShopVariation. It is no
+// marketplace attribute, so it must never reach React.
+$blNoVariationSaved = isset($aVariationSavedValues['variation_dim_none']);
+unset($aVariationSavedValues['variation_dim_none']);
+if ($blNoVariationSaved) {
+    // The flag wins (also at upload). Saving the flag drops stored dimensions and saving a
+    // dimension drops the flag (Temu Prepare form, applyNoVariationExclusivity()).
+    $aVariationSavedValues = array();
+}
+
+// Temu: "You must set either 1 or 2 variations for each SKU"
+$iVariationMax = 2;
+
+// The option is only offered per product (prepare form, not the category-level variation
+// matching tab) and only when a dimension accepts a custom value: at upload magnalister
+// sends that dimension with a neutral value instead of an empty SpecDetails.
+$blShowNoVariation = false;
+if ($this instanceof ML_Form_Controller_Widget_Form_PrepareWithVariationMatchingAbstract) {
+    foreach ($aVariationAttributes as $aAttr) {
+        $sType = isset($aAttr['dataType']) ? strtolower($aAttr['dataType']) : '';
+        if ($sType === 'text' || $sType === 'selectandtext') {
+            $blShowNoVariation = true;
+            break;
+        }
+    }
+}
+$sMaxTooltip = str_replace(
+    '{#max#}',
+    $iVariationMax,
+    html_entity_decode(MLI18n::gi()->get('temu_prepare_variation_max_tooltip'), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+);
+
 // Build shared i18n (without requiredAttributesTitle — that differs per section)
 $aBaseI18n = array(
     'dontUse'                   => MLI18n::gi()->get('dont_use', "Don't use"),
@@ -229,7 +261,8 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
         $aVariationCheckboxes[] = array(
             'key'   => $sKey,
             'label' => isset($aAttr['value']) ? $aAttr['value'] : $sKey,
-            'saved' => isset($aVariationSavedValues[$sKey]) && !empty($aVariationSavedValues[$sKey]['Code']),
+            // Ticked = a row for it exists, even if no value is assigned yet (React shows that row)
+            'saved' => isset($aVariationSavedValues[$sKey]),
         );
     }
 ?>
@@ -244,13 +277,22 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
         <tr>
             <td colspan="4" style="padding: 10px 15px;">
                 <p style="margin: 0; color: #666; font-style: italic;">
-                    <?php echo html_entity_decode(MLI18n::gi()->get('temu_prepare_variation_all_optional_note'), ENT_QUOTES | ENT_HTML5, 'UTF-8'); ?>
+                    <?php echo html_entity_decode(MLI18n::gi()->get($blShowNoVariation ? 'temu_prepare_variation_all_optional_note' : 'temu_prepare_variation_all_optional_note_without_none'), ENT_QUOTES | ENT_HTML5, 'UTF-8'); ?>
+                    <span style="font-style: normal;"><?php echo htmlspecialchars($sMaxTooltip); ?></span>
                 </p>
             </td>
         </tr>
         <tr>
             <td colspan="4">
                 <div id="temu-variation-checkboxes-<?php echo $sHashSuffix; ?>" class="temu-variation-checkboxes" style="padding: 10px 15px; display: flex; flex-wrap: wrap; gap: 8px 20px;">
+                    <?php if ($blShowNoVariation): ?>
+                    <?php /* no "temu-variation-checkbox" class: it is no dimension and must not be counted as one */ ?>
+                    <label class="temu-variation-none-label" style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; font-weight: bold;"
+                           data-ml-tooltip="<?php echo htmlspecialchars(html_entity_decode(MLI18n::gi()->get('temu_prepare_variation_none_tooltip'), ENT_QUOTES | ENT_HTML5, 'UTF-8')); ?>">
+                        <input type="checkbox" class="temu-variation-none-checkbox" <?php echo $blNoVariationSaved ? 'checked' : ''; ?> />
+                        <?php echo htmlspecialchars(html_entity_decode(MLI18n::gi()->get('temu_prepare_variation_none_label'), ENT_QUOTES | ENT_HTML5, 'UTF-8')); ?>
+                    </label>
+                    <?php endif; ?>
                     <?php foreach ($aVariationCheckboxes as $aCheckbox): ?>
                     <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px;">
                         <input type="checkbox"
@@ -353,7 +395,8 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
     <?php if ($blAllVariationOptional && !empty($aVariationAttributes)): ?>
     // Variation checkbox selector: max 2 selections, add/remove via React API
     (function () {
-        var VARIATION_MAX = 2;
+        var VARIATION_MAX = <?php echo (int)$iVariationMax; ?>;
+        var MAX_TOOLTIP = <?php echo json_encode($sMaxTooltip, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
         var containerId = '<?php echo $sVariationId; ?>';
         var checkboxContainerId = 'temu-variation-checkboxes-<?php echo $sHashSuffix; ?>';
         window.temuVariationCheckboxContainerId = checkboxContainerId;
@@ -372,15 +415,98 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
             return count;
         }
 
+        function getNoneBox() {
+            var container = document.getElementById(checkboxContainerId);
+            return container ? container.querySelector('.temu-variation-none-checkbox') : null;
+        }
+
         function updateDisabledState() {
+            var noneBox = getNoneBox();
+            var blNone = !!(noneBox && noneBox.checked);
             var checkedCount = getCheckedCount();
+            var blMax = checkedCount >= VARIATION_MAX;
             var boxes = getCheckboxes();
             for (var i = 0; i < boxes.length; i++) {
-                // Disable unchecked checkboxes when max reached
-                if (!boxes[i].checked) {
-                    boxes[i].disabled = checkedCount >= VARIATION_MAX;
+                if (boxes[i].checked) {
+                    continue;
+                }
+                // Locked when the max is reached or the product has no variation
+                boxes[i].disabled = blNone || blMax;
+                // Explain why a box is locked by the Temu limit
+                if (blMax && !blNone) {
+                    boxes[i].parentNode.setAttribute('data-ml-tooltip', MAX_TOOLTIP);
+                } else {
+                    boxes[i].parentNode.removeAttribute('data-ml-tooltip');
                 }
             }
+            if (noneBox) {
+                // "No variation" and a selected dimension exclude each other
+                noneBox.disabled = checkedCount > 0;
+            }
+        }
+
+        // Persist the "product has no variation" flag the same way React saves one attribute
+        function saveNoVariationFlag(blOn) {
+            var params = new URLSearchParams();
+            params.append('ml[action]', 'saveAttributeMatching');
+            params.append('ml[attributeKey]', 'variation_dim_none');
+            params.append('ml[variationGroup]', <?php echo json_encode((string)$variationGroup, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>);
+            params.append('ml[actionType]', blOn ? 'save' : 'delete');
+            <?php if (!empty($sCustomIdentifier)): ?>
+            params.append('ml[customIdentifier]', <?php echo json_encode((string)$sCustomIdentifier, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>);
+            <?php endif; ?>
+            var needed = <?php echo json_encode((object)MLHttp::gi()->getNeededFormFields(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+            for (var k in needed) {
+                if (Object.prototype.hasOwnProperty.call(needed, k)) {
+                    params.append(k, needed[k]);
+                }
+            }
+            if (blOn) {
+                // Empty Code: generic matching code treats it as "nothing matched"
+                params.append('ml[attributeData]', JSON.stringify({Code: '', Kind: 'NoVariation', Values: []}));
+            }
+            return fetch(<?php echo json_encode(MLHttp::gi()->getCurrentUrl(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'},
+                body: params.toString()
+            }).then(function (response) {
+                return response.json();
+            }).then(function (result) {
+                if (!result || !result.success) {
+                    throw new Error(result && result.message ? result.message : 'save failed');
+                }
+            });
+        }
+
+        function handleNoneChange(e) {
+            var noneBox = e.target;
+            var blOn = noneBox.checked;
+            if (blOn) {
+                var boxes = getCheckboxes();
+                for (var i = 0; i < boxes.length; i++) {
+                    if (boxes[i].checked) {
+                        boxes[i].checked = false;
+                        removeVariation(boxes[i].getAttribute('data-variation-key'));
+                    }
+                }
+            }
+            updateDisabledState();
+            var pending = saveNoVariationFlag(blOn)['catch'](function (err) {
+                // Saving failed: show the state that is really stored
+                if (window.console) { console.error('[Temu] saving "no variation" failed', err); }
+                noneBox.checked = !blOn;
+                updateDisabledState();
+                throw err;
+            });
+            // The submit validation (magnalister.temu.variations.validation.js) holds a submit
+            // back while this save runs and sends it again once it is stored
+            noneBox.__mlNoVariationSave = pending;
+            function clearPending() {
+                if (noneBox.__mlNoVariationSave === pending) {
+                    noneBox.__mlNoVariationSave = null;
+                }
+            }
+            pending.then(clearPending, clearPending);
         }
 
         // Add a variation attribute by invoking the React selector's own onChange —
@@ -470,7 +596,11 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
 
         function removeVariation(key) {
             // Click React's remove button for this attribute
-            var row = document.querySelector('#' + containerId + ' tr[data-attribute-key="' + key + '"] .remove-matching-row');
+            // (.ml-am-remove-attribute = current matching editor, .remove-matching-row = older bundle)
+            var row = document.querySelector(
+                '#' + containerId + ' tr[data-attribute-key="' + key + '"] .ml-am-remove-attribute, '
+                + '#' + containerId + ' tr[data-attribute-key="' + key + '"] .remove-matching-row'
+            );
             if (row) {
                 row.click();
             }
@@ -494,6 +624,10 @@ $sCategoryAttrId    = 'temu-catattr-' . $sHashSuffix;
             var boxes = getCheckboxes();
             for (var i = 0; i < boxes.length; i++) {
                 boxes[i].addEventListener('change', handleCheckboxChange);
+            }
+            var noneBox = getNoneBox();
+            if (noneBox) {
+                noneBox.addEventListener('change', handleNoneChange);
             }
             updateDisabledState();
         }

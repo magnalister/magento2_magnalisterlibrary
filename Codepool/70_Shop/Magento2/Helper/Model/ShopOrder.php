@@ -614,7 +614,7 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                 case 'Payment':
                 default:
                 {
-                    if ((float)$aTotal['Value'] !== 0.0) {
+                    if ((float)$aTotal['Value'] !== 0.0 || $aTotal['Type'] === 'GiftWrap') {
                         $aTotalProduct = [
                             'SKU'        => $aTotal['SKU'] ?? '',
                             'ItemTitle'  => (isset($aTotal['Code']) && $aTotal['Code'] !== '') ? $aTotal['Code'] : $aTotal['Type'],
@@ -781,8 +781,9 @@ class ML_Magento2_Helper_Model_ShopOrder extends ML_Shop_Helper_Model_ShopOrder_
                     $oOrderItem->setProductId($oShopProduct->getId())
                         ->setProductType($oShopProduct->getTypeId());
                 }
-            } elseif ($this->keepsReverseChargeRate($aProduct, $mMarketplaceTax)) {
+            } elseif ($this->keepsReverseChargeRate($aProduct, $mMarketplaceTax) || ((float)$aProduct['Price'] == 0 && $mMarketplaceTax !== null)) {
                 // reverse-charge line: keeps its 0 %; the fallback rate would deduct tax from it
+                // a free line (e.g. Amazon gift wrap) keeps its forced rate, so it cannot raise the shipping tax
                 $fProductTaxRate = $mMarketplaceTax;
                 $oOrderItem->setProductType('simple');
                 $oOrderItem->setName($aProduct['ItemTitle']);

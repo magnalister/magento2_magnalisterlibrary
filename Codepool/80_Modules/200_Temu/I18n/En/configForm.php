@@ -359,6 +359,21 @@ MLI18n::gi()->{'temu_config_upload_shipmentlimitday_0'} = 'Same day (0 days)';
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_1'} = 'Next day (1 day)';
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_2'} = 'Within 2 days';
 
+MLI18n::gi()->add('temu_config_priceandstock__field__price.alignvariants', array(
+    'label' => 'Align variant prices of a colour',
+    'help' => 'For clothing, Temu requires all sizes of one colour to have the same price; otherwise it rejects the upload (error 150010086). This setting gives all sizes of a colour one price on Temu. Your shop prices do not change.<br><br><b>Disabled</b>: every size keeps its own price.<br><b>Highest price of the colour</b>: all sizes get the highest price of their colour. Cheaper sizes become more expensive, possibly above a matched RRP or Temu\'s suggested price.<br><b>Lowest price of the colour</b>: all sizes get the lowest price of their colour. More expensive sizes become cheaper, which lowers your margin.<br>Example: red S 80 &euro;, M 85 &euro;, L 95 &euro; &rarr; Highest: 95 &euro; for all three; Lowest: 80 &euro; for all three.<br><br>Only products prepared in a clothing category are affected; prepare all variants of a product in the same category. The highest or lowest price is taken from the sizes of the colour that are on Temu or are being uploaded.<br><br>Prices are aligned on upload and in the price sync, so turning the setting on or changing it updates your Temu listings at the next price sync.',
+));
+
+MLI18n::gi()->{'temu_config_price_alignvariants_disabled'} = 'Disabled';
+MLI18n::gi()->{'temu_config_price_alignvariants_highest'} = 'Highest price of the colour';
+MLI18n::gi()->{'temu_config_price_alignvariants_lowest'} = 'Lowest price of the colour';
+
+MLI18n::gi()->{'temu_pricealign_badge'} = 'Colour price {#price#} ({#mode#})';
+MLI18n::gi()->{'temu_pricealign_mode_highest'} = 'highest of the colour';
+MLI18n::gi()->{'temu_pricealign_mode_lowest'} = 'lowest of the colour';
+MLI18n::gi()->{'temu_pricealign_checkin_marker'} = 'Colour price ({#mode#}): this size is uploaded with the same price as the other sizes of its colour.';
+MLI18n::gi()->{'temu_pricealign_upload_mixed_categories'} = 'The colour prices of product {#product#} were not aligned: its variants are prepared partly in clothing and partly in other categories. Prepare the whole product in one category.';
+
 MLI18n::gi()->{'formfields__importactive__hint'} = '';
 
 // Shipping Label Status (Order Details) — FEAT-019-P05

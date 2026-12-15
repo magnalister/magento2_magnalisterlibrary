@@ -33,6 +33,8 @@ MLSetting::gi()->add('aModules', array(
         'configKeysNeedsShopValidation' => array(
             'customergroup',
             'orderimport.shop',
+            'orderimport.paymentmethod',
+            'orderimport.shippingmethod',
         ),
         'settings' => array(
             'defaultpage' => 'prepare',

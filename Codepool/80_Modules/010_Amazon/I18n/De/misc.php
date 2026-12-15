@@ -26,3 +26,6 @@ MLI18n::gi()->ML_AMAZON_SHIPPING_TIME = 'Zeit bis Versand (in Tagen)';
 MLI18n::gi()->ML_AMAZON_SHIPPING_TIME_DEFAULT_VALUE = 'Standardbearbeitungszeit (Amazon)';
 MLI18n::gi()->ML_AMAZON_SHIPPING_TIME_SAMEDAY_VALUE = 'Am selben Tag';
 MLI18n::gi()->amazon_config_leadtimetoship_shopfield = '%s aus dem Shop';
+MLI18n::gi()->ML_AMAZON_LABEL_GIFTWRAP_TITLE = 'Geschenkverpackung für {#SKU#}';
+MLI18n::gi()->ML_AMAZON_LABEL_GIFTWRAP_TITLE_WITH_PAPER = 'Geschenkverpackung für {#SKU#}: {#Paper#}';
+MLI18n::gi()->ML_AMAZON_LABEL_GIFTMESSAGE_TITLE = 'Geschenknachricht für {#SKU#}';

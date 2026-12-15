@@ -2,8 +2,16 @@
 (function () {
     'use strict';
 
-    /** @typedef {{line:number, offset:number, date:string, build:string, process:string, data:string}} LogEntry */
-    /** @typedef {{entries:LogEntry[], oldest:LogEntry[], total:number, remaining:number, before:number|null, snapshot:string, errors:string[]}} LogResult */
+    /** @typedef {{line:number, offset:number, date:string, isodate:(string|null), build:string, process:string, data:string}} LogEntry */
+    /** @typedef {{entries:LogEntry[], oldest:LogEntry[], total:number, remaining:number, before:number|null, snapshot:string, logtimezone:string, errors:string[]}} LogResult */
+
+    /** The log stores the server's wall clock (often UTC); show it in the viewer's timezone. */
+    function localDate(entry) {
+        const date = entry.isodate ? new Date(entry.isodate) : null;
+        if (!date || isNaN(date.getTime()) || !window.mlPreparedTimestamp) { return entry.date; }
+        return window.mlPreparedTimestamp.formatLocalSeconds(date);
+    }
+
     function element(tag, className, text) {
         const node = document.createElement(tag);
         if (className) { node.className = className; }
@@ -230,6 +238,8 @@
             this.modalBody = root.querySelector('[data-log-modal-body]');
             this.requestSequence = 0;
             this.requestController = null;
+            const timezone = this.form.querySelector('[data-log-timezone]');
+            try { timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (error) { timezone.value = ''; }
             this.activeFilters = new URLSearchParams(new FormData(this.form));
             this.handleClick = this.onClick.bind(this);
             this.handleKey = this.onKey.bind(this);
@@ -418,7 +428,12 @@
             const row = element('article', 'ml-log-entry');
             row.dataset.logEntry = String(entry.line);
             const meta = element('aside', 'ml-log-meta');
-            meta.append(element('span', 'ml-log-line', 'Line ' + entry.line), element('time', 'ml-log-time', entry.date || 'No timestamp'));
+            const time = element('time', 'ml-log-time', entry.date ? localDate(entry) : 'No timestamp');
+            if (entry.isodate) {
+                time.dateTime = entry.isodate;
+                time.title = 'In the log file: ' + entry.date + (this.state && this.state.logtimezone ? ' (' + this.state.logtimezone + ')' : '');
+            }
+            meta.append(element('span', 'ml-log-line', 'Line ' + entry.line), time);
             const details = element('dl');
             [['Build', entry.build], ['Process', entry.process]].forEach(function (field) { details.append(element('dt', '', field[0]), element('dd', '', field[1] || '—')); });
             meta.append(details, button('Copy entry', 'copy-entry', function (event) {
@@ -431,7 +446,7 @@
 
         openModal(entry, trigger) {
             this.returnFocus = trigger;
-            this.root.querySelector('#ml-log-modal-title').textContent = 'Line ' + entry.line + (entry.date ? ' · ' + entry.date : '');
+            this.root.querySelector('#ml-log-modal-title').textContent = 'Line ' + entry.line + (entry.date ? ' · ' + localDate(entry) : '');
             this.modalBody.replaceChildren(new DataView(entry.data).element);
             this.modal.hidden = false;
             this.previousOverflow = document.body.style.overflow;

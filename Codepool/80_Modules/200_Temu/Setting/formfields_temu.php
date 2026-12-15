@@ -166,7 +166,6 @@ MLSetting::gi()->add('formfields_temu', array(
             'select' => array('name' => 'orderimport.paymentmethod', 'type' => 'select'),
             'string' => array('name' => 'orderimport.paymentmethod.name', 'type' => 'string', 'default' => 'temu',)
         ),
-        'expert'    => true,
     ),
     'orderimport.shippingmethod' => array(
         'i18n'      => '{#i18n:formfields__orderimport.shippingmethod#}',
@@ -176,7 +175,6 @@ MLSetting::gi()->add('formfields_temu', array(
             'select' => array('name' => 'orderimport.shippingmethod', 'type' => 'select'),
             'string' => array('name' => 'orderimport.shippingmethod.name', 'type' => 'string', 'default' => 'Temu',)
         ),
-        'expert'    => true,
     ),
     'orderstatus.shipped' => array(
         'i18n' => '{#i18n:formfields__orderstatus.shipped#}',
@@ -231,6 +229,13 @@ MLSetting::gi()->add('formfields_temu', array(
         'name' => 'upload.shipmentlimitday',
         'type' => 'select',
         'default' => '1',
+    ),
+
+    'price.alignvariants' => array(
+        'i18n' => '{#i18n:formfields_temu__price.alignvariants#}',
+        'name' => 'price.alignvariants',
+        'type' => 'select',
+        'default' => 'disabled',
     ),
 
     // ==================== PREPARE FORM FIELDS ====================

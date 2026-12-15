@@ -313,6 +313,24 @@ class ML_Amazon_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper
     }
 
     protected function normalizeTotalTypeGiftWrap(&$aTotal) {
+        // the shops name the line after Code, like osCommerce and Veyton: "Gift wrap for SKU: paper"
+        if (empty($aTotal['Code']) && isset($aTotal['Data']['SKU']) && (string)$aTotal['Data']['SKU'] !== '') {
+            $sPaper = isset($aTotal['Data']['Paper']) ? trim($aTotal['Data']['Paper']) : '';
+            if ($sPaper !== '') {
+                $sKey = 'ML_AMAZON_LABEL_GIFTWRAP_TITLE_WITH_PAPER';
+            } elseif ((float)$aTotal['Value'] == 0) {
+                // no paper and no price: the buyer only sent a gift message, nothing is wrapped
+                $sKey = 'ML_AMAZON_LABEL_GIFTMESSAGE_TITLE';
+            } else {
+                $sKey = 'ML_AMAZON_LABEL_GIFTWRAP_TITLE';
+            }
+            $aTotal['Code'] = MLI18n::gi()->get($sKey, array('SKU' => $aTotal['Data']['SKU'], 'Paper' => $sPaper));
+        }
+        if ((float)$aTotal['Value'] == 0) {
+            // a free wrap books at 0 %, so its line cannot raise the shipping tax, which the shops take from the highest line rate
+            $aTotal['Tax'] = 0;
+            $aTotal['ForceMPTax'] = true;
+        }
         $this->applyTaxFreeOrderToTotal($aTotal, true);
         return $this;
     }

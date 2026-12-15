@@ -19,6 +19,23 @@
 abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Model_Service_Abstract {
     protected $aOrders = array();
     protected $iMutexId = null;
+
+    /**
+     * Locks this request may still hold, lock key => mutex id.
+     * @var array
+     */
+    protected static $aHeldMutexes = array();
+
+    /**
+     * @var bool
+     */
+    protected static $blMutexShutdownRegistered = false;
+
+    /**
+     * Freed first on shutdown, so the release still has memory after "Allowed memory size exhausted".
+     * @var string|null
+     */
+    protected static $sMutexMemoryReserve = null;
     protected $aOrdersList = array();
     protected $sGetOrdersApiAction = 'GetOrdersForDateRange';
     protected $sAcknowledgeApiAction = 'AcknowledgeImportedOrders';
@@ -99,10 +116,28 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
      */
     protected function isMutex() {
         $oCache = MLShop::gi()->getCacheObject();
-        $sLock = get_class($this).'.lock';
+        $sLock = $this->getMutexKey();
 
         if ($this->iMutexId === null) {
             $this->iMutexId = $this->generateRandomUniqueId();
+        }
+
+        // Lock of a plugin version before the per-account key (class only): an import of that version
+        // may still run right after the update, wait until it ends or the lock expires.
+        // get(), not exists(): on Shopware 6 exists() ignores the expiry, only get() removes an expired lock
+        try {
+            $oCache->get(get_class($this).'.lock');
+            return false;
+        } catch (Exception $oEx) {
+            // no lock of the previous plugin version
+        }
+
+        // From here on the lock may be ours: release it even if the request dies before cleanMutex()
+        self::$aHeldMutexes[$sLock] = $this->iMutexId;
+        if (!self::$blMutexShutdownRegistered) {
+            self::$blMutexShutdownRegistered = true;
+            self::$sMutexMemoryReserve = str_repeat('x', 262144);
+            register_shutdown_function(array(__CLASS__, 'releaseMutexesOnShutdown'));
         }
 
         // Try to acquire lock with limited attempts
@@ -138,7 +173,22 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
             usleep($waitTime * 1000);
         }
 
+        if (!$lockAcquired) {
+            unset(self::$aHeldMutexes[$sLock]);
+        }
+
         return $lockAcquired;
+    }
+
+    /**
+     * One lock per service class and marketplace id.
+     * The class alone is shared by all accounts of one marketplace: a running or crashed import
+     * of one Amazon account made the import of the other account skip.
+     *
+     * @return string
+     */
+    protected function getMutexKey() {
+        return get_class($this).'_'.(int)MLModule::gi()->getMarketPlaceId().'.lock';
     }
 
     /**
@@ -147,21 +197,48 @@ abstract class ML_Modul_Model_Service_ImportOrders_Abstract extends ML_Modul_Mod
      * @return bool True if the lock was successfully deleted, false otherwise.
      */
     protected function cleanMutex() {
-        $oCache = MLShop::gi()->getCacheObject();
-        $sLock = get_class($this) . '.lock';
+        return self::releaseMutex($this->getMutexKey(), $this->iMutexId);
+    }
 
+    /**
+     * Deletes the lock if it still carries the given mutex id.
+     *
+     * @param string $sLock
+     * @param string $sMutexId
+     * @return bool True if the lock was successfully deleted, false otherwise.
+     */
+    protected static function releaseMutex($sLock, $sMutexId) {
+        $blDeleted = false;
         try {
+            $oCache = MLShop::gi()->getCacheObject();
             // Only delete the lock if it belongs to this process
-            $currentLock = $oCache->get($sLock);
-            if ($currentLock === $this->iMutexId) {
+            if ($oCache->get($sLock) === $sMutexId) {
                 $oCache->delete($sLock);
-                return true;
+                $blDeleted = true;
             }
         } catch (Exception $oEx) {
             // Cache might be disabled or other error
+        } catch (Throwable $oEx) {
+            // PHP 7+ Error: the shutdown function must still release the other locks
         }
+        // Forget the lock only after the cleanup: a fatal error during it still leaves it to the shutdown function
+        unset(self::$aHeldMutexes[$sLock]);
 
-        return false;
+        return $blDeleted;
+    }
+
+    /**
+     * Shutdown callback. After a fatal error (memory limit, max_execution_time) execute() never
+     * reaches cleanMutex(), the lock then blocked every further import until it expired.
+     * Public only because register_shutdown_function() has to call it.
+     *
+     * @return void
+     */
+    public static function releaseMutexesOnShutdown() {
+        self::$sMutexMemoryReserve = null;
+        foreach (self::$aHeldMutexes as $sLock => $sMutexId) {
+            self::releaseMutex($sLock, $sMutexId);
+        }
     }
 
 

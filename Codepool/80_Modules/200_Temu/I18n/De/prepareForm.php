@@ -90,9 +90,13 @@ MLI18n::gi()->{'temu_prepare_variations_reset_success'} = 'Matching wurde zur&uu
 MLI18n::gi()->{'temu_prepare_category_independent_title'} = 'Kategorie&uuml;bergreifende Attribute';
 MLI18n::gi()->{'temu_prepare_category_independent_info'} = 'Diese Attribute sind nicht von der ausgew&auml;hlten Kategorie abh&auml;ngig.';
 MLI18n::gi()->{'temu_prepare_category_dependent_title'} = 'Kategorieattribute';
-MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variation';
-MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Alle Variationsattribute f&uuml;r diese Kategorie sind optional. Sie m&uuml;ssen jedoch mindestens ein Variationsattribut ausw&auml;hlen.';
+MLI18n::gi()->{'temu_prepare_variation_title'} = 'Varianten';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Variationsattribute sind die Merkmale, in denen sich Varianten unterscheiden (z. B. Farbe, Material, Menge, Modell). W&auml;hlen Sie mindestens eines aus oder setzen Sie &bdquo;Artikel hat keine Variante&ldquo;.';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note_without_none'} = 'Variationsattribute sind die Merkmale, in denen sich Varianten unterscheiden (z. B. Farbe, Material, Menge, Modell). W&auml;hlen Sie mindestens eines aus.';
 MLI18n::gi()->{'temu_prepare_variation_specdetails_required'} = 'Bitte w&auml;hlen Sie mindestens ein Variationsattribut aus.';
+MLI18n::gi()->{'temu_prepare_variation_none_label'} = 'Artikel hat keine Variante';
+MLI18n::gi()->{'temu_prepare_variation_none_tooltip'} = 'F&uuml;r Artikel ohne Varianten. Temu verlangt trotzdem ein Variationsattribut pro Artikel. magnalister &uuml;bermittelt daf&uuml;r automatisch das erste frei bef&uuml;llbare Variationsattribut dieser Kategorie mit dem Wert &bdquo;Standard&ldquo;. Nicht f&uuml;r Artikel mit Varianten.';
+MLI18n::gi()->{'temu_prepare_variation_max_tooltip'} = 'Temu erlaubt h&ouml;chstens {#max#} Variationsattribute pro Artikel (z. B. Farbe und Gr&ouml;&szlig;e).';
 MLI18n::gi()->{'temu_prepare_category_dependent_info'} = 'Diese Attribute sind von der ausgew&auml;hlten Kategorie abh&auml;ngig.';
 MLI18n::gi()->{'temu_prepare_images_not_exist'} = 'F&uuml;r dieses Produkt existieren keine Bilder';
 

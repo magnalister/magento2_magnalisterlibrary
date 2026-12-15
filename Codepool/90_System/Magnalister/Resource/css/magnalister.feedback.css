@@ -1,0 +1,354 @@
+/* Feedback points of the debug mode (magnalister.feedback.js). Below the open debug bar (z-index 9999999). */
+
+.ml-feedback-bar {
+    position: fixed; /* never scrolls away: on long pages a scrolling bar is not found again */
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 9999995;
+    box-sizing: border-box;
+    width: 240px;
+    border: 1px solid #d5d9e0;
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(20, 24, 33, .16);
+    font-size: 12px;
+    line-height: 1.4;
+    color: #1f2430;
+    overflow: hidden;
+}
+
+.ml-feedback-bar.ml-feedback-collapsed {
+    width: auto;
+}
+
+.ml-feedback-bar button,
+.ml-feedback-bar input,
+.ml-feedback-note textarea,
+.ml-feedback-note button {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+}
+
+/* the tab: three small points, the title and the number of unsent points */
+.ml-feedback-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    background: #f4f5f7;
+    cursor: pointer;
+    text-align: left;
+}
+
+.ml-feedback-toggle:hover {
+    background: #e9ebef;
+}
+
+.ml-feedback-toggle::after {
+    content: '\203A'; /* › closes towards the edge */
+    margin-left: auto;
+    font-size: 16px;
+    line-height: 1;
+    color: #5a6270;
+}
+
+.ml-feedback-collapsed .ml-feedback-toggle {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 7px;
+    background: #fff;
+}
+
+.ml-feedback-collapsed .ml-feedback-toggle::after,
+.ml-feedback-collapsed .ml-feedback-title {
+    display: none;
+}
+
+.ml-feedback-title {
+    font-weight: 700;
+}
+
+.ml-feedback-minis {
+    display: flex;
+    gap: 3px;
+}
+
+.ml-feedback-collapsed .ml-feedback-minis {
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ml-feedback-minis span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.ml-feedback-collapsed .ml-feedback-minis span {
+    width: 12px;
+    height: 12px;
+}
+
+.ml-feedback-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #1f2430;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.ml-feedback-count:empty {
+    display: none;
+}
+
+.ml-feedback-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    border-top: 1px solid #e3e6eb;
+}
+
+.ml-feedback-panel[hidden] {
+    display: none;
+}
+
+.ml-feedback-bar p {
+    margin: 0;
+    color: #5a6270;
+    overflow-wrap: anywhere;
+}
+
+.ml-feedback-bar p:empty {
+    display: none;
+}
+
+/* legend and handle in one: drag the row onto the page */
+.ml-feedback-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    cursor: grab;
+    text-align: left;
+    touch-action: none;
+}
+
+.ml-feedback-row:hover {
+    border-color: #d5d9e0;
+    background: #f4f5f7;
+}
+
+.ml-feedback-row strong,
+.ml-feedback-row small {
+    display: block;
+}
+
+.ml-feedback-row small {
+    font-size: 11px;
+    color: #5a6270;
+}
+
+/* all unsent points by page; scrolls, so the bar never grows out of the window */
+.ml-feedback-list {
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.ml-feedback-list:empty {
+    display: none;
+}
+
+.ml-feedback-bar .ml-feedback-page {
+    margin-top: 6px;
+    font-weight: 700;
+    color: #1f2430;
+}
+
+.ml-feedback-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ml-feedback-item:hover {
+    background: #f4f5f7;
+}
+
+.ml-feedback-item .ml-feedback-dot {
+    width: 12px;
+    height: 12px;
+    margin-top: 2px;
+    border-width: 1px;
+    box-shadow: none;
+}
+
+.ml-feedback-item > span:last-child {
+    min-width: 0;
+}
+
+.ml-feedback-item span span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ml-feedback-item small,
+.ml-feedback-name small {
+    display: block;
+    font-size: 11px;
+    color: #5a6270;
+}
+
+.ml-feedback-name {
+    display: block;
+    margin-top: 6px;
+}
+
+.ml-feedback-bar input {
+    width: 100%;
+    margin: 2px 0;
+    padding: 5px 7px;
+    border: 1px solid #9aa2ae;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.ml-feedback-bar .ml-feedback-primary {
+    width: 100%;
+    margin-top: 2px;
+}
+
+.ml-feedback-dot {
+    box-sizing: border-box;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    /* the dark ring keeps a point visible on a button of its own color */
+    box-shadow: 0 0 0 1px rgba(20, 24, 33, .55), 0 2px 6px rgba(20, 24, 33, .35);
+    cursor: grab;
+    touch-action: none;
+}
+
+.ml-feedback-change { background: #1565c0; }
+.ml-feedback-remove { background: #c62828; }
+.ml-feedback-discuss { background: #d97706; }
+
+.ml-feedback-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 9999990;
+    pointer-events: none;
+}
+
+.ml-feedback-layer .ml-feedback-dot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+}
+
+.ml-feedback-layer.ml-feedback-dragging .ml-feedback-dot,
+.ml-feedback-ghost {
+    pointer-events: none;
+}
+
+.ml-feedback-ghost {
+    position: fixed;
+    z-index: 9999996;
+    transform: translate(-50%, -50%);
+}
+
+.ml-feedback-note {
+    position: fixed;
+    z-index: 9999996;
+    box-sizing: border-box;
+    width: 280px;
+    padding: 10px;
+    border: 1px solid #c9ced6;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+    font: 12px/1.4 Arial, Helvetica, sans-serif;
+    color: #1f2430;
+}
+
+.ml-feedback-note p {
+    margin: 0 0 6px;
+    color: #5a6270;
+    overflow-wrap: anywhere;
+}
+
+.ml-feedback-note textarea {
+    display: block;
+    width: 100%;
+    padding: 4px 6px;
+    resize: vertical;
+}
+
+.ml-feedback-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ml-feedback-note textarea,
+.ml-feedback-note button {
+    border: 1px solid #9aa2ae;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.ml-feedback-note button,
+.ml-feedback-bar .ml-feedback-primary {
+    padding: 5px 9px;
+    border: 1px solid #9aa2ae;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+}
+
+/* dark, so the send button is none of the three point colors */
+.ml-feedback-note .ml-feedback-primary,
+.ml-feedback-bar .ml-feedback-primary:not(:disabled) {
+    border-color: #1f2430;
+    background: #1f2430;
+    color: #fff;
+}
+
+.ml-feedback-bar .ml-feedback-primary:disabled {
+    color: #5a6270;
+    cursor: default;
+}
+
+.ml-feedback-bar :focus-visible,
+.ml-feedback-note :focus-visible,
+.ml-feedback-layer :focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+}

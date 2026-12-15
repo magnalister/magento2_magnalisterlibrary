@@ -25,4 +25,5 @@ MLI18n::gi()->add('formgroups_temu', array(
     'prepare_category' => 'Categor&iacute;a de Temu',
     'prepare_general' => 'Configuraci&oacute;n general',
     'prepare_variations' => 'Asignaci&oacute;n de variantes',
+    'pricealign' => 'Precios de variantes (ropa)',
 ));

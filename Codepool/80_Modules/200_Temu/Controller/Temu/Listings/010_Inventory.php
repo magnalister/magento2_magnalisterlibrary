@@ -22,6 +22,7 @@ class ML_Temu_Controller_Temu_Listings_Inventory extends ML_Listings_Controller_
 
     protected $aParameters = array('controller');
     protected $blLoadShopDataByAjax = true;
+    protected $blTrimShopDataSku = true;
 
     /** @var bool True when the API signalled that an ImportInventory run was queued for this merchant. */
     protected $bImportPending = false;
@@ -308,6 +309,65 @@ class ML_Temu_Controller_Temu_Listings_Inventory extends ML_Listings_Controller_
         return $item;
     }
 
+    /**
+     * @return ML_Temu_Helper_VariantPriceAlignment
+     */
+    protected function getPriceAlignment() {
+        return MLHelper::gi('VariantPriceAlignment');
+    }
+
+    /**
+     * Badge for a row whose base price is overridden by the colour price alignment.
+     * Returns '' while the shop data is loaded by ajax, for a product that is not in the shop,
+     * when the row is not overridden, and on any error (the grid must never break because of it).
+     *
+     * @param array $item
+     * @return string
+     */
+    protected function getAlignmentBadge($item) {
+        try {
+            if (!isset($item['SKU']) || (isset($item['ShopPrice']) && $this->isShopDataPlaceholder($item['ShopPrice']))) {
+                return '';
+            }
+            $oAlignment = $this->getPriceAlignment();
+            if ($oAlignment->getMode() === ML_Temu_Helper_PriceAlignment::MODE_DISABLED) {
+                return '';
+            }
+            $oProduct = $this->getShopProductOfItem($item);
+            if ($oProduct === null) {
+                return '';
+            }
+            $aGroups = $oAlignment->getAlignedPricesOfVariant($oProduct);
+            if (!is_array($aGroups)) {
+                return '';
+            }
+            // the Temu row can spell the SKU differently from the shop
+            $sSku = ML_Temu_Helper_VariantPriceAlignment::findSku($aGroups, $item['SKU']);
+            if ($sSku === null || empty($aGroups[$sSku]['overridden'])) {
+                return '';
+            }
+            $aOwn = $aGroups[$sSku];
+            $aSkus = array();
+            foreach ($aGroups as $sGroupSku => $aEntry) {
+                if (!empty($aEntry['onTemu']) && isset($aEntry['colourKey']) && $aEntry['colourKey'] === $aOwn['colourKey']) {
+                    $aSkus[] = (string)$sGroupSku;
+                }
+            }
+            $sMode = $oAlignment->getMode() === ML_Temu_Helper_PriceAlignment::MODE_LOWEST
+                ? 'temu_pricealign_mode_lowest'
+                : 'temu_pricealign_mode_highest';
+            $sText = MLI18n::gi()->get('temu_pricealign_badge', array(
+                'price' => MLPrice::factory()->format($aOwn['aligned'], isset($item['Currency']) ? $item['Currency'] : null),
+                'mode' => MLI18n::gi()->get($sMode),
+            ));
+            return '<div class="ml-temu-price-badge ml-temu-pricealign-badge" style="margin-top:3px;font-size:11px;color:#2c6fbb;" title="'
+                . htmlspecialchars(implode(', ', $aSkus), ENT_QUOTES, 'UTF-8') . '">' . $sText . '</div>';
+        } catch (Throwable $oExc) {
+            MLMessage::gi()->addDebug($oExc->getMessage());
+            return '';
+        }
+    }
+
     protected function getItemPrice($item) {
         $fTax = isset($item['Tax']) ? (float)$item['Tax'] : 0;
 
@@ -332,7 +392,7 @@ class ML_Temu_Controller_Temu_Listings_Inventory extends ML_Listings_Controller_
         ? MLPrice::factory()->format($item['Price'], $item['Currency'])
           . '<span class="small">('.MLI18n::gi()->ML_LABEL_INCL.' '.MLPrice::factory()->format($item['ShippingCost'], $item['Currency']).' '.MLI18n::gi()->ML_GENERIC_SHIPPING.')</span>'
         : '&mdash;');
-        return '<td>' . $renderedShopPrice . ' / ' . $renderedMpPrice . '<br>' . $renderedShopNetPrice . ' / ' . $renderedMpNetPrice . $this->getPriceBadge($item) . '</td>';
+        return '<td>' . $renderedShopPrice . ' / ' . $renderedMpPrice . '<br>' . $renderedShopNetPrice . ' / ' . $renderedMpNetPrice . $this->getPriceBadge($item) . $this->getAlignmentBadge($item) . '</td>';
     }
 
     protected function getItemShopTitle($item) {

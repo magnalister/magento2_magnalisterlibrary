@@ -22,6 +22,7 @@ class ML_Obi_Controller_Obi_Listings_Inventory extends ML_Listings_Controller_Wi
 
     protected $aParameters = array('controller');
     protected $blLoadShopDataByAjax = true;
+    protected $blTrimShopDataSku = true;
 
     public function __construct() {
         parent::__construct();

@@ -92,7 +92,8 @@ class ML_Ebay_Helper_Model_Service_OrderData_Normalize extends ML_Modul_Helper_M
             $this->aOrder['MPSpecific']['InternalComment'] = str_replace("\n".$this->aOrder['Order']['Comments'], '', $this->aOrder['MPSpecific']['InternalComment']) . "\n\n". $this->aOrder['Order']['Comments'] . "\n";
         }
         if ($this->hasForceMPTax($this->aOrder['Products'])) {
-            $this->aOrder['MPSpecific']['Tax'] = trim($this->aOrder['MPSpecific']['Tax'], " \t"). MLI18n::gi()->ML_EBAY_TAX_BY_EBAY."\n";
+            $sTax = isset($this->aOrder['MPSpecific']['Tax']) ? trim($this->aOrder['MPSpecific']['Tax'], " \t") : '';
+            $this->aOrder['MPSpecific']['Tax'] = ($sTax === '' ? '' : $sTax.' ').MLI18n::gi()->ML_EBAY_TAX_BY_EBAY."\n";
         }
         foreach ($this->aOrder['Totals'] as $aTotal) {
             if ($aTotal['Type'] == 'Payment' && isset($aTotal['Complete']) && $aTotal['Complete'] == true) {

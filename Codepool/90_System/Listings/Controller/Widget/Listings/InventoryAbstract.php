@@ -54,6 +54,8 @@ abstract class ML_Listings_Controller_Widget_Listings_InventoryAbstract extends 
     protected $fShopDataCacheTime = 0.0;
     protected $blShopDataLoadingCells = false;
     protected $sShopDataKeyType = null;
+    /** true: look the SKU up without leading and trailing spaces (Otto, OBI and Temu did so before the ajax loading) */
+    protected $blTrimShopDataSku = false;
     /** false: show title, stock and price only when the variant itself is in the shop (as before the ajax loading) */
     protected $blShopDataOfMaster = true;
     protected $sShopDataToken = '';
@@ -423,7 +425,8 @@ abstract class ML_Listings_Controller_Widget_Listings_InventoryAbstract extends 
      * @return array
      */
     protected function addShopProductData($item) {
-        return array_merge($item, $this->getShopProductData(trim($item['SKU'])));
+        $sSku = $this->blTrimShopDataSku ? trim($item['SKU']) : $item['SKU'];
+        return array_merge($item, $this->getShopProductData($sSku));
     }
 
     /**
@@ -668,7 +671,8 @@ abstract class ML_Listings_Controller_Widget_Listings_InventoryAbstract extends 
                 'Label' => MLI18n::gi()->ML_LABEL_SKU,
                 'Sorter' => 'sku',
                 'Getter' => 'getSku',
-                'Field' => null
+                'Field' => null,
+                'ShopData' => true,
             ),
             'ItemID' => array(
                 'Label' => MLI18n::gi()->ML_MAGNACOMPAT_LABEL_MP_ITEMID,
@@ -687,18 +691,21 @@ abstract class ML_Listings_Controller_Widget_Listings_InventoryAbstract extends 
                 'Sorter' => null,
                 'Getter' => 'getShopProductName',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'Price' => array(
                 'Label' => MLI18n::gi()->ML_LABEL_SHOP_PRICE.' / '.MLModule::gi()->getMarketPlaceName(false).' '.MLI18n::gi()->ML_GENERIC_PRICE,
                 'Sorter' => 'price',
                 'Getter' => 'getItemPrice',
-                'Field' => null
+                'Field' => null,
+                'ShopData' => true,
             ),
             'Quantity' => array(
                 'Label' => 'Shop-' . MLI18n::gi()->ML_LABEL_QUANTITY . ' / ' . MLModule::gi()->getMarketPlaceName(false),
                 'Sorter' => 'quantity',
                 'Getter' => 'getQuantities',
                 'Field' => null,
+                'ShopData' => true,
             ),
             'DateAdded' => array(
                 'Label' => MLI18n::gi()->ML_GENERIC_CHECKINDATE,
@@ -778,8 +785,10 @@ abstract class ML_Listings_Controller_Widget_Listings_InventoryAbstract extends 
         return '<td title="'.fixHTMLUTF8Entities((isset($item['Title'])?$item['Title']:''), ENT_COMPAT).'">'.$item['TitleShort'].'</td>';
     }
     
-    protected function getShopProductName($item){        
-        return '<td title="'.fixHTMLUTF8Entities($item['ShopTitle'], ENT_COMPAT).'">'.$item['ShopTitle'].'</td>';
+    protected function getShopProductName($item){
+        // no tooltip for the dash of a product that is not in the shop, it would show "&mdash;" as text
+        $sTooltip = $item['ShopTitle'] === '&mdash;' ? '' : $item['ShopTitle'];
+        return '<td title="'.fixHTMLUTF8Entities($sTooltip, ENT_COMPAT).'">'.$item['ShopTitle'].'</td>';
     }
 
 

@@ -127,7 +127,7 @@ class ML_Cdiscount_Controller_Cdiscount_Listings_Inventory extends ML_Listings_C
      * @return array
      */
     protected function addShopProductData($item) {
-        $item = array_merge($item, $this->getShopProductData(trim($item['ShopDataSKU'])));
+        $item = array_merge($item, $this->getShopProductData($item['ShopDataSKU']));
         $item['Title'] = !empty($item['found']) ? $item['ShopTitle'] : '&mdash;';
         return $item;
     }

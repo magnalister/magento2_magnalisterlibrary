@@ -22,6 +22,7 @@ class ML_Otto_Controller_Otto_Listings_Inventory extends ML_Listings_Controller_
 
     protected $aParameters = array('controller');
     protected $blLoadShopDataByAjax = true;
+    protected $blTrimShopDataSku = true;
 
     public function __construct() {
         parent::__construct();

@@ -30,6 +30,8 @@ $field = function ($sName) use ($escape) { return $escape(MLHttp::gi()->parseFor
         <?php foreach (MLHttp::gi()->getNeededFormFields() as $sName => $sValue) { ?>
             <input type="hidden" name="<?php echo $escape($sName); ?>" value="<?php echo $escape($sValue); ?>" />
         <?php } ?>
+        <input type="hidden" name="<?php echo $field('timezone'); ?>" value="<?php echo $escape($aFilters['timezone']); ?>" data-log-timezone />
+
         <div class="ml-log-filter-grid">
             <label class="ml-log-file">Log file
                 <select name="<?php echo $field('logfile'); ?>" required data-log-file>
@@ -55,7 +57,7 @@ $field = function ($sName) use ($escape) { return $escape(MLHttp::gi()->parseFor
         </div>
         <div class="ml-log-filter-foot">
             <label class="ml-log-checkbox"><input type="checkbox" name="<?php echo $field('case'); ?>" value="1" <?php echo $aFilters['case'] ? 'checked' : ''; ?> /> Case sensitive (plain text)</label>
-            <span>Dates use the log’s timezone. Empty dates include all days.</span>
+            <span data-log-timezone-hint>Dates use your browser’s timezone (the log file stores <?php echo $escape(MLHelper::gi('LogTimestamp')->getLogTimeZoneName()); ?> time). Empty dates include all days.</span>
             <button type="button" class="ml-log-link" data-action="clear-filters">Clear filters</button>
         </div>
         <p class="ml-log-hint" data-log-regex-hint <?php echo $aFilters['mode'] === 'regex' ? '' : 'hidden'; ?>>Regular expressions need delimiters, for example <code>/error|failed/i</code>. Each field is a separate condition.</p>

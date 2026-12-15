@@ -77,9 +77,17 @@ class ML_Core_Controller_Abstract{
      * The merchant sets, keeps or cancels a price override in the inventory, or cancels a title or
      * description override in the prepare form. Title and description are only set by magnaMCP.
      * in: sku or skus[], act (save, keep or cancel; not "do", which names a do-controller), price for save,
-     * fields[] for cancel (price, title, description)
+     * fields[] for cancel (price, title, description), overridetoken
      */
     protected function callAjaxSaveProductOverride() {
+        $aServer = MLHttp::gi()->getServerRequest();
+        $mToken = MLRequest::gi()->data('overridetoken');
+        if (
+            !isset($aServer['REQUEST_METHOD']) || strtoupper((string)$aServer['REQUEST_METHOD']) !== 'POST'
+            || !$this->isProductOverrideToken($mToken)
+        ) {
+            throw new Exception('invalid request');
+        }
         $mSkus = MLRequest::gi()->data('skus');
         $aSkus = $this->productOverrideSkus(is_array($mSkus) ? $mSkus : array(MLRequest::gi()->data('sku')));
         if (empty($aSkus)) {
@@ -110,6 +118,35 @@ class ML_Core_Controller_Abstract{
         $aAnswer = MagnaConnector::gi()->submitRequest(array('SUBSYSTEM' => 'Core') + $aRequest);
         $aResult = isset($aAnswer['DATA']['result'][$aSkus[0]]) ? $aAnswer['DATA']['result'][$aSkus[0]] : array();
         MLSetting::gi()->add('aAjax', array('success' => true, 'result' => (object)$aResult));
+    }
+
+    /**
+     * Request token of callAjaxSaveProductOverride(), handed to magnalister.productoverrides.js by the page.
+     * Not every shop system checks a token of its own on the plugin's backend requests, so an override
+     * is only changed by a request that comes from a page of the plugin.
+     *
+     * @return string
+     */
+    protected function productOverrideToken() {
+        // one token per shop, not per backend session, because the session id is not the same in every
+        // request on every shop system (apps in an iframe); bind it to the session once it is
+        $sPassPhrase = (string)MLDatabase::factory('config')->set('mpid', 0)->set('mkey', 'general.passphrase')->get('value');
+        return hash_hmac('sha256', 'productoverride', $sPassPhrase);
+    }
+
+    /**
+     * Whether $mToken is the request token of this shop. Both sides are hashed with a key the sender
+     * does not know before they are compared, which is timing-safe without hash_equals() (PHP 5.6).
+     *
+     * @param mixed $mToken as sent with the request
+     * @return bool
+     */
+    protected function isProductOverrideToken($mToken) {
+        if (!is_string($mToken)) {
+            return false;
+        }
+        $sToken = $this->productOverrideToken();
+        return hash_hmac('sha256', $mToken, $sToken) === hash_hmac('sha256', $sToken, $sToken);
     }
 
     /**

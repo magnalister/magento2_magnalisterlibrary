@@ -45,12 +45,27 @@ class ML_Magento2Temu_Helper_Model_Table_Temu_PrepareData extends ML_Temu_Helper
         $aField['value'] = $this->temuNetPrice();
     }
 
-    private function temuNetPrice() {
-        $blTaxIncl = MLHelper::gi('Model_Product_Magento2Tax')->isTaxInclusive((int) MLModule::gi()->getConfig('lang'));
+    /**
+     * The gross branch on a tax-exclusive shop, see temuNetPrice().
+     *
+     * @return bool
+     */
+    public function isBasePriceFromGrossBranch() {
+        $blTaxIncl = $this->isShopTaxInclusive();
         // Prepare is interactive; on the rare unresolved case keep the historical net branch. The
         // recurring sync fails safe separately (skips the price).
-        $blGros = ($blTaxIncl === null) ? false : !$blTaxIncl;
-        return $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), $blGros);
+        return ($blTaxIncl === null) ? false : !$blTaxIncl;
+    }
+
+    /**
+     * @return bool|null whether the shop's prices include tax, null when unknown
+     */
+    protected function isShopTaxInclusive() {
+        return MLHelper::gi('Model_Product_Magento2Tax')->isTaxInclusive((int) MLModule::gi()->getConfig('lang'));
+    }
+
+    private function temuNetPrice() {
+        return $this->oProduct->getSuggestedMarketplacePrice($this->getPriceObject(), $this->isBasePriceFromGrossBranch());
     }
 
 }

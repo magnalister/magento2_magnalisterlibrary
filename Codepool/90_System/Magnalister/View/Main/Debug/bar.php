@@ -226,6 +226,29 @@ try {
                 // only in debug mode: the script also hooks fetch() for the Ajax panel
                 MLSettingRegistry::gi()->addJs('magnalister.debugbar.js');
                 MLSetting::gi()->add('aCss', 'magnalister.debugbar.css?%s', true);
+                // feedback points (magnalister.feedback.js): where to send them and which page this is.
+                // Not without a shop id: such a shop cannot send, and its points would share one storage with others.
+                $iFeedbackShopId = (int)MLShop::gi()->getShopId();
+                if ($iFeedbackShopId > 0) {
+                    $aFeedbackPost = MLHttp::gi()->getNeededFormFields();
+                    $aFeedbackPost[MLHttp::gi()->parseFormFieldName('ajax')] = 'true';
+                    // blDebug is set per request when it comes from the URL, so the ajax request carries it too
+                    $aFeedbackPost[MLHttp::gi()->parseFormFieldName('MLDEBUG')] = 'true';
+                    // the start page has no controller in the request; the API requires one for every point
+                    $sFeedbackController = (string)MLRequest::gi()->data('controller');
+                    $sFeedbackController = ($sFeedbackController === '') ? 'main' : $sFeedbackController;
+                    ?>
+                    <div id="ml-feedback-config" style="display:none"
+                         data-url="<?php echo htmlspecialchars(MLHttp::gi()->getUrl(array('controller' => 'do_feedback', 'kind' => 'ajax')), ENT_QUOTES) ?>"
+                         data-post="<?php echo htmlspecialchars(json_encode($aFeedbackPost), ENT_QUOTES) ?>"
+                         data-field="<?php echo htmlspecialchars(MLHttp::gi()->parseFormFieldName('__'), ENT_QUOTES) ?>"
+                         data-shop="<?php echo $iFeedbackShopId ?>"
+                         data-controller="<?php echo htmlspecialchars($sFeedbackController, ENT_QUOTES) ?>"
+                         data-mp="<?php echo htmlspecialchars((string)MLRequest::gi()->data('mp'), ENT_QUOTES) ?>"></div>
+                    <?php
+                    MLSettingRegistry::gi()->addJs('magnalister.feedback.js');
+                    MLSetting::gi()->add('aCss', 'magnalister.feedback.css?%s', true);
+                }
             }
         }
     } else {

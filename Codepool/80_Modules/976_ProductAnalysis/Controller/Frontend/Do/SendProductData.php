@@ -31,7 +31,7 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     /** products per SaveProductData request */
     const BATCH_SIZE = 10;
 
-    // ponytail: a master with more variants is cut here; page the variants if magnaMCP needs them all
+    // a master with more variants is cut here; page the variants if magnaMCP needs them all
     const MAX_VARIANTS = 100;
 
     /**
@@ -42,6 +42,43 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
         'description' => array('Description'),
         'price' => array('StartPrice', 'Price', 'StandardPrice'),
     );
+
+    /**
+     * Prefixes of the attribute codes a merchant creates, per shop system. Magento 1 is not listed:
+     * it gives a merchant's code no prefix, so nothing says who created an attribute there.
+     */
+    protected static $aCustomCodePrefixes = array(
+        'magento2' => array('p_'),
+        'prestashop' => array('a_', 'f_'),
+        'woocommerce' => array('pa_'),
+        'shopware' => array('c_', 'a_', 'pp_'),
+        'shopware6' => array('c_', 'cm_', 'a_', 'p_'),
+        'shopwarecloud' => array('c_', 'cm_', 'a_', 'p_'),
+        'shopify' => array('c_', 'm_'),
+    );
+
+    /**
+     * Attribute codes of the shop systems' own purchase price fields, lower case. Both lists live here
+     * as long as this controller is their only reader; a second reader moves them into the shop models.
+     */
+    protected static $aPurchasePriceCodesOfShop = array(
+        'magento' => array('cost'),
+        'magento2' => array('cost'),
+        'prestashop' => array('wholesale_price'),
+    );
+
+    /**
+     * Spellings of a weight unit, lower case => the one the model uses.
+     */
+    protected static $aWeightUnits = array(
+        'kg' => 'kg', 'kgs' => 'kg', 'kilogram' => 'kg', 'kilograms' => 'kg',
+        'g' => 'g', 'gram' => 'g', 'grams' => 'g',
+        'lb' => 'lb', 'lbs' => 'lb', 'pound' => 'lb', 'pounds' => 'lb',
+        'oz' => 'oz', 'ounce' => 'oz', 'ounces' => 'oz',
+    );
+
+    /** @var string[]|null see purchasePriceCodes() */
+    protected $aPurchasePriceCodes = null;
 
     public function renderAjax() {
         $this->render();
@@ -81,6 +118,8 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
                 $aData = null;
             }
             if ($aData !== null) {
+                // the SKU as the API asked for it: the shop finds a SKU whatever its case, and may spell it differently
+                $aData['sku'] = $sSku;
                 $aProducts[$sSku] = $aData;
             }
         }
@@ -118,10 +157,7 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     protected function describeSku($sSku) {
         $oProduct = MLProduct::factory()->getByMarketplaceSKU($sSku);
         if ($oProduct->exists()) {
-            $oParent = $oProduct->getParent();
-            $aData = $this->describe($oProduct, $oParent);
-            $aData['masterSku'] = $oParent !== null && $oParent->exists() ? (string)$oParent->getMarketPlaceSku() : null;
-            return $aData;
+            return $this->describe($oProduct, $oProduct->getParent());
         }
         $oMaster = MLProduct::factory()->getByMarketplaceSKU($sSku, true);
         if (!$oMaster->exists()) {
@@ -129,7 +165,6 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
         }
         $aVariants = array_slice($oMaster->getVariants(), 0, self::MAX_VARIANTS);
         $aData = $this->describe($oMaster, null, empty($aVariants) ? null : reset($aVariants));
-        $aData['masterSku'] = null;
         $aData['variants'] = array();
         foreach ($aVariants as $oVariant) {
             $aData['variants'][] = $this->describe($oVariant, $oMaster);
@@ -138,6 +173,8 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     }
 
     /**
+     * One product in the model every shop system sends: sku, masterSku, shop, attributes, prepare.
+     *
      * @param ML_Shop_Model_Product_Abstract $oProduct
      * @param ML_Shop_Model_Product_Abstract|null $oMaster the master of a variant
      * @param ML_Shop_Model_Product_Abstract|null $oFirstVariant for a master: the variant its prepare values come from
@@ -146,6 +183,7 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     protected function describe($oProduct, $oMaster = null, $oFirstVariant = null) {
         $aData = array(
             'sku' => (string)$oProduct->getMarketPlaceSku(),
+            'masterSku' => $oMaster !== null && $oMaster->exists() ? (string)$oMaster->getMarketPlaceSku() : null,
             'shop' => $this->shopValues($oProduct),
             'attributes' => $this->attributes($oProduct),
         );
@@ -157,27 +195,39 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     }
 
     /**
-     * The shop's own values; a getter a shop system cannot answer is left out.
+     * The shop's own values. Every key is always there and has one type on every shop system;
+     * a value the shop system cannot give is null (lists: empty).
      */
     protected function shopValues($oProduct) {
-        $aGetters = array(
+        $aValues = array();
+        $aTexts = array(
             'name' => 'getName', 'description' => 'getDescription', 'shortDescription' => 'getShortDescription',
             'metaDescription' => 'getMetaDescription', 'metaKeywords' => 'getMetaKeywords', 'ean' => 'getEAN',
             'manufacturer' => 'getManufacturer', 'manufacturerPartNumber' => 'getManufacturerPartNumber',
-            'weight' => 'getWeight', 'images' => 'getImages', 'categoryPath' => 'getCategoryPath',
-            'stock' => 'getStock', 'tax' => 'getTax', 'basePrice' => 'getBasePrice', 'variationData' => 'getVariatonData',
         );
-        $aValues = array();
-        foreach ($aGetters as $sKey => $sGetter) {
-            try {
-                $aValues[$sKey] = $this->plain($oProduct->$sGetter());
-            } catch (Exception $oEx) {
-                MLMessage::gi()->addDebug($oEx->getMessage());
+        foreach ($aTexts as $sKey => $sGetter) {
+            $mValue = $this->read($oProduct, $sGetter);
+            $aValues[$sKey] = $this->text($mValue);
+        }
+        $mImages = $this->read($oProduct, 'getImages');
+        $aValues['images'] = $this->imageUrls(is_array($mImages) ? $mImages : array());
+        $mStock = $this->read($oProduct, 'getStock');
+        $aValues['stock'] = is_numeric($mStock) ? (int)$mStock : null;
+        $aValues['tax'] = $this->number($this->read($oProduct, 'getTax'));
+        $aValues['weight'] = $this->weight($this->read($oProduct, 'getWeight'));
+        $aValues['basePrice'] = $this->measure($this->read($oProduct, 'getBasePrice'));
+        $aValues['categoryPaths'] = $this->categoryPaths($this->read($oProduct, 'getCategoryPath'));
+        $aValues['variation'] = array();
+        $mVariation = $this->read($oProduct, 'getVariatonData');
+        foreach (is_array($mVariation) ? $mVariation : array() as $mEntry) {
+            if (is_array($mEntry) && isset($mEntry['name'], $mEntry['value']) && is_scalar($mEntry['name']) && is_scalar($mEntry['value'])) {
+                $aValues['variation'][] = array('name' => (string)$mEntry['name'], 'value' => (string)$mEntry['value']);
             }
         }
+        $aValues['shopPrice'] = $aValues['suggestedMarketplacePrice'] = null;
         try {
-            $aValues['shopPrice'] = (float)$oProduct->getShopPrice(true, false);
-            $aValues['suggestedMarketplacePrice'] = (float)$oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), true, false);
+            $aValues['shopPrice'] = $this->number($oProduct->getShopPrice(true, false));
+            $aValues['suggestedMarketplacePrice'] = $this->number($oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), true, false));
         } catch (Exception $oEx) {
             MLMessage::gi()->addDebug($oEx->getMessage());
         }
@@ -185,7 +235,139 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     }
 
     /**
-     * Every attribute the attribute matching offers: code => label and value.
+     * @return mixed what the getter gives, null when the shop system cannot answer it
+     */
+    protected function read($oProduct, $sGetter) {
+        try {
+            return $this->plain($oProduct->$sGetter());
+        } catch (Exception $oEx) {
+            MLMessage::gi()->addDebug($oEx->getMessage());
+        } catch (Throwable $oEx) {
+            // a getter that breaks (PHP 7 Error) costs its field, not the product
+            MLMessage::gi()->addDebug($oEx->getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * @return string|null
+     */
+    protected function text($mValue) {
+        return is_scalar($mValue) && (string)$mValue !== '' ? (string)$mValue : null;
+    }
+
+    /**
+     * @return float|null
+     */
+    protected function number($mValue) {
+        return is_numeric($mValue) ? (float)$mValue : null;
+    }
+
+    /**
+     * Weight and base price: the getters answer array('Unit' => , 'Value' => ) or an empty array.
+     *
+     * @return array|null value (float) and unit (string)
+     */
+    protected function measure($mValue) {
+        if (!is_array($mValue) || !isset($mValue['Value']) || !is_numeric($mValue['Value'])) {
+            return null;
+        }
+        return array('value' => (float)$mValue['Value'], 'unit' => isset($mValue['Unit']) && is_scalar($mValue['Unit']) ? (string)$mValue['Unit'] : '');
+    }
+
+    /**
+     * The weight as measure() gives it, its unit in one spelling: the shop systems say "KG", "kgs" or "kilograms".
+     * A unit that is not listed stays as the shop spells it.
+     *
+     * @return array|null value (float) and unit (string)
+     */
+    protected function weight($mValue) {
+        $aWeight = $this->measure($mValue);
+        if ($aWeight !== null) {
+            $sUnit = trim($aWeight['unit']);
+            $sKey = strtolower($sUnit);
+            $aWeight['unit'] = isset(self::$aWeightUnits[$sKey]) ? self::$aWeightUnits[$sKey] : $sUnit;
+        }
+        return $aWeight;
+    }
+
+    /**
+     * Some shop systems give image files on the shop's server (or relative to its root); those become
+     * web addresses under the shop's image URL. Any other file path is left out: it is useless to the
+     * API and tells where the shop is installed.
+     *
+     * @param array $aImages
+     * @return string[] list of web addresses
+     */
+    protected function imageUrls(array $aImages) {
+        $sPath = $sUrl = '';
+        try {
+            $sPath = (string)MLHttp::gi()->getShopImagePath();
+            $sUrl = (string)MLHttp::gi()->getShopImageUrl();
+        } catch (Exception $oEx) {
+            MLMessage::gi()->addDebug($oEx->getMessage());
+        } catch (Throwable $oEx) {
+            // without the image folder only the images that are web addresses already are sent
+            MLMessage::gi()->addDebug($oEx->getMessage());
+        }
+        $blHasShopUrl = $sPath !== '' && preg_match('#^https?://#i', $sUrl);
+        $aUrls = array();
+        foreach ($aImages as $mImage) {
+            if (!is_string($mImage)) {
+                continue;
+            }
+            if (preg_match('#^https?://#i', $mImage)) {
+                $aUrls[] = $mImage;
+            } elseif ($blHasShopUrl && strpos($mImage, $sPath) === 0) {
+                $aParts = array();
+                foreach (explode('/', substr($mImage, strlen($sPath))) as $sPart) {
+                    // decoded first, so a name that is already encoded is not encoded twice
+                    $aParts[] = rawurlencode(rawurldecode($sPart));
+                }
+                $aUrls[] = $sUrl.implode('/', $aParts);
+            }
+        }
+        return $aUrls;
+    }
+
+    /**
+     * getCategoryPath() answers a list of titles (Shopify) or one HTML text: a path per <br>,
+     * the names of a path parted by ">". A category name that contains ">" is cut in two.
+     *
+     * @return array list of paths, each a list of category names
+     */
+    protected function categoryPaths($mValue) {
+        $aPaths = array();
+        if (is_array($mValue)) {
+            foreach ($mValue as $mTitle) {
+                if (is_scalar($mTitle) && (string)$mTitle !== '') {
+                    $aPaths[] = array((string)$mTitle);
+                }
+            }
+            return $aPaths;
+        }
+        foreach (preg_split('/<br\s*\/?>/i', is_scalar($mValue) ? (string)$mValue : '') as $sPath) {
+            $aNames = array();
+            foreach (explode('>', html_entity_decode($sPath, ENT_QUOTES, 'UTF-8')) as $sName) {
+                // the no-break space of "&nbsp;&gt;&nbsp;" is not white space for trim()
+                $sName = trim(str_replace("\xC2\xA0", ' ', $sName));
+                if ($sName !== '') {
+                    $aNames[] = $sName;
+                }
+            }
+            if (!empty($aNames)) {
+                $aPaths[] = $aNames;
+            }
+        }
+        return $aPaths;
+    }
+
+    /**
+     * Every attribute the attribute matching offers that has a value, except purchase prices.
+     * The value is whatever the shop system holds: a number, a text, HTML, a list. A field with
+     * several values (a property with three options) is a list of all of them.
+     *
+     * @return array list of code, label, origin, type, value
      */
     protected function attributes($oProduct) {
         $aAttributes = array();
@@ -195,17 +377,103 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
             MLMessage::gi()->addDebug($oEx->getMessage());
             return $aAttributes;
         }
+        $aPurchasePriceCodes = $this->purchasePriceCodes();
         foreach ($this->flatAttributeList(is_array($aList) ? $aList : array()) as $sCode => $sLabel) {
+            if (in_array(strtolower((string)$sCode), $aPurchasePriceCodes, true)) {
+                continue;
+            }
             try {
-                $mValue = $this->plain($oProduct->getAttributeValue($sCode));
+                $mValue = $this->values($this->plain($oProduct->getAttributeMultiValue($sCode)));
             } catch (Exception $oEx) {
+                continue;
+            } catch (Throwable $oEx) {
+                // an attribute that breaks (PHP 7 Error) costs itself, not the product
                 continue;
             }
             if ($mValue !== null && $mValue !== '' && $mValue !== array()) {
-                $aAttributes[$sCode] = array('label' => $sLabel, 'value' => $mValue);
+                $aAttributes[] = array(
+                    'code' => $sCode, 'label' => $sLabel, 'origin' => $this->origin($sCode), 'type' => $this->type($mValue), 'value' => $mValue,
+                );
             }
         }
         return $aAttributes;
+    }
+
+    /**
+     * getAttributeMultiValue() joins the values of a multi value field with ',,' into one text; the
+     * model wants them as a list. A text that holds ',,' for another reason is split as well.
+     *
+     * @param mixed $mValue
+     * @return mixed
+     */
+    protected function values($mValue) {
+        if (!is_string($mValue) || strpos($mValue, ',,') === false) {
+            return $mValue;
+        }
+        return array_values(array_filter(array_map('trim', explode(',,', $mValue)), 'strlen'));
+    }
+
+    /**
+     * @return string the name the shop model gives its shop system, e.g. "shopware6"
+     */
+    protected function shopSystem() {
+        return (string)MLShop::gi()->getShopSystemName();
+    }
+
+    /**
+     * @param string $sCode
+     * @return string|null "custom" for an attribute the merchant created, "system" for one of the shop
+     *     system or the plugin, null where the code does not say
+     */
+    protected function origin($sCode) {
+        $sShopSystem = $this->shopSystem();
+        if (!isset(self::$aCustomCodePrefixes[$sShopSystem])) {
+            return null;
+        }
+        foreach (self::$aCustomCodePrefixes[$sShopSystem] as $sPrefix) {
+            if (strpos($sCode, $sPrefix) === 0) {
+                return 'custom';
+            }
+        }
+        return 'system';
+    }
+
+    /**
+     * @param mixed $mValue a value that is not empty
+     * @return string bool, number, list, html or text; a number the shop holds as text stays text
+     */
+    protected function type($mValue) {
+        if (is_bool($mValue)) {
+            return 'bool';
+        }
+        if (is_int($mValue) || is_float($mValue)) {
+            return 'number';
+        }
+        if (is_array($mValue)) {
+            return 'list';
+        }
+        return $mValue !== strip_tags($mValue) ? 'html' : 'text';
+    }
+
+    /**
+     * Attribute codes that hold a purchase price. Purchase prices leave the shop with SyncPurchasePrices only.
+     *
+     * @return string[] lower case
+     */
+    protected function purchasePriceCodes() {
+        // resolved once per request: the config model does not remember a setting that is not there,
+        // so asking per product would be one query per product
+        if ($this->aPurchasePriceCodes === null) {
+            $sShopSystem = $this->shopSystem();
+            $aCodes = isset(self::$aPurchasePriceCodesOfShop[$sShopSystem]) ? self::$aPurchasePriceCodesOfShop[$sShopSystem] : array();
+            // the custom field the merchant picked for the purchase price sync (Shopware 6)
+            $sField = (string)MLDatabase::factory('config')->set('mpid', 0)->set('mkey', ML_Shop_Model_Shop_Abstract::PURCHASE_FIELD_KEY)->get('value');
+            if ($sField !== '') {
+                $aCodes[] = strtolower('c_'.$sField);
+            }
+            $this->aPurchasePriceCodes = $aCodes;
+        }
+        return $this->aPurchasePriceCodes;
     }
 
     /**
@@ -226,8 +494,8 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
     }
 
     /**
-     * Title, description and price as the marketplace module would send them; null when the product
-     * is not prepared for this marketplace or the module has no prepare helper.
+     * Title and description (text or null) and price (number or null) as the marketplace module would
+     * send them; null when the product is not prepared for this marketplace or the module has no prepare helper.
      *
      * @param ML_Shop_Model_Product_Abstract $oProduct
      * @param ML_Shop_Model_Product_Abstract|null $oMaster
@@ -243,7 +511,7 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
             if (count($oHelper->getPrepareList()->getList()) === 0) {
                 return null;
             }
-            $aValues = array();
+            $aValues = array_fill_keys(array_keys(self::$aPrepareFields), null);
             foreach (self::$aPrepareFields as $sKey => $aFields) {
                 foreach ($aFields as $sField) {
                     if (!method_exists($oHelper, lcfirst($sField).'Field')) {
@@ -252,10 +520,10 @@ class ML_ProductAnalysis_Controller_Frontend_Do_SendProductData extends ML_Core_
                     // a field that fails (e.g. price settings missing) leaves the others
                     try {
                         $aOut = $oHelper->getPrepareData(array($sField => array()), 'value');
-                        $aValues[$sKey] = $this->plain(isset($aOut[$sField]) ? $aOut[$sField] : null);
+                        $mValue = $this->plain(isset($aOut[$sField]) ? $aOut[$sField] : null);
+                        $aValues[$sKey] = $sKey === 'price' ? $this->number($mValue) : $this->text($mValue);
                     } catch (Exception $oEx) {
                         MLMessage::gi()->addDebug($oEx->getMessage());
-                        $aValues[$sKey] = null;
                     }
                     break;
                 }

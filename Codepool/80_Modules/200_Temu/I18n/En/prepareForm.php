@@ -90,9 +90,13 @@ MLI18n::gi()->{'temu_prepare_variations_reset_success'} = 'Matching has been res
 MLI18n::gi()->{'temu_prepare_category_independent_title'} = 'Category Independent Attributes';
 MLI18n::gi()->{'temu_prepare_category_independent_info'} = 'This attributes are not related to the selected category.';
 MLI18n::gi()->{'temu_prepare_category_dependent_title'} = 'Category Attributes';
-MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variation';
-MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'All variation attributes for this category are optional. However, you still need to select at least one variation attribute.';
+MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variants';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Variation attributes are the features in which variants differ (e.g. colour, material, quantity, model). Select at least one or tick &ldquo;Product has no variation&rdquo;.';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note_without_none'} = 'Variation attributes are the features in which variants differ (e.g. colour, material, quantity, model). Select at least one.';
 MLI18n::gi()->{'temu_prepare_variation_specdetails_required'} = 'Please select at least one variation attribute.';
+MLI18n::gi()->{'temu_prepare_variation_none_label'} = 'Product has no variation';
+MLI18n::gi()->{'temu_prepare_variation_none_tooltip'} = 'For products without variants. Temu still requires one variation attribute per product, so magnalister automatically sends the first variation attribute of this category that accepts a custom value, with the value "Standard". Not for products with variants.';
+MLI18n::gi()->{'temu_prepare_variation_max_tooltip'} = 'Temu allows at most {#max#} variation attributes per product (e.g. colour and size).';
 MLI18n::gi()->{'temu_prepare_category_dependent_info'} = 'This attributes are related to the selected category.';
 MLI18n::gi()->{'temu_prepare_images_not_exist'} = 'Images do not exist on this product';
 

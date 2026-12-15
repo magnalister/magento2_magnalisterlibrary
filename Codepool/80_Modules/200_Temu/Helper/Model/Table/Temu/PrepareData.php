@@ -20,6 +20,12 @@ MLFilesystem::gi()->loadClass('Form_Helper_Model_Table_PrepareData_Abstract');
 
 class ML_Temu_Helper_Model_Table_Temu_PrepareData extends ML_Form_Helper_Model_Table_PrepareData_Abstract {
 
+    /**
+     * Spec value sent for a product prepared as "has no variation".
+     * Fixed (not translated): Temu shows it to buyers in the marketplace language.
+     */
+    const NO_VARIATION_SPEC_NAME = 'Standard';
+
     public $aErrors = array();
 
     /**
@@ -106,11 +112,31 @@ class ML_Temu_Helper_Model_Table_Temu_PrepareData extends ML_Form_Helper_Model_T
     protected function standardPriceField(&$aField) {
         // Temu treats the transmitted base price as tax-exclusive and adds its
         // service fee plus VAT on top, so the net price must be transmitted.
-        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), false);
+        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice($this->getPriceObject(), $this->isBasePriceFromGrossBranch());
     }
 
     protected function basePriceField(&$aField) {
-        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), false);
+        $aField['value'] = $this->oProduct->getSuggestedMarketplacePrice($this->getPriceObject(), $this->isBasePriceFromGrossBranch());
+    }
+
+    /**
+     * Whether the base price is the gross branch of getSuggestedMarketplacePrice().
+     * That is the case where the shop adapter's gross branch returns the stored,
+     * tax-exclusive price unchanged (Shopify and Magento 2 with prices excluding
+     * tax, see their PrepareData). Shops that store net prices but compute a gross
+     * price in that branch (e.g. WooCommerce, PrestaShop, Shopware) stay on the
+     * net branch. A price cell that shows the gross branch then shows the base
+     * price itself.
+     *
+     * @return bool
+     */
+    public function isBasePriceFromGrossBranch() {
+        return false;
+    }
+
+    /** @return ML_Shop_Model_Price_Interface the price object of the marketplace */
+    protected function getPriceObject() {
+        return MLModule::gi()->getPriceObject();
     }
 
     protected function quantityField(&$aField)
@@ -576,6 +602,12 @@ class ML_Temu_Helper_Model_Table_Temu_PrepareData extends ML_Form_Helper_Model_T
             return;
         }
 
+        // Prepared as "product has no variation" (flag set in the prepare form)
+        if (isset($storedAttributes['variation_dim_none'])) {
+            $aField['value'] = $this->buildNoVariationSpecDetails();
+            return;
+        }
+
         $aRawSpecs = array();
         $aShopAttrDimensions = array();
         foreach ($storedAttributes as $sKey => $aAttr) {
@@ -640,6 +672,33 @@ class ML_Temu_Helper_Model_Table_Temu_PrepareData extends ML_Form_Helper_Model_T
         // value ID is incorrect") for free-text specs such as "Quantity". The central API
         // (ML ProductUploadHelper::normalizeSpecDetails) enforces the same rule as a backstop.
         $aField['value'] = self::routeSpecDetails($aRawSpecs, $this->loadVariationDetailsForRouting());
+    }
+
+    /**
+     * SpecDetails for a product prepared as "has no variation".
+     *
+     * Temu requires 1-2 variations per SKU, so an empty SpecDetails is rejected. Instead the
+     * first dimension of the category that accepts a custom value is sent with a neutral value.
+     * Returns an empty array when the product has variants (the same spec on several SKUs would
+     * collide on Temu) or when the category has no such dimension - the API then rejects the
+     * item with its usual "at least one variation" message.
+     *
+     * @return array
+     */
+    protected function buildNoVariationSpecDetails() {
+        if (is_object($this->oMasterProduct) && (int)$this->oMasterProduct->getVariantCount() > 1) {
+            return array();
+        }
+        foreach ($this->loadVariationDetailsForRouting() as $aDimension) {
+            $sType = isset($aDimension['type']) ? strtolower((string)$aDimension['type']) : '';
+            if (isset($aDimension['id']) && ($sType === 'text' || $sType === 'selectandtext')) {
+                return array(array(
+                    'parentSpecId' => (int)$aDimension['id'],
+                    'specName'     => self::NO_VARIATION_SPEC_NAME,
+                ));
+            }
+        }
+        return array();
     }
 
     /**

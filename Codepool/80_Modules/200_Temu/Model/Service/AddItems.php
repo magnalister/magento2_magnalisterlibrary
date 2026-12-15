@@ -187,6 +187,7 @@ class ML_Temu_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
                     }
                     unset($aVariantProduct);
                 }
+                $aVariantProducts = $this->alignVariantPrices($oMaster, $aVariantProducts);
                 $aOut += $aVariantProducts;
             }
 
@@ -195,6 +196,104 @@ class ML_Temu_Model_Service_AddItems extends ML_Modul_Model_Service_AddItems_Abs
         }
 
         return $aOut;
+    }
+
+    /**
+     * Gives every variant of an apparel colour the colour's aligned price (base and
+     * standard price); a payload the alignment leaves alone stays as it is.
+     *
+     * @param ML_Shop_Model_Product_Abstract $oMaster
+     * @param array $aVariantProducts payloads of the selected variants of the master
+     * @return array the payloads, same order and keys; unchanged when the alignment fails
+     *         or the variants are prepared in clothing and other categories (an upload
+     *         warns the merchant then)
+     */
+    protected function alignVariantPrices(ML_Shop_Model_Product_Abstract $oMaster, array $aVariantProducts) {
+        if (empty($aVariantProducts)) {
+            return $aVariantProducts;
+        }
+        $aRows = array();
+        foreach ($aVariantProducts as $aPayload) {
+            $aRows[] = array(
+                'SKU' => isset($aPayload['SKU']) ? $aPayload['SKU'] : '',
+                'price' => isset($aPayload['BasePrice']) ? $aPayload['BasePrice'] : null,
+                'SpecDetails' => isset($aPayload['SpecDetails']) && is_array($aPayload['SpecDetails']) ? $aPayload['SpecDetails'] : array(),
+                'CatId' => isset($aPayload['CatId']) ? $aPayload['CatId'] : '',
+            );
+        }
+        try {
+            $oAlignment = $this->getPriceAlignment();
+            $aAligned = $oAlignment->getAlignedPrices($oMaster, $aRows);
+            // only an upload sends prices (not a validation or a compliance upload)
+            if (empty($aAligned) && $this->sAction === 'AddItems' && $oAlignment->hasMixedCategories((int)$oMaster->get('id'))) {
+                $this->warnMixedCategories($oMaster);
+            }
+        } catch (Throwable $oEx) {
+            // the upload must never break because of the alignment: keep the own prices
+            MLMessage::gi()->addDebug($oEx->getMessage());
+            return $aVariantProducts;
+        }
+        if (empty($aAligned)) {
+            return $aVariantProducts;
+        }
+        foreach ($aVariantProducts as $iKey => $aPayload) {
+            if (!isset($aPayload['SKU'])) {
+                continue;
+            }
+            // the alignment keys its result by the trimmed SKU, as Temu stores it
+            $sSku = trim((string)$aPayload['SKU']);
+            if (isset($aAligned[$sSku]) && !empty($aAligned[$sSku]['changesOwnPrice'])) {
+                $aVariantProducts[$iKey]['BasePrice'] = $aAligned[$sSku]['aligned'];
+                $aVariantProducts[$iKey]['StandardPrice'] = $aAligned[$sSku]['aligned'];
+            }
+        }
+        return $aVariantProducts;
+    }
+
+    /** @return ML_Temu_Helper_VariantPriceAlignment */
+    protected function getPriceAlignment() {
+        return MLHelper::gi('VariantPriceAlignment');
+    }
+
+    /**
+     * Tells the merchant that the colour prices of the master were not aligned
+     * because its variants are prepared in clothing and other categories.
+     *
+     * @param ML_Shop_Model_Product_Abstract $oMaster
+     */
+    protected function warnMixedCategories(ML_Shop_Model_Product_Abstract $oMaster) {
+        $this->addWarningForNextPage($this->getText('temu_pricealign_upload_mixed_categories', array(
+            'product' => $this->getMixedCategoriesProductLabel($oMaster),
+        )));
+    }
+
+    /**
+     * @param string $sKey
+     * @param array $aReplace
+     * @return string the translated text
+     */
+    protected function getText($sKey, array $aReplace) {
+        return MLI18n::gi()->get($sKey, $aReplace);
+    }
+
+    /**
+     * A warning that is not shown in the AJAX upload dialog: it is kept for the
+     * page that follows it.
+     *
+     * @param string $sMessage
+     */
+    protected function addWarningForNextPage($sMessage) {
+        MLMessage::gi()->addWarn($sMessage, '', false);
+    }
+
+    /**
+     * @param ML_Shop_Model_Product_Abstract $oMaster
+     * @return string HTML: the product name with its SKU in brackets, the SKU alone without a name
+     */
+    protected function getMixedCategoriesProductLabel(ML_Shop_Model_Product_Abstract $oMaster) {
+        $sProduct = trim((string)$oMaster->getName());
+        $sSku = trim((string)$oMaster->getMarketPlaceSku());
+        return htmlspecialchars($sProduct === '' ? $sSku : $sProduct.($sSku === '' ? '' : ' ('.$sSku.')'), ENT_QUOTES, 'UTF-8');
     }
 
     /**

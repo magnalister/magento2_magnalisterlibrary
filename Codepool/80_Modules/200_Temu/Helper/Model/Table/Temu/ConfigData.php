@@ -273,6 +273,20 @@ class ML_Temu_Helper_Model_Table_Temu_ConfigData extends ML_Form_Helper_Model_Ta
     }
 
     /**
+     * Populates the "align variant prices of a colour" dropdown
+     *
+     * @param array $aField
+     * @return void
+     */
+    public function price_alignvariantsField(&$aField) {
+        $aField['values'] = array(
+            'disabled' => MLI18n::gi()->get('temu_config_price_alignvariants_disabled'),
+            'highest' => MLI18n::gi()->get('temu_config_price_alignvariants_highest'),
+            'lowest' => MLI18n::gi()->get('temu_config_price_alignvariants_lowest'),
+        );
+    }
+
+    /**
      * Carrier Selection in order config
      *
      * @param $aField

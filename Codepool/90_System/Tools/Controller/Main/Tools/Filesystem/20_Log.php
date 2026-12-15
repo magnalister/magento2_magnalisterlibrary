@@ -109,12 +109,14 @@ class ML_Tools_Controller_Main_Tools_Filesystem_Log extends ML_Core_Controller_A
             'mode' => $this->input('mode') === 'regex' ? 'regex' : 'text',
             'match' => $this->input('match') === 'any' ? 'any' : 'all',
             'case' => $this->input('case') === '1',
-            'datefrom' => $this->input('datefrom'), 'dateto' => $this->input('dateto')
+            'datefrom' => $this->input('datefrom'), 'dateto' => $this->input('dateto'),
+            // Browser timezone of the date bounds; empty = bounds are log time.
+            'timezone' => $this->input('timezone')
         );
         return $this->aFilters;
     }
 
-    /** Normalize calendar bounds lexically in the same shop timezone as the log writer. */
+    /** Normalize calendar bounds lexically; getResults() converts them from the browser timezone into log time. */
     protected function dateBound($sValue, $blEnd) {
         if ($sValue === '') {
             return '';
@@ -208,6 +210,13 @@ class ML_Tools_Controller_Main_Tools_Filesystem_Log extends ML_Core_Controller_A
             if ($sFrom !== '' && $sTo !== '' && strcmp($sFrom, $sTo) > 0) {
                 throw new InvalidArgumentException('The end date must be on or after the start date.');
             }
+            $oLogTime = MLHelper::gi('LogTimestamp');
+            if ($sFrom !== '') {
+                $sFrom = $oLogTime->fromTimeZone($sFrom, $aFilters['timezone']);
+            }
+            if ($sTo !== '') {
+                $sTo = $oLogTime->fromTimeZone($sTo, $aFilters['timezone']);
+            }
             $rFile = fopen(MLFilesystem::getLogPath($aFilters['logfile'] . '.log'), 'rb');
             if ($rFile === false) {
                 throw new RuntimeException('The log file could not be opened.');
@@ -274,6 +283,13 @@ class ML_Tools_Controller_Main_Tools_Filesystem_Log extends ML_Core_Controller_A
                 $aLast = end($aResult['entries']);
                 $aResult['before'] = $aLast['offset'];
             }
+            // Only the returned rows get an absolute time; the browser shows it in the viewer's timezone.
+            foreach (array('entries', 'oldest') as $sList) {
+                foreach ($aResult[$sList] as $iKey => $aEntry) {
+                    $aResult[$sList][$iKey]['isodate'] = $oLogTime->toIso($aEntry['date']);
+                }
+            }
+            $aResult['logtimezone'] = $oLogTime->getLogTimeZoneName();
             $aResult['snapshot'] = $sIdentity . $iSize;
             foreach ($this->getOldContents() as $sArchive) {
                 $aResult['archives'][] = array('name' => $sArchive, 'url' => $this->getCurrentUrl(array('dlold' => $sArchive)));

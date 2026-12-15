@@ -359,6 +359,21 @@ MLI18n::gi()->{'temu_config_upload_shipmentlimitday_0'} = 'Mismo d&iacute;a (0 d
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_1'} = 'D&iacute;a siguiente (1 d&iacute;a)';
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_2'} = 'Dentro de 2 d&iacute;as';
 
+MLI18n::gi()->add('temu_config_priceandstock__field__price.alignvariants', array(
+    'label' => 'Igualar los precios de las variantes de un color',
+    'help' => 'En ropa, Temu exige que todas las tallas de un color tengan el mismo precio; de lo contrario, Temu rechaza la subida (error 150010086). Este ajuste da un &uacute;nico precio en Temu a todas las tallas de un color. Los precios de su tienda no cambian.<br><br><b>Desactivado</b>: cada talla mantiene su propio precio.<br><b>Precio m&aacute;s alto del color</b>: todas las tallas reciben el precio m&aacute;s alto de su color. Las tallas m&aacute;s baratas se encarecen, posiblemente por encima de un PVP asignado o del precio sugerido por Temu.<br><b>Precio m&aacute;s bajo del color</b>: todas las tallas reciben el precio m&aacute;s bajo de su color. Las tallas m&aacute;s caras se abaratan, lo que reduce su margen.<br>Ejemplo: rojo S 80 &euro;, M 85 &euro;, L 95 &euro; &rarr; m&aacute;s alto: 95 &euro; para las tres; m&aacute;s bajo: 80 &euro; para las tres.<br><br>Solo se ven afectados los productos preparados en una categor&iacute;a de ropa; prepare todas las variantes de un producto en la misma categor&iacute;a. El precio m&aacute;s alto o m&aacute;s bajo se toma de las tallas del color que est&aacute;n en Temu o se est&aacute;n subiendo.<br><br>Los precios se igualan en la subida y en la sincronizaci&oacute;n de precios, por lo que activar o cambiar este ajuste actualiza sus ofertas en Temu en la pr&oacute;xima sincronizaci&oacute;n de precios.',
+));
+
+MLI18n::gi()->{'temu_config_price_alignvariants_disabled'} = 'Desactivado';
+MLI18n::gi()->{'temu_config_price_alignvariants_highest'} = 'Precio m&aacute;s alto del color';
+MLI18n::gi()->{'temu_config_price_alignvariants_lowest'} = 'Precio m&aacute;s bajo del color';
+
+MLI18n::gi()->{'temu_pricealign_badge'} = 'Precio del color {#price#} ({#mode#})';
+MLI18n::gi()->{'temu_pricealign_mode_highest'} = 'el m&aacute;s alto del color';
+MLI18n::gi()->{'temu_pricealign_mode_lowest'} = 'el m&aacute;s bajo del color';
+MLI18n::gi()->{'temu_pricealign_checkin_marker'} = 'Precio del color ({#mode#}): esta talla se sube con el mismo precio que las dem&aacute;s tallas de su color.';
+MLI18n::gi()->{'temu_pricealign_upload_mixed_categories'} = 'Los precios por color del producto {#product#} no se han igualado: sus variantes est&aacute;n preparadas en parte en categor&iacute;as de ropa y en parte en otras categor&iacute;as. Prepare todo el producto en una sola categor&iacute;a.';
+
 MLI18n::gi()->{'formfields__importactive__hint'} = '';
 
 // Shipping Label Status (Order Details) — FEAT-019-P05

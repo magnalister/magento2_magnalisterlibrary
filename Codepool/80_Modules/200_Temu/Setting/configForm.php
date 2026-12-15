@@ -29,6 +29,7 @@ MLSetting::gi()->add('temu_config_prepare', array(
 
 MLSetting::gi()->add('temu_config_priceandstock', array(
     'price' => '{#setting:formgroups__genericprice#}',
+    'pricealign' => '{#setting:formgroups_temu__pricealign#}',
     'quantity' => '{#setting:formgroups_temu__quantity#}',
     'sync' => '{#setting:formgroups__sync#}',
 ), false);

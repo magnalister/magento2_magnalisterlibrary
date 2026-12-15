@@ -364,6 +364,21 @@ MLI18n::gi()->{'temu_config_upload_shipmentlimitday_0'} = 'Gleicher Tag (0 Tage)
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_1'} = 'N&auml;chster Tag (1 Tag)';
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_2'} = 'Innerhalb von 2 Tagen';
 
+MLI18n::gi()->add('temu_config_priceandstock__field__price.alignvariants', array(
+    'label' => 'Variantenpreise einer Farbe angleichen',
+    'help' => 'Bei Bekleidung verlangt Temu, dass alle Gr&ouml;&szlig;en einer Farbe denselben Preis haben; sonst lehnt Temu den Upload ab (Fehler 150010086). Mit dieser Einstellung erhalten alle Gr&ouml;&szlig;en einer Farbe auf Temu einen gemeinsamen Preis. Ihre Shop-Preise &auml;ndern sich nicht.<br><br><b>Deaktiviert</b>: Jede Gr&ouml;&szlig;e beh&auml;lt ihren eigenen Preis.<br><b>H&ouml;chster Preis der Farbe</b>: Alle Gr&ouml;&szlig;en erhalten den h&ouml;chsten Preis ihrer Farbe. G&uuml;nstigere Gr&ouml;&szlig;en werden teurer, unter Umst&auml;nden &uuml;ber eine zugeordnete UVP oder den von Temu vorgeschlagenen Preis.<br><b>Niedrigster Preis der Farbe</b>: Alle Gr&ouml;&szlig;en erhalten den niedrigsten Preis ihrer Farbe. Teurere Gr&ouml;&szlig;en werden g&uuml;nstiger, was Ihre Marge verringert.<br>Beispiel: Rot S 80 &euro;, M 85 &euro;, L 95 &euro; &rarr; H&ouml;chster: 95 &euro; f&uuml;r alle drei; Niedrigster: 80 &euro; f&uuml;r alle drei.<br><br>Betroffen sind nur Produkte, die in einer Bekleidungskategorie vorbereitet sind; bereiten Sie alle Varianten eines Produkts in derselben Kategorie vor. Der h&ouml;chste bzw. niedrigste Preis wird aus den Gr&ouml;&szlig;en der Farbe ermittelt, die auf Temu sind oder gerade hochgeladen werden.<br><br>Die Preise werden beim Upload und beim Preisabgleich angeglichen. Wenn Sie die Einstellung aktivieren oder &auml;ndern, werden Ihre Angebote auf Temu daher beim n&auml;chsten Preisabgleich aktualisiert.',
+));
+
+MLI18n::gi()->{'temu_config_price_alignvariants_disabled'} = 'Deaktiviert';
+MLI18n::gi()->{'temu_config_price_alignvariants_highest'} = 'H&ouml;chster Preis der Farbe';
+MLI18n::gi()->{'temu_config_price_alignvariants_lowest'} = 'Niedrigster Preis der Farbe';
+
+MLI18n::gi()->{'temu_pricealign_badge'} = 'Farbpreis {#price#} ({#mode#})';
+MLI18n::gi()->{'temu_pricealign_mode_highest'} = 'h&ouml;chster der Farbe';
+MLI18n::gi()->{'temu_pricealign_mode_lowest'} = 'niedrigster der Farbe';
+MLI18n::gi()->{'temu_pricealign_checkin_marker'} = 'Farbpreis ({#mode#}): Diese Gr&ouml;&szlig;e wird mit demselben Preis wie die anderen Gr&ouml;&szlig;en ihrer Farbe hochgeladen.';
+MLI18n::gi()->{'temu_pricealign_upload_mixed_categories'} = 'Die Farbpreise des Produkts {#product#} wurden nicht angeglichen: Seine Varianten sind teils in Bekleidungs- und teils in anderen Kategorien vorbereitet. Bereiten Sie das ganze Produkt in einer Kategorie vor.';
+
 MLI18n::gi()->{'formfields__importactive__hint'} = '';
 
 // Versandlabel-Status (Bestelldetails) — FEAT-019-P05

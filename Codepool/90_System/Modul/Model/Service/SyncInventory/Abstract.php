@@ -221,6 +221,7 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
                         }
                         $this->log(''); // sets empty line...
                     }
+                    $aUpdateRequest = $this->extendUpdateRequest($aUpdateRequest, $aResponse['DATA']);
                     if (empty($aUpdateRequest)) {
                         $blNext = true;
                         $this->log('Nothing to update in this batch.', self::LOG_LEVEL_LOW);
@@ -330,6 +331,18 @@ abstract class ML_Modul_Model_Service_SyncInventory_Abstract extends ML_Modul_Mo
      * @param $iItem
      */
     protected function extendUpdateItemDataForItem(&$aUpdate) {
+    }
+
+    /**
+     * Lets a marketplace add or change items of the current page's UpdateItems request
+     * (e.g. other SKUs that must change together with a row of this page).
+     *
+     * @param array $aUpdateRequest items of this page, keyed by row index; each has 'SKU'
+     * @param array $aResponseData  rows of this page (GetInventory DATA)
+     * @return array
+     */
+    protected function extendUpdateRequest(array $aUpdateRequest, array $aResponseData) {
+        return $aUpdateRequest;
     }
 
     /**

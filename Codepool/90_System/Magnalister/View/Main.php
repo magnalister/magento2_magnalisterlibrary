@@ -81,6 +81,7 @@ ob_start(); ?>
         // read by magnalister.productoverrides.js: where to ask for the overrides of the API, and its texts
         $aOverridePost = MLHttp::gi()->getNeededFormFields();
         $aOverridePost[MLHttp::gi()->parseFormFieldName('ajax')] = 'true';
+        $aOverridePost[MLHttp::gi()->parseFormFieldName('overridetoken')] = $this->productOverrideToken();
         $aOverrideTexts = array();
         foreach (array('Tag', 'Tooltip', 'Details', 'Regular', 'BySource_mcp', 'BySource_merchant', 'ShopPriceChangedShort', 'KeepShort',
                      'CancelShort', 'Change', 'Edit', 'NewPrice', 'SaveShort', 'Abort', 'Failed', 'FromApi',

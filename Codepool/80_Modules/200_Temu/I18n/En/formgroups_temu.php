@@ -25,4 +25,5 @@ MLI18n::gi()->add('formgroups_temu', array(
     'prepare_category' => 'Temu Category',
     'prepare_general' => 'General Settings',
     'prepare_variations' => 'Variation Matching',
+    'pricealign' => 'Variant prices (apparel)',
 ));

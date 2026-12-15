@@ -226,7 +226,7 @@ class ML_Ebay_Controller_Ebay_Listings_Inventory extends ML_Listings_Controller_
      */
     protected function addShopProductData($item) {
         $sSku = isset($item['DisplaySKU']) ? $item['DisplaySKU'] : $item['SKU'];
-        $item = array_merge($item, $this->getShopProductData(trim($sSku)));
+        $item = array_merge($item, $this->getShopProductData($sSku));
         $item['ShopVarText'] = !empty($item['found']) ? $item['ShopTitle'] : '&nbsp;';
         return $item;
     }

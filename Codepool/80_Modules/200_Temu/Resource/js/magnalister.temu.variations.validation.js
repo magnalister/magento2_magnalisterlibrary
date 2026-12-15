@@ -122,7 +122,11 @@
             }
         }
 
-        if (checkboxes.length === 0 || checkedCount > 0) {
+        // "Product has no variation" replaces the selection: magnalister sends a substitute spec
+        var noVariationCheckbox = checkboxContainer.querySelector('.temu-variation-none-checkbox');
+        var blNoVariation = !!(noVariationCheckbox && noVariationCheckbox.checked);
+
+        if (checkboxes.length === 0 || checkedCount > 0 || blNoVariation) {
             this.removeCheckboxError();
             return true;
         }
@@ -217,7 +221,44 @@
         }
     };
 
-    TemuValidationController.prototype.validate = function (form) {
+    /**
+     * "Product has no variation" is saved by its own request, outside the React save queue.
+     * While that request runs, hold the submit back and send it again once the flag is
+     * stored; otherwise the verification would read the matching without the flag.
+     *
+     * @return {boolean} true when the submit was held back
+     */
+    TemuValidationController.prototype.deferWhileNoVariationSaving = function (section, form, aExtraData, $btn) {
+        if (!section.checkboxContainerId) {
+            return false;
+        }
+
+        var checkboxContainer = document.getElementById(section.checkboxContainerId);
+        var noVariationCheckbox = checkboxContainer
+            ? checkboxContainer.querySelector('.temu-variation-none-checkbox')
+            : null;
+        var pending = noVariationCheckbox ? noVariationCheckbox.__mlNoVariationSave : null;
+        if (!pending || typeof pending.then !== 'function') {
+            return false;
+        }
+
+        // Several clicks while saving still lead to one submit
+        if (!noVariationCheckbox.__mlResubmitQueued) {
+            noVariationCheckbox.__mlResubmitQueued = true;
+            pending.then(function resubmitAfterNoVariationSave() {
+                noVariationCheckbox.__mlResubmitQueued = false;
+                if (typeof mlSerializer !== 'undefined' && mlSerializer.submitSerializedForm) {
+                    mlSerializer.submitSerializedForm(form, aExtraData, $btn);
+                }
+            }, function noVariationSaveFailed() {
+                // The checkbox shows the stored state again; the merchant submits anew
+                noVariationCheckbox.__mlResubmitQueued = false;
+            });
+        }
+        return true;
+    };
+
+    TemuValidationController.prototype.validate = function (form, aExtraData, $btn) {
         var formElement = this.resolveFormElement(form);
         var applicableSections = [];
         var sectionKey;
@@ -228,6 +269,12 @@
                 && this.sectionBelongsToForm(this.sections[sectionKey], formElement)
             ) {
                 applicableSections.push(this.sections[sectionKey]);
+            }
+        }
+
+        for (var pendingSectionIndex = 0; pendingSectionIndex < applicableSections.length; pendingSectionIndex++) {
+            if (this.deferWhileNoVariationSaving(applicableSections[pendingSectionIndex], form, aExtraData, $btn)) {
+                return false;
             }
         }
 

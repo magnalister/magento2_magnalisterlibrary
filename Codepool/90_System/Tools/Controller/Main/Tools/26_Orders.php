@@ -330,8 +330,11 @@ class ML_Tools_Controller_Main_Tools_Orders extends ML_Core_Controller_Abstract 
         }
         $sInfo = substr($sLine, 0, $iJsonStart - 1);
         $sJson = substr($sLine, $iJsonStart);
+        $sDate = trim(substr($sInfo, 0, strpos($sLine, '(') - 1));
         return array(
-            'date' => trim(substr($sInfo, 0, strpos($sLine, '(') - 1)),
+            'date' => $sDate,
+            // Absolute time for the browser; the log stores the server's wall clock (often UTC).
+            'isodate' => MLHelper::gi('LogTimestamp')->toIso($sDate),
             'build' => trim(preg_replace('/.*\\(Build\\:(.*)\\).*/Uis', '$1', $sInfo)),
             'data' => $sJson,
         );

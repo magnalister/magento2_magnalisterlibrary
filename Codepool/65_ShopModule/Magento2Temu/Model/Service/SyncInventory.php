@@ -23,21 +23,28 @@ MLFilesystem::gi()->loadClass('Temu_Model_Service_SyncInventory');
  * upload path (see ML_Magento2Temu_Helper_Model_Table_Temu_PrepareData) so the
  * price sync compares net-vs-net and does not push a net-of-net value on a
  * tax-exclusive Magento 2 store. The shared Magento 2 adapter is left untouched.
+ *
+ * Only the own price is changed here; getPrice() of the Temu sync (colour price
+ * alignment, queued rows, sibling pushes) applies unchanged. While the store tax
+ * mode is unavailable (detection error) the sync skips the price field for the
+ * run rather than risk a net-of-net value; a later run syncs it.
  */
 class ML_Magento2Temu_Model_Service_SyncInventory extends ML_Temu_Model_Service_SyncInventory {
 
-    protected function getPrice(ML_Shop_Model_Product_Abstract $oProduct, $aResponse) {
-        $aPrice = array();
-        if (array_key_exists('Price', $aResponse)) {
-            $blTaxIncl = MLHelper::gi('Model_Product_Magento2Tax')->isTaxInclusive((int) MLModule::gi()->getConfig('lang'));
-            if ($blTaxIncl === null) {
-                // Store tax mode unavailable this run (detection error) — skip the price field rather
-                // than risk a net-of-net value; a later run with the tax mode available will sync it.
-                return $aPrice;
-            }
-            $aPrice['Price'] = $oProduct->getSuggestedMarketplacePrice(MLModule::gi()->getPriceObject(), !$blTaxIncl);
-        }
-        return $aPrice;
+    protected function isPriceBasisKnown() {
+        return $this->isShopTaxInclusive() !== null;
+    }
+
+    protected function getOwnNetPrice(ML_Shop_Model_Product_Abstract $oProduct) {
+        // tax-inclusive catalog: net branch; tax-exclusive catalog: the stored price is already net
+        return $oProduct->getSuggestedMarketplacePrice($this->getPriceObject(), !$this->isShopTaxInclusive());
+    }
+
+    /**
+     * @return bool|null null when the store tax mode is unavailable this run
+     */
+    protected function isShopTaxInclusive() {
+        return MLHelper::gi('Model_Product_Magento2Tax')->isTaxInclusive((int) MLModule::gi()->getConfig('lang'));
     }
 
 }

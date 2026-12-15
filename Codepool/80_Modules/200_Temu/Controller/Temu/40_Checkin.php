@@ -164,6 +164,68 @@ class ML_Temu_Controller_Temu_Checkin extends ML_Productlist_Controller_Widget_P
     }
 
     /**
+     * Colour price alignment service (a seam so the list can be tested without the Temu API).
+     *
+     * @return ML_Temu_Helper_VariantPriceAlignment
+     */
+    protected function getPriceAlignment() {
+        return MLHelper::gi('VariantPriceAlignment');
+    }
+
+    /**
+     * Marketplace price cell. A prepared variant whose upload price differs from its own price because of
+     * the colour price alignment shows the aligned price with a marker, on the basis of the cell (gross, or
+     * the upload price itself where the shop's gross branch is the upload price, see
+     * ML_Temu_Helper_VariantPriceAlignment::getCellPrice()); every other row stays as the parent renders it.
+     *
+     * @param ML_Shop_Model_Product_Abstract $oProduct
+     * @return array
+     */
+    public function getMarketplacePrice($oProduct) {
+        $aCell = parent::getMarketplacePrice($oProduct);
+        try {
+            if ($oProduct->get('parentid') == 0 || !is_array($aCell) || !isset($aCell[0]['price'])) {
+                return $aCell;
+            }
+            $oAlignment = $this->getPriceAlignment();
+            if ($oAlignment->getMode() === ML_Temu_Helper_PriceAlignment::MODE_DISABLED) {
+                return $aCell;
+            }
+            $oPrepare = MLDatabase::getPrepareTableInstance();
+            $iPrepared = (int)$this->oDB->fetchOne(
+                "SELECT COUNT(*) FROM " . $oPrepare->getTableName()
+                . " WHERE " . $oPrepare->getMarketplaceIdFieldName() . " = '" . MLModule::gi()->getMarketPlaceId() . "'"
+                . " AND " . $oPrepare->getProductIdFieldName() . " = " . (int)$oProduct->get('id')
+            );
+            if ($iPrepared < 1) {
+                return $aCell;
+            }
+            $aPreview = $oAlignment->getPreviewPricesOfVariant($oProduct);
+            $sSku = is_array($aPreview)
+                ? ML_Temu_Helper_VariantPriceAlignment::findSku($aPreview, $oProduct->getMarketPlaceSku())
+                : null;
+            if ($sSku === null || empty($aPreview[$sSku]['changesOwnPrice'])) {
+                return $aCell;
+            }
+            $aEntry = $aPreview[$sSku];
+            $fGross = $oAlignment->getCellPrice((float)$aEntry['aligned'], $oProduct->getTax());
+            $sMode = $oAlignment->getMode() === ML_Temu_Helper_PriceAlignment::MODE_LOWEST
+                ? 'temu_pricealign_mode_lowest'
+                : 'temu_pricealign_mode_highest';
+            $sTitle = MLI18n::gi()->get('temu_pricealign_checkin_marker', array(
+                'mode' => MLI18n::gi()->get($sMode),
+            ));
+            $aCell[0]['price'] = MLPrice::factory()->format($fGross, MLModule::gi()->getConfig('currency'), false)
+                . ' <span class="ml-temu-pricealign-marker" title="'
+                . htmlspecialchars(html_entity_decode((string)$sTitle, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8') . '">*</span>';
+            return $aCell;
+        } catch (Throwable $oExc) {
+            MLMessage::gi()->addDebug($oExc->getMessage());
+            return parent::getMarketplacePrice($oProduct);
+        }
+    }
+
+    /**
      * Get stock for a product
      *
      * Uses the configured stock calculation settings.

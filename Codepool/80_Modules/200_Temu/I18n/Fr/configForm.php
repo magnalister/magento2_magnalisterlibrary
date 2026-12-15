@@ -359,6 +359,21 @@ MLI18n::gi()->{'temu_config_upload_shipmentlimitday_0'} = 'Jour m&ecirc;me (0 jo
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_1'} = 'Jour suivant (1 jour)';
 MLI18n::gi()->{'temu_config_upload_shipmentlimitday_2'} = 'Sous 2 jours';
 
+MLI18n::gi()->add('temu_config_priceandstock__field__price.alignvariants', array(
+    'label' => 'Aligner les prix des variantes d\'une couleur',
+    'help' => 'Pour les v&ecirc;tements, Temu exige que toutes les tailles d\'une couleur aient le m&ecirc;me prix ; sinon, Temu refuse l\'envoi (erreur 150010086). Ce param&egrave;tre donne un prix unique &agrave; toutes les tailles d\'une couleur sur Temu. Les prix de votre boutique ne changent pas.<br><br><b>D&eacute;sactiv&eacute;</b> : chaque taille garde son propre prix.<br><b>Prix le plus &eacute;lev&eacute; de la couleur</b> : toutes les tailles re&ccedil;oivent le prix le plus &eacute;lev&eacute; de leur couleur. Les tailles moins ch&egrave;res deviennent plus ch&egrave;res, &eacute;ventuellement au-dessus d\'un PVC associ&eacute; ou du prix sugg&eacute;r&eacute; par Temu.<br><b>Prix le plus bas de la couleur</b> : toutes les tailles re&ccedil;oivent le prix le plus bas de leur couleur. Les tailles plus ch&egrave;res deviennent moins ch&egrave;res, ce qui r&eacute;duit votre marge.<br>Exemple : rouge S 80 &euro;, M 85 &euro;, L 95 &euro; &rarr; le plus &eacute;lev&eacute; : 95 &euro; pour les trois ; le plus bas : 80 &euro; pour les trois.<br><br>Seuls les produits pr&eacute;par&eacute;s dans une cat&eacute;gorie de v&ecirc;tements sont concern&eacute;s ; pr&eacute;parez toutes les variantes d\'un produit dans la m&ecirc;me cat&eacute;gorie. Le prix le plus &eacute;lev&eacute; ou le plus bas est pris parmi les tailles de la couleur qui sont sur Temu ou en cours d\'envoi.<br><br>Les prix sont align&eacute;s lors de l\'envoi et de la synchronisation des prix ; activer ou modifier ce param&egrave;tre met donc &agrave; jour vos offres sur Temu &agrave; la prochaine synchronisation des prix.',
+));
+
+MLI18n::gi()->{'temu_config_price_alignvariants_disabled'} = 'D&eacute;sactiv&eacute;';
+MLI18n::gi()->{'temu_config_price_alignvariants_highest'} = 'Prix le plus &eacute;lev&eacute; de la couleur';
+MLI18n::gi()->{'temu_config_price_alignvariants_lowest'} = 'Prix le plus bas de la couleur';
+
+MLI18n::gi()->{'temu_pricealign_badge'} = 'Prix de la couleur {#price#} ({#mode#})';
+MLI18n::gi()->{'temu_pricealign_mode_highest'} = 'le plus &eacute;lev&eacute; de la couleur';
+MLI18n::gi()->{'temu_pricealign_mode_lowest'} = 'le plus bas de la couleur';
+MLI18n::gi()->{'temu_pricealign_checkin_marker'} = 'Prix de la couleur ({#mode#}) : cette taille est envoy&eacute;e au m&ecirc;me prix que les autres tailles de sa couleur.';
+MLI18n::gi()->{'temu_pricealign_upload_mixed_categories'} = 'Les prix par couleur du produit {#product#} n\'ont pas &eacute;t&eacute; align&eacute;s : ses variantes sont pr&eacute;par&eacute;es en partie dans des cat&eacute;gories de v&ecirc;tements et en partie dans d\'autres cat&eacute;gories. Pr&eacute;parez tout le produit dans une seule cat&eacute;gorie.';
+
 MLI18n::gi()->{'formfields__importactive__hint'} = '';
 
 // Shipping Label Status (Order Details) — FEAT-019-P05

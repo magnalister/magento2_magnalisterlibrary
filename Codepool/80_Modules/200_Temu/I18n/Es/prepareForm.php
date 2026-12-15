@@ -90,9 +90,13 @@ MLI18n::gi()->{'temu_prepare_variations_reset_success'} = 'La asignaci&oacute;n 
 MLI18n::gi()->{'temu_prepare_category_independent_title'} = 'Atributos independientes de la categor&iacute;a';
 MLI18n::gi()->{'temu_prepare_category_independent_info'} = 'Estos atributos no est&aacute;n relacionados con la categor&iacute;a seleccionada.';
 MLI18n::gi()->{'temu_prepare_category_dependent_title'} = 'Categor&iacute;a del atributo';
-MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variaci&oacute;n';
-MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Todos los atributos de variaci&oacute;n de esta categor&iacute;a son opcionales. Sin embargo, debe seleccionar al menos un atributo de variaci&oacute;n.';
+MLI18n::gi()->{'temu_prepare_variation_title'} = 'Variantes';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note'} = 'Los atributos de variaci&oacute;n son las caracter&iacute;sticas en las que se diferencian las variantes (p. ej., color, material, cantidad, modelo). Seleccione al menos uno o marque &laquo;El art&iacute;culo no tiene variantes&raquo;.';
+MLI18n::gi()->{'temu_prepare_variation_all_optional_note_without_none'} = 'Los atributos de variaci&oacute;n son las caracter&iacute;sticas en las que se diferencian las variantes (p. ej., color, material, cantidad, modelo). Seleccione al menos uno.';
 MLI18n::gi()->{'temu_prepare_variation_specdetails_required'} = 'Por favor, seleccione al menos un atributo de variaci&oacute;n.';
+MLI18n::gi()->{'temu_prepare_variation_none_label'} = 'El art&iacute;culo no tiene variantes';
+MLI18n::gi()->{'temu_prepare_variation_none_tooltip'} = 'Para art&iacute;culos sin variantes. Temu exige igualmente un atributo de variaci&oacute;n por art&iacute;culo. Por eso magnalister env&iacute;a autom&aacute;ticamente el primer atributo de variaci&oacute;n de libre introducci&oacute;n de esta categor&iacute;a con el valor &laquo;Standard&raquo;. No para art&iacute;culos con variantes.';
+MLI18n::gi()->{'temu_prepare_variation_max_tooltip'} = 'Temu permite como m&aacute;ximo {#max#} atributos de variaci&oacute;n por art&iacute;culo (p. ej. color y talla).';
 MLI18n::gi()->{'temu_prepare_category_dependent_info'} = 'Estos atributos est&aacute;n relacionados con la categor&iacute;a seleccionada.';
 MLI18n::gi()->{'temu_prepare_images_not_exist'} = 'No hay im&aacute;genes para este producto';
 

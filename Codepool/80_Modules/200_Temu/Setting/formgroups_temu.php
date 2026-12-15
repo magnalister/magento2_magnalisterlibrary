@@ -60,6 +60,13 @@ MLSetting::gi()->add('formgroups_temu__shipping', array(
     ),
 ));
 
+MLSetting::gi()->add('formgroups_temu__pricealign', array(
+    'legend' => array('i18n' => '{#i18n:formgroups_temu__pricealign#}'),
+    'fields' => array(
+        'price.alignvariants' => '{#setting:formfields_temu__price.alignvariants#}',
+    ),
+));
+
 MLSetting::gi()->add('formgroups_temu__quantity', array(
     'legend' => array('i18n' => '{#i18n:formgroups_legend_quantity#}'),
     'fields' => array(

@@ -31,6 +31,20 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
     protected $categoryIndependentAttributes = 'category_independent_attributes';
 
     /**
+     * Reserved ShopVariation key for "product has no variation" (see View/widget/form/type/variations.php)
+     */
+    const NO_VARIATION_KEY = 'variation_dim_none';
+
+    /**
+     * What the current attribute-matching save request writes, read before
+     * premergeShopVariationBatchRequest() mixes the stored matching into the payload:
+     * 'flag' = the "no variation" flag, 'dimension' = a real variation dimension, null = neither.
+     *
+     * @var string|null
+     */
+    private $sNoVariationSaveTarget = null;
+
+    /**
      * The shared prepare flow processes selections in pages of iPrepareProductsLimit
      * (default 5) and builds the VerifyAddItems/AddItems variant list from the
      * current page only. Selection rows are VARIANTS, so a product whose variant
@@ -749,6 +763,9 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
      */
     protected function pruneStaleChildAttributes($aShopVariation, $sMainCategory)
     {
+        // Runs right before every save persists the merged ShopVariation
+        $aShopVariation = $this->applyNoVariationExclusivity($aShopVariation);
+
         if (!is_array($aShopVariation) || empty($aShopVariation)
             || $sMainCategory === null || $sMainCategory === ''
             || $sMainCategory === $this->categoryIndependentAttributes) {
@@ -814,6 +831,7 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
                 $sFirstProductId = isset($aFirst['pID']) ? $aFirst['pID'] : null;
             }
             $sLock = $this->acquireShopVariationLock($iMpId, $sFirstProductId);
+            $this->sNoVariationSaveTarget = $this->detectNoVariationSaveTarget($action);
         }
 
         if ($sVariationGroup === $this->categoryIndependentAttributes && $bIsSaveAction) {
@@ -851,6 +869,67 @@ class ML_Temu_Controller_Temu_Prepare_Apply_Form extends ML_Form_Controller_Widg
             // close); release explicitly for any non-terminating path.
             $this->releaseShopVariationLock($sLock);
         }
+    }
+
+    /**
+     * Find out whether this save writes the "no variation" flag or a real variation dimension.
+     *
+     * Must run before premergeShopVariationBatchRequest(): afterwards a batch payload also
+     * holds every stored key and no longer tells what the merchant actually sent.
+     *
+     * @param string $sAction saveAttributeMatching | saveAttributeMatchingBatch
+     * @return string|null 'flag', 'dimension' or null
+     */
+    private function detectNoVariationSaveTarget($sAction) {
+        if ($sAction === 'saveAttributeMatching') {
+            if (MLRequest::gi()->data('actionType') === 'delete') {
+                return null;
+            }
+            $aKeys = array((string)MLRequest::gi()->data('attributeKey'));
+        } else {
+            $aIncoming = json_decode((string)MLRequest::gi()->data('attributesData'), true);
+            $aKeys = is_array($aIncoming) ? array_keys($aIncoming) : array();
+        }
+
+        $sTarget = null;
+        foreach ($aKeys as $sKey) {
+            $sKey = (string)$sKey;
+            if ($sKey === self::NO_VARIATION_KEY) {
+                $sTarget = 'flag';
+            } elseif (strpos($sKey, 'variation_dim_') === 0) {
+                // A real dimension wins: the merchant picked a variation after all
+                return 'dimension';
+            }
+        }
+        return $sTarget;
+    }
+
+    /**
+     * "Product has no variation" and a real variation dimension exclude each other.
+     *
+     * A save only merges into the stored ShopVariation, so without this the flag survives a
+     * category change: the next dimension saved in the new category lands next to the old
+     * flag, and on reload (and at upload) the flag wins and hides that dimension.
+     *
+     * @param array $aShopVariation merged matching about to be saved
+     * @return array
+     */
+    private function applyNoVariationExclusivity($aShopVariation) {
+        if (!is_array($aShopVariation) || $this->sNoVariationSaveTarget === null) {
+            return $aShopVariation;
+        }
+        if ($this->sNoVariationSaveTarget === 'dimension') {
+            unset($aShopVariation[self::NO_VARIATION_KEY]);
+            return $aShopVariation;
+        }
+        // Flag saved: drop dimensions still stored from before, they would come back once
+        // the flag is removed again
+        foreach (array_keys($aShopVariation) as $sKey) {
+            if ($sKey !== self::NO_VARIATION_KEY && strpos((string)$sKey, 'variation_dim_') === 0) {
+                unset($aShopVariation[$sKey]);
+            }
+        }
+        return $aShopVariation;
     }
 
     /**
